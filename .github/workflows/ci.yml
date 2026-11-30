@@ -24,6 +24,8 @@ jobs:
 
   android:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     defaults:
       run:
         working-directory: android
@@ -46,3 +48,15 @@ jobs:
         with:
           name: capturas-de-tela
           path: android/app/build/outputs/roborazzi/*.png
+      - name: Publica as capturas no branch "capturas" (para ver direto no GitHub)
+        if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+        working-directory: android/app/build/outputs/roborazzi
+        run: |
+          git init -q -b capturas
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          printf '# Capturas de tela\n\nGeradas automaticamente pelo CI a partir de %s.\n\n' "${{ github.sha }}" > README.md
+          for f in *.png; do printf '### %s\n![%s](%s)\n\n' "${f%.png}" "$f" "$f" >> README.md; done
+          git add -A
+          git commit -qm "Capturas de ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" capturas
