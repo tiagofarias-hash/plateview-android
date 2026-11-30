@@ -34,8 +34,36 @@ data class ItemDiario(
     val nutrientes get() = Nutrientes(kcal, proteinaG, carboidratoG, gorduraG, fibraG)
 }
 
+/** Totais de um dia, para o histórico. */
+data class ResumoDia(
+    val data: String,
+    val kcal: Double,
+    val proteinaG: Double,
+    val carboidratoG: Double,
+    val gorduraG: Double,
+    val fibraG: Double,
+    val itens: Int,
+    val refeicoes: Int,
+) {
+    val nutrientes get() = Nutrientes(kcal, proteinaG, carboidratoG, gorduraG, fibraG)
+    val dia: java.time.LocalDate get() = java.time.LocalDate.parse(data)
+}
+
 @Dao
 interface DiarioDao {
+    @Query(
+        """SELECT data, SUM(kcal) AS kcal, SUM(proteinaG) AS proteinaG, SUM(carboidratoG) AS carboidratoG,
+           SUM(gorduraG) AS gorduraG, SUM(fibraG) AS fibraG, COUNT(*) AS itens, COUNT(DISTINCT refeicao) AS refeicoes
+           FROM itens_diario GROUP BY data ORDER BY data DESC LIMIT 365""",
+    )
+    fun resumoDosDias(): Flow<List<ResumoDia>>
+
+    @Query("DELETE FROM itens_diario")
+    suspend fun apagarTudo()
+
+    @Query("SELECT COUNT(*) FROM itens_diario")
+    suspend fun contar(): Int
+
     @Query("SELECT * FROM itens_diario WHERE data = :data ORDER BY criadoEm")
     fun doDia(data: String): Flow<List<ItemDiario>>
 

@@ -5,6 +5,21 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Restaurant
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -30,6 +45,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
+enum class Aba(val rotulo: String) { HOJE("Diário"), HISTORICO("Histórico"), CONTA("Conta") }
+
 /** Para qual item a busca está aberta: null = fechada, -1 = adicionar novo, outro = trocar aquele item. */
 private const val BUSCA_NOVO = -1L
 
@@ -46,12 +63,15 @@ fun PratoCertoApp(vm: AppViewModel) {
     val precos by vm.precos.collectAsStateWithLifecycle()
     val plano by vm.plano.collectAsStateWithLifecycle()
     val erroCompra by vm.erroCompra.collectAsStateWithLifecycle()
-    val gerenciar = {
+    val resumoDias by vm.resumoDias.collectAsStateWithLifecycle()
+    val abrirLink = { link: String ->
         runCatching {
-            ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(Cobranca.linkGerenciar())))
+            ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(link)))
         }
         Unit
     }
+    val gerenciar = { abrirLink(Cobranca.linkGerenciar()) }
+    var aba by rememberSaveable { mutableStateOf(Aba.HOJE) }
 
     var busca by remember { mutableStateOf<Long?>(null) }
     var textoBusca by remember { mutableStateOf("") }
@@ -135,22 +155,79 @@ fun PratoCertoApp(vm: AppViewModel) {
         return
     }
 
-    TelaDiario(
-        dia = dia,
-        hoje = LocalDate.now(),
-        itens = itens,
-        meta = meta,
-        onDiaAnterior = { vm.mudarDia(-1) },
-        onProximoDia = { vm.mudarDia(1) },
-        onEditarMeta = { editarMeta = true },
-        onApagar = vm::apagar,
-        onCamera = { if (vm.podeRegistrar()) Fotos.novoArquivo(ctx).also { uriFoto = it; camera.launch(it) } },
-        onGaleria = { if (vm.podeRegistrar()) galeria.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-        onBuscar = { if (vm.podeRegistrar()) { vm.iniciarManual(); busca = BUSCA_NOVO } },
-        assinatura = assinatura,
-        onAbrirAssinatura = vm::abrirAssinatura,
-        onGerenciar = gerenciar,
-    )
+    if (aba != Aba.HOJE) BackHandler { aba = Aba.HOJE }
+    Scaffold(
+        bottomBar = {
+            NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
+                Aba.entries.forEach { a ->
+                    NavigationBarItem(
+                        selected = aba == a,
+                        onClick = {
+                            if (a == Aba.HOJE && aba == Aba.HOJE) vm.irParaDia(LocalDate.now())
+                            aba = a
+                        },
+                        icon = {
+                            Icon(
+                                when (a) {
+                                    Aba.HOJE -> Icons.Outlined.Restaurant
+                                    Aba.HISTORICO -> Icons.Outlined.BarChart
+                                    Aba.CONTA -> Icons.Outlined.Person
+                                },
+                                null,
+                            )
+                        },
+                        label = { Text(a.rotulo) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                        ),
+                    )
+                }
+            }
+        },
+        containerColor = MaterialTheme.colorScheme.background,
+    ) { espaco ->
+        Box(Modifier.padding(espaco).consumeWindowInsets(espaco)) {
+            when (aba) {
+                Aba.HOJE ->
+                    TelaDiario(
+                        dia = dia,
+                        hoje = LocalDate.now(),
+                        itens = itens,
+                        meta = meta,
+                        onDiaAnterior = { vm.mudarDia(-1) },
+                        onProximoDia = { vm.mudarDia(1) },
+                        onEditarMeta = { editarMeta = true },
+                        onApagar = vm::apagar,
+                        onCamera = { if (vm.podeRegistrar()) Fotos.novoArquivo(ctx).also { uriFoto = it; camera.launch(it) } },
+                        onGaleria = { if (vm.podeRegistrar()) galeria.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                        onBuscar = { if (vm.podeRegistrar()) { vm.iniciarManual(); busca = BUSCA_NOVO } },
+                        assinatura = assinatura,
+                        onAbrirAssinatura = vm::abrirAssinatura,
+                        onGerenciar = gerenciar,
+                    )
+                Aba.HISTORICO -> TelaHistorico(
+                    dias = resumoDias,
+                    meta = meta,
+                    hoje = LocalDate.now(),
+                    onAbrirDia = { vm.irParaDia(it); aba = Aba.HOJE },
+                )
+                Aba.CONTA -> TelaConta(
+                    assinatura = assinatura,
+                    hoje = LocalDate.now(),
+                    meta = meta,
+                    versao = br.app.pratocerto.BuildConfig.VERSION_NAME,
+                    onAcaoAssinatura = { abreTela -> if (abreTela) vm.abrirAssinatura() else gerenciar() },
+                    onRestaurar = vm::restaurarCompra,
+                    onEditarMeta = { editarMeta = true },
+                    onAjudaPagamento = { abrirLink(Cobranca.LINK_AJUDA_PAGAMENTO) },
+                    onSuporte = { abrirLink(Cobranca.LINK_PAGINA_LOJA) },
+                    onDadosExemplo = if (br.app.pratocerto.BuildConfig.DEBUG) vm::carregarExemplo else null,
+                )
+            }
+        }
+    }
 
     if (editarMeta) {
         var texto by remember { mutableStateOf(meta.toString()) }

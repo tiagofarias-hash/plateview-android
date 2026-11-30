@@ -45,6 +45,10 @@ class Cobranca(
         const val PRODUTO = "pratocerto_premium"
         const val OFERTA_TESTE = "teste-7-dias"
         private const val PACOTE = "br.app.pratocerto"
+        /** Central de ajuda do Google Play sobre assinaturas (cobrança, reembolso, cancelamento). */
+        const val LINK_AJUDA_PAGAMENTO = "https://support.google.com/googleplay/answer/7018481?hl=pt-BR"
+        /** Página do app na Play Store, onde fica o contato do desenvolvedor. */
+        const val LINK_PAGINA_LOJA = "https://play.google.com/store/apps/details?id=$PACOTE"
         fun linkGerenciar() =
             "https://play.google.com/store/account/subscriptions?sku=$PRODUTO&package=$PACOTE"
     }
@@ -135,7 +139,7 @@ class Cobranca(
     private suspend fun atualizarPeloServidor(testeDisponivel: Boolean, compraLocalAtiva: Boolean = false) {
         if (br.app.pratocerto.BuildConfig.DEBUG && detalhes == null) {
             // Build de teste sem o produto cadastrado no Play Console: libera tudo para dar para testar o app.
-            _estado.value = EstadoAssinatura(TipoAssinatura.ATIVA)
+            _estado.value = EstadoAssinatura(TipoAssinatura.ATIVA, expiraEm = java.time.LocalDate.now().plusDays(23), plano = "mensal")
             return
         }
         val token = comprovante
@@ -149,6 +153,7 @@ class Cobranca(
                 tipo = TipoAssinatura.doServidor(r.estado),
                 expiraEm = r.expiraEm?.let { runCatching { OffsetDateTime.parse(it).toLocalDate() }.getOrNull() },
                 testeDisponivel = testeDisponivel,
+                plano = r.plano,
             )
             // Servidor fora do ar: confia no Google Play local para não bloquear quem pagou.
             compraLocalAtiva -> EstadoAssinatura(TipoAssinatura.ATIVA)

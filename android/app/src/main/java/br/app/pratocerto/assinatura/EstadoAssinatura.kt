@@ -34,6 +34,8 @@ data class EstadoAssinatura(
     val expiraEm: LocalDate? = null,
     /** O Google Play oferece os 7 dias grátis para esta conta (só na primeira assinatura). */
     val testeDisponivel: Boolean = false,
+    /** Plano base no Google Play: "mensal" ou "anual". */
+    val plano: String? = null,
 ) {
     /** Enquanto carrega, liberamos: melhor não bloquear quem pagou por causa de internet lenta. */
     val temAcesso: Boolean

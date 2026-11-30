@@ -20,6 +20,10 @@ import br.app.pratocerto.ui.TelaBusca
 import br.app.pratocerto.ui.TelaDiario
 import br.app.pratocerto.ui.TelaRevisao
 import br.app.pratocerto.ui.TemaPratoCerto
+import br.app.pratocerto.ui.TelaConta
+import br.app.pratocerto.ui.TelaHistorico
+import br.app.pratocerto.dados.Exemplo
+import br.app.pratocerto.dados.ResumoDia
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TestName
@@ -124,4 +128,40 @@ class CapturasTest {
     @Test fun avisoProblemaPagamento() = captura(false) { DiarioCom(TipoAssinatura.PROBLEMA_PAGAMENTO, hoje.plusDays(6)) }
     @Test fun avisoCanceladaEscuro() = captura(true) { DiarioCom(TipoAssinatura.CANCELADA, hoje.plusDays(15)) }
     @Test fun avisoInativa() = captura(false) { DiarioCom(TipoAssinatura.EXPIRADA) }
+
+    private val semana by lazy {
+        Exemplo.semana(taco, hoje).groupBy { it.data }.map { (data, itens) ->
+            ResumoDia(
+                data, itens.sumOf { it.kcal }, itens.sumOf { it.proteinaG }, itens.sumOf { it.carboidratoG },
+                itens.sumOf { it.gorduraG }, itens.sumOf { it.fibraG }, itens.size, itens.map { it.refeicao }.distinct().size,
+            )
+        }.sortedByDescending { it.data }
+    }
+
+    @Test fun semanaDeExemploTemSeteDias() {
+        val itens = Exemplo.semana(taco, hoje)
+        org.junit.Assert.assertEquals(7, itens.map { it.data }.distinct().size)
+        org.junit.Assert.assertTrue(itens.all { it.kcal > 0 })
+    }
+
+    @Composable
+    private fun Historico(vazio: Boolean = false) = TelaHistorico(
+        dias = if (vazio) emptyList() else semana, meta = 2000, hoje = hoje, onAbrirDia = {},
+    )
+
+    @Composable
+    private fun Conta(e: EstadoAssinatura) = TelaConta(
+        assinatura = e, hoje = hoje, meta = 2000, versao = "0.1.0",
+        onAcaoAssinatura = {}, onRestaurar = {}, onEditarMeta = {}, onAjudaPagamento = {}, onSuporte = {}, onDadosExemplo = {},
+    )
+
+    @Test fun historicoClaro() = captura(false) { Historico() }
+    @Test fun historicoEscuro() = captura(true) { Historico() }
+    @Test fun historicoVazio() = captura(false) { Historico(vazio = true) }
+    @Test fun contaAtiva() = captura(false) { Conta(EstadoAssinatura(TipoAssinatura.ATIVA, hoje.plusDays(23), plano = "mensal")) }
+    @Test fun contaAtivaEscuro() = captura(true) { Conta(EstadoAssinatura(TipoAssinatura.ATIVA, hoje.plusDays(300), plano = "anual")) }
+    @Test fun contaTeste() = captura(false) { Conta(EstadoAssinatura(TipoAssinatura.TESTE, hoje.plusDays(4), plano = "mensal")) }
+    @Test fun contaCancelada() = captura(false) { Conta(EstadoAssinatura(TipoAssinatura.CANCELADA, hoje.plusDays(15), plano = "anual")) }
+    @Test fun contaPagamentoRecusado() = captura(false) { Conta(EstadoAssinatura(TipoAssinatura.PROBLEMA_PAGAMENTO, hoje.plusDays(6), plano = "mensal")) }
+    @Test fun contaExpirada() = captura(false) { Conta(EstadoAssinatura(TipoAssinatura.EXPIRADA, hoje.minusDays(3), plano = "mensal")) }
 }

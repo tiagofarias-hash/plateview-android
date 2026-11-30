@@ -91,6 +91,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         .flatMapLatest { dao.doDia(it.toString()) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    val resumoDias: StateFlow<List<br.app.pratocerto.dados.ResumoDia>> = dao.resumoDosDias()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     private val _meta = MutableStateFlow(prefs.getInt("meta_kcal", 2000))
     val meta: StateFlow<Int> = _meta.asStateFlow()
 
@@ -113,10 +116,28 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             _taco.value = withContext(Dispatchers.IO) {
                 Taco.deJson(app.assets.open("taco.json").bufferedReader().use { it.readText() })
             }
+            // APK de teste: na primeira abertura com o diário vazio, coloca uma semana de exemplo.
+            if (BuildConfig.DEBUG && !prefs.getBoolean("exemplo_colocado", false) && dao.contar() == 0) {
+                prefs.edit().putBoolean("exemplo_colocado", true).apply()
+                carregarExemplo()
+            }
         }
     }
 
     fun mudarDia(dias: Long) = _dia.update { it.plusDays(dias) }
+
+    fun irParaDia(d: LocalDate) {
+        _dia.value = d
+    }
+
+    /** Só no APK de teste: troca o diário por 7 dias de refeições fictícias. */
+    fun carregarExemplo() {
+        val tabela = _taco.value ?: return
+        viewModelScope.launch {
+            dao.apagarTudo()
+            dao.inserir(br.app.pratocerto.dados.Exemplo.semana(tabela))
+        }
+    }
 
     /** Registrar refeições exige assinatura ativa (ou teste). Ver o histórico, não. */
     fun podeRegistrar(): Boolean {
