@@ -12,6 +12,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Restaurant
+import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -76,6 +80,7 @@ fun PratoCertoApp(vm: AppViewModel) {
     var busca by remember { mutableStateOf<Long?>(null) }
     var textoBusca by remember { mutableStateOf("") }
     var editarMeta by remember { mutableStateOf(false) }
+    var adicionarEm by remember { mutableStateOf<String?>(null) }
     var uriFoto by rememberSaveable { mutableStateOf<Uri?>(null) }
 
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
@@ -85,6 +90,9 @@ fun PratoCertoApp(vm: AppViewModel) {
     val galeria = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) vm.analisarFoto(ctx, uri)
     }
+    val abrirCamera: () -> Unit = { if (vm.podeRegistrar()) Fotos.novoArquivo(ctx).also { uriFoto = it; camera.launch(it) } }
+    val abrirGaleria: () -> Unit = { if (vm.podeRegistrar()) galeria.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+    val abrirBusca: () -> Unit = { if (vm.podeRegistrar()) { vm.iniciarManual(); busca = BUSCA_NOVO } }
 
     // Volta do Google Play (ex.: depois de atualizar o pagamento): confere a assinatura de novo.
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
@@ -200,9 +208,10 @@ fun PratoCertoApp(vm: AppViewModel) {
                         onProximoDia = { vm.mudarDia(1) },
                         onEditarMeta = { editarMeta = true },
                         onApagar = vm::apagar,
-                        onCamera = { if (vm.podeRegistrar()) Fotos.novoArquivo(ctx).also { uriFoto = it; camera.launch(it) } },
-                        onGaleria = { if (vm.podeRegistrar()) galeria.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                        onBuscar = { if (vm.podeRegistrar()) { vm.iniciarManual(); busca = BUSCA_NOVO } },
+                        onCamera = { vm.escolherRefeicaoParaAdicionar(null); abrirCamera() },
+                        onGaleria = { vm.escolherRefeicaoParaAdicionar(null); abrirGaleria() },
+                        onBuscar = { vm.escolherRefeicaoParaAdicionar(null); abrirBusca() },
+                        onAdicionarEm = { adicionarEm = it },
                         assinatura = assinatura,
                         onAbrirAssinatura = vm::abrirAssinatura,
                         onGerenciar = gerenciar,
@@ -229,6 +238,21 @@ fun PratoCertoApp(vm: AppViewModel) {
         }
     }
 
+    adicionarEm?.let { refeicao ->
+        EscolherComoAdicionar(
+            refeicao = refeicao,
+            onFechar = { adicionarEm = null },
+            onEscolher = { acao ->
+                adicionarEm = null
+                vm.escolherRefeicaoParaAdicionar(refeicao)
+                acao()
+            },
+            abrirCamera = abrirCamera,
+            abrirGaleria = abrirGaleria,
+            abrirBusca = abrirBusca,
+        )
+    }
+
     if (editarMeta) {
         var texto by remember { mutableStateOf(meta.toString()) }
         AlertDialog(
@@ -248,5 +272,45 @@ fun PratoCertoApp(vm: AppViewModel) {
             },
             dismissButton = { TextButton(onClick = { editarMeta = false }) { Text("Cancelar") } },
         )
+    }
+}
+
+/** Folha que sobe ao tocar no + de uma refeição: foto, galeria ou busca. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun EscolherComoAdicionar(
+    refeicao: String,
+    onFechar: () -> Unit,
+    onEscolher: (() -> Unit) -> Unit,
+    abrirCamera: () -> Unit,
+    abrirGaleria: () -> Unit,
+    abrirBusca: () -> Unit,
+) {
+    androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = onFechar,
+        containerColor = MaterialTheme.colorScheme.surface,
+    ) {
+        androidx.compose.foundation.layout.Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 28.dp)) {
+            Text("${emojiDaRefeicao(refeicao)}  Adicionar em $refeicao", style = MaterialTheme.typography.titleLarge)
+            androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 16.dp))
+            BotaoCamera(onClick = { onEscolher(abrirCamera) }, modifier = Modifier.fillMaxWidth())
+            androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 10.dp))
+            androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+                androidx.compose.material3.OutlinedButton(
+                    onClick = { onEscolher(abrirGaleria) },
+                    modifier = Modifier.weight(1f).height(52.dp),
+                ) {
+                    Icon(Icons.Outlined.PhotoLibrary, null)
+                    Text("  Galeria")
+                }
+                androidx.compose.material3.OutlinedButton(
+                    onClick = { onEscolher(abrirBusca) },
+                    modifier = Modifier.weight(1f).height(52.dp),
+                ) {
+                    Icon(Icons.Outlined.Search, null)
+                    Text("  Buscar")
+                }
+            }
+        }
     }
 }

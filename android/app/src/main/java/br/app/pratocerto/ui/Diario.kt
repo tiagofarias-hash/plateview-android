@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,6 +25,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Close
@@ -40,6 +42,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,6 +63,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.roundToInt
 
 @Composable
 fun TelaDiario(
@@ -74,6 +81,7 @@ fun TelaDiario(
     assinatura: EstadoAssinatura = EstadoAssinatura(TipoAssinatura.ATIVA),
     onAbrirAssinatura: () -> Unit = {},
     onGerenciar: () -> Unit = {},
+    onAdicionarEm: (String) -> Unit = {},
 ) {
     val total = itens.fold(Nutrientes()) { acc, i -> acc + i.nutrientes }
     val metas = MetasMacros.de(meta)
@@ -94,11 +102,12 @@ fun TelaDiario(
             if (itens.isEmpty()) {
                 item { EstadoVazio(dia == hoje) }
             }
+            item {
+                Text("Refeições", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 4.dp))
+            }
             REFEICOES.forEach { refeicao ->
                 val daRefeicao = itens.filter { it.refeicao == refeicao }
-                if (daRefeicao.isNotEmpty()) {
-                    item(key = refeicao) { CartaoRefeicao(refeicao, daRefeicao, onApagar) }
-                }
+                item(key = refeicao) { CartaoRefeicao(refeicao, daRefeicao, onApagar) { onAdicionarEm(refeicao) } }
             }
         }
         BarraAcoes(onCamera, onGaleria, onBuscar, Modifier.align(Alignment.BottomCenter))
@@ -215,37 +224,132 @@ private fun EstadoVazio(ehHoje: Boolean) {
 }
 
 @Composable
-private fun CartaoRefeicao(refeicao: String, itens: List<ItemDiario>, onApagar: (ItemDiario) -> Unit) {
+private fun CartaoRefeicao(
+    refeicao: String,
+    itens: List<ItemDiario>,
+    onApagar: (ItemDiario) -> Unit,
+    onAdicionar: () -> Unit,
+) {
     val total = itens.fold(Nutrientes()) { acc, i -> acc + i.nutrientes }
+    var aberto by rememberSaveable(refeicao) { mutableStateOf(false) }
+    val vazio = itens.isEmpty()
     Card(
         shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (vazio) MaterialTheme.colorScheme.surface.copy(alpha = 0.6f) else MaterialTheme.colorScheme.surface,
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (vazio) 0.dp else 1.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconeEmoji(emojiDaRefeicao(refeicao), MaterialTheme.colorScheme.primaryContainer)
-                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+        Column(
+            Modifier
+                .then(if (vazio) Modifier else Modifier.clickable { aberto = !aberto })
+                .padding(16.dp),
+        ) {
+            Row(verticalAlignment = if (vazio) Alignment.CenterVertically else Alignment.Top) {
+                Box(
+                    Modifier.size(52.dp).clip(RoundedCornerShape(16.dp))
+                        .background(if (vazio) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center,
+                ) { Text(emojiDaRefeicao(refeicao), fontSize = 24.sp) }
+                Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                     Text(refeicao, style = MaterialTheme.typography.titleMedium)
-                    MacrosCompactos(total)
-                }
-                Selo("${total.kcal.br()} kcal", MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
-            }
-            Spacer(Modifier.height(8.dp))
-            itens.forEach { item ->
-                Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f).padding(start = 52.dp)) {
-                        Text(item.nome, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (vazio) {
                         Text(
-                            "${item.gramas.br()} g · ${item.kcal.br()} kcal",
+                            "Toque no + para registrar",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                    } else {
+                        Text(
+                            itens.joinToString(", ") { it.nome },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            "🔥 ${total.kcal.br()} kcal",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
                     }
-                    IconButton(onClick = { onApagar(item) }, modifier = Modifier.size(36.dp)) {
-                        Icon(Icons.Outlined.Close, "Apagar ${item.nome}", tint = MaterialTheme.colorScheme.outline, modifier = Modifier.size(18.dp))
+                }
+                Surface(
+                    onClick = onAdicionar,
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(40.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(Icons.Outlined.Add, "Adicionar em $refeicao", tint = MaterialTheme.colorScheme.onPrimary)
                     }
+                }
+            }
+            if (!vazio) {
+                Spacer(Modifier.height(12.dp))
+                ProporcaoMacros(total)
+                if (aberto) {
+                    Spacer(Modifier.height(8.dp))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    itens.forEach { item ->
+                        Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(item.nome, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    "${item.gramas.br()} g · ${item.kcal.br()} kcal",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            IconButton(onClick = { onApagar(item) }, modifier = Modifier.size(36.dp)) {
+                                Icon(Icons.Outlined.Close, "Apagar ${item.nome}", tint = MaterialTheme.colorScheme.outline, modifier = Modifier.size(18.dp))
+                            }
+                        }
+                    }
+                }
+                Text(
+                    if (aberto) "Ocultar itens ▴" else "Ver ${itens.size} ${if (itens.size == 1) "item" else "itens"} ▾",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(top = 10.dp),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Barra dividida mostrando de onde vêm as calorias da refeição
+ * (proteína e carboidrato 4 kcal/g, gordura 9 kcal/g), com as porcentagens embaixo.
+ */
+@Composable
+fun ProporcaoMacros(n: Nutrientes, modifier: Modifier = Modifier) {
+    val partes = listOf(
+        Triple("Proteína", n.proteinaG * 4, Paleta.Proteina),
+        Triple("Carbo", n.carboidratoG * 4, Paleta.Carboidrato),
+        Triple("Gordura", n.gorduraG * 9, Paleta.Gordura),
+    )
+    val soma = partes.sumOf { it.second }
+    if (soma <= 0.0) return
+    val pct = partes.map { (it.second / soma * 100).roundToInt() }
+    Column(modifier) {
+        Row(Modifier.fillMaxWidth().height(8.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            partes.forEachIndexed { i, (_, kcal, cor) ->
+                if (kcal > 0) Box(Modifier.weight(kcal.toFloat()).fillMaxHeight().clip(CircleShape).background(cor))
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            partes.forEachIndexed { i, (nome, _, cor) ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(7.dp).clip(CircleShape).background(cor))
+                    Text(
+                        " $nome ${pct[i]}%",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
         }

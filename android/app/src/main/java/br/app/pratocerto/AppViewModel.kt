@@ -168,8 +168,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _meta.value = valor
     }
 
+    /** Refeição escolhida pelo + do diário; null = decide pelo horário. */
+    private var refeicaoEscolhida: String? = null
+
+    fun escolherRefeicaoParaAdicionar(refeicao: String?) {
+        refeicaoEscolhida = refeicao
+    }
+
+    private fun refeicaoInicial() = refeicaoEscolhida ?: refeicaoPeloHorario()
+
     fun analisarFoto(activityContext: Context, uri: Uri) {
-        _revisao.value = Revisao(foto = uri, carregando = true)
+        _revisao.value = Revisao(foto = uri, carregando = true, refeicao = refeicaoInicial())
         viewModelScope.launch {
             try {
                 val imagem = withContext(Dispatchers.Default) { Fotos.paraJpegBase64(activityContext, uri) }
@@ -200,7 +209,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun iniciarManual() {
-        _revisao.value = Revisao()
+        _revisao.value = Revisao(refeicao = refeicaoInicial())
     }
 
     fun adicionar(alimento: Alimento, gramas: Double = 100.0) = _revisao.update {
