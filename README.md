@@ -50,3 +50,4 @@ O GitHub Actions roda os testes e gera um APK de teste a cada pull request (aba 
 ## Créditos
 
 Tabela Brasileira de Composição de Alimentos – TACO, 4ª edição revisada e ampliada. NEPA/UNICAMP, Campinas, 2011. Conversão para JSON: github.com/marcelosanto/tabela_taco (MIT).
+- Fonte Plus Jakarta Sans (SIL Open Font License 1.1), via Google Fonts.

@@ -40,3 +40,9 @@ jobs:
         with:
           name: pratocerto-debug-apk
           path: android/app/build/outputs/apk/debug/*.apk
+      - name: Capturas de tela (Paparazzi)
+        run: ./gradlew --no-daemon recordPaparazziDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: capturas-de-tela
+          path: android/app/src/test/snapshots/images/*.png

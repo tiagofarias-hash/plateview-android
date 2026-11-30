@@ -1,0 +1,343 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
+package br.app.pratocerto.ui
+
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Remove
+import androidx.compose.material.icons.outlined.SwapHoriz
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import br.app.pratocerto.ItemRevisao
+import br.app.pratocerto.REFEICOES
+import br.app.pratocerto.Revisao
+
+@Composable
+fun TelaRevisao(
+    r: Revisao,
+    foto: ImageBitmap?,
+    onCancelar: () -> Unit,
+    onSalvar: () -> Unit,
+    onRefeicao: (String) -> Unit,
+    onGramas: (Long, Double) -> Unit,
+    onRemover: (Long) -> Unit,
+    onTrocar: (Long) -> Unit,
+    onAdicionar: () -> Unit,
+) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        LazyColumn(
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 150.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars),
+        ) {
+            item {
+                Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onCancelar) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Voltar") }
+                    Text("Confira o prato", style = MaterialTheme.typography.headlineSmall)
+                }
+            }
+            item { Topo(r, foto) }
+            if (r.carregando) {
+                item { Carregando() }
+                return@LazyColumn
+            }
+            r.erro?.let { item { Aviso(it, erro = true) } }
+            if (r.observacao.isNotBlank()) item { Aviso(r.observacao, erro = false) }
+            item { SeletorRefeicao(r.refeicao, onRefeicao) }
+            if (r.itens.isNotEmpty()) {
+                item {
+                    Text(
+                        "${r.itens.size} ${if (r.itens.size == 1) "alimento" else "alimentos"} · toque no nome para trocar",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            items(r.itens, key = { it.chave }) { item ->
+                CartaoItem(item, onGramas = { onGramas(item.chave, it) }, onRemover = { onRemover(item.chave) }, onTrocar = { onTrocar(item.chave) })
+            }
+            item { BotaoAdicionar(onAdicionar) }
+        }
+        if (!r.carregando) {
+            BarraSalvar(r, onSalvar, Modifier.align(Alignment.BottomCenter))
+        }
+    }
+}
+
+@Composable
+private fun Topo(r: Revisao, foto: ImageBitmap?) {
+    val forma = MaterialTheme.shapes.large
+    Box(Modifier.fillMaxWidth().height(if (foto != null) 220.dp else 120.dp).clip(forma)) {
+        if (foto != null) {
+            Image(foto, "Foto da refeição", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.65f)), startY = 200f),
+                ),
+            )
+        } else {
+            Box(Modifier.fillMaxSize().background(LocalCoresExtras.current.degradeMarca))
+        }
+        if (!r.carregando) {
+            Column(Modifier.align(Alignment.BottomStart).padding(18.dp)) {
+                Text("${r.total.kcal.br()} kcal", style = MaterialTheme.typography.headlineLarge, color = Color.White)
+                Text(
+                    "Proteína ${r.total.proteinaG.br()}g · Carbo ${r.total.carboidratoG.br()}g · Gordura ${r.total.gorduraG.br()}g",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color.White.copy(alpha = 0.9f),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Carregando() {
+    val pulso = rememberInfiniteTransition(label = "pulso")
+    val alfa by pulso.animateFloat(0.4f, 1f, infiniteRepeatable(tween(800), RepeatMode.Reverse), label = "alfa")
+    Column(Modifier.fillMaxWidth().padding(top = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text("🍽️", fontSize = 48.sp, modifier = Modifier.alpha(alfa))
+        Spacer(Modifier.height(12.dp))
+        Text("Identificando os alimentos…", style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            "Leva só alguns segundos",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(20.dp))
+        LinearProgressIndicator(Modifier.fillMaxWidth(0.6f).clip(CircleShape))
+    }
+}
+
+@Composable
+private fun Aviso(texto: String, erro: Boolean) {
+    val fundo = if (erro) MaterialTheme.colorScheme.tertiaryContainer else LocalCoresExtras.current.fundoSuave
+    val cor = if (erro) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurface
+    Row(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(fundo).padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(if (erro) "⚠️" else "💡", fontSize = 18.sp)
+        Text(texto, style = MaterialTheme.typography.bodyMedium, color = cor, modifier = Modifier.padding(start = 10.dp))
+    }
+}
+
+@Composable
+private fun SeletorRefeicao(atual: String, onEscolher: (String) -> Unit) {
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        REFEICOES.forEach { refeicao ->
+            val sel = refeicao == atual
+            Row(
+                Modifier
+                    .clip(RoundedCornerShape(50))
+                    .then(
+                        if (sel) Modifier.background(LocalCoresExtras.current.degradeMarca)
+                        else Modifier.background(MaterialTheme.colorScheme.surface)
+                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(50)),
+                    )
+                    .clickable { onEscolher(refeicao) }
+                    .padding(horizontal = 14.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(emojiDaRefeicao(refeicao), fontSize = 15.sp)
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    refeicao,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (sel) Color.White else MaterialTheme.colorScheme.onSurface,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CartaoItem(item: ItemRevisao, onGramas: (Double) -> Unit, onRemover: () -> Unit, onTrocar: () -> Unit) {
+    val semAlimento = item.alimento == null
+    Card(
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.Top) {
+                Column(Modifier.weight(1f).clip(MaterialTheme.shapes.small).clickable(onClick = onTrocar)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(item.nome, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f, fill = false))
+                        Icon(
+                            Icons.Outlined.SwapHoriz, "Trocar alimento",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(start = 6.dp).size(18.dp),
+                        )
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    when {
+                        semAlimento -> Selo("Escolha o alimento", MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)
+                        item.confianca == "baixa" -> Selo("Confira a porção", MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)
+                        else -> MacrosCompactos(item.nutrientes)
+                    }
+                }
+                IconButton(onClick = onRemover, modifier = Modifier.size(36.dp)) {
+                    Icon(Icons.Outlined.DeleteOutline, "Remover", tint = MaterialTheme.colorScheme.outline)
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SeletorGramas(item.gramas, onGramas)
+                Spacer(Modifier.weight(1f))
+                Text(
+                    if (semAlimento) "— kcal" else "${item.nutrientes.kcal.br()} kcal",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
+    }
+}
+
+/** − [ 150 g ] + ; passos de 10 g, e dá para digitar. */
+@Composable
+private fun SeletorGramas(gramas: Double, mudar: (Double) -> Unit) {
+    var texto by remember(gramas) { mutableStateOf(gramas.br().replace(".", "")) }
+    Row(
+        Modifier.clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surfaceVariant),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PassoGramas(Icons.Outlined.Remove, "Menos 10 gramas") { mudar((gramas - 10).coerceAtLeast(0.0)) }
+        BasicTextField(
+            value = texto,
+            onValueChange = { novo ->
+                texto = novo.filter(Char::isDigit).take(4)
+                texto.toDoubleOrNull()?.let(mudar)
+            },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            textStyle = MaterialTheme.typography.titleMedium.copy(color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.End),
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+            modifier = Modifier.width(48.dp),
+        )
+        Text(" g", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        PassoGramas(Icons.Outlined.Add, "Mais 10 gramas") { mudar(gramas + 10) }
+    }
+}
+
+@Composable
+private fun PassoGramas(icone: androidx.compose.ui.graphics.vector.ImageVector, descricao: String, onClick: () -> Unit) {
+    Surface(onClick = onClick, shape = CircleShape, color = MaterialTheme.colorScheme.surface, modifier = Modifier.padding(4.dp).size(36.dp)) {
+        Box(contentAlignment = Alignment.Center) { Icon(icone, descricao, modifier = Modifier.size(18.dp)) }
+    }
+}
+
+@Composable
+private fun BotaoAdicionar(onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .border(1.5.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.medium)
+            .clickable(onClick = onClick)
+            .padding(16.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Outlined.Add, null, tint = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.width(8.dp))
+        Text("Adicionar alimento", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+    }
+}
+
+@Composable
+private fun BarraSalvar(r: Revisao, onSalvar: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 12.dp,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(
+            Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = 20.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("Total", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("${r.total.kcal.br()} kcal", style = MaterialTheme.typography.headlineSmall)
+            }
+            val pode = r.itens.isNotEmpty()
+            Box(
+                Modifier.height(56.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(if (pode) LocalCoresExtras.current.degradeMarca else SolidColor(MaterialTheme.colorScheme.surfaceVariant))
+                    .clickable(enabled = pode, onClick = onSalvar)
+                    .padding(horizontal = 32.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    "Salvar no diário",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (pode) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+

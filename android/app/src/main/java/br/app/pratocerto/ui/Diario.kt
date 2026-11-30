@@ -1,0 +1,297 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
+package br.app.pratocerto.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ChevronLeft
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import br.app.pratocerto.REFEICOES
+import br.app.pratocerto.dados.ItemDiario
+import br.app.pratocerto.dados.Nutrientes
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+@Composable
+fun TelaDiario(
+    dia: LocalDate,
+    hoje: LocalDate,
+    itens: List<ItemDiario>,
+    meta: Int,
+    onDiaAnterior: () -> Unit,
+    onProximoDia: () -> Unit,
+    onEditarMeta: () -> Unit,
+    onApagar: (ItemDiario) -> Unit,
+    onCamera: () -> Unit,
+    onGaleria: () -> Unit,
+    onBuscar: () -> Unit,
+) {
+    val total = itens.fold(Nutrientes()) { acc, i -> acc + i.nutrientes }
+    val metas = MetasMacros.de(meta)
+
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        LazyColumn(
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 140.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars),
+        ) {
+            item { Cabecalho(dia, hoje, onDiaAnterior, onProximoDia) }
+            item { CartaoResumo(total, meta, metas, onEditarMeta) }
+            if (itens.isEmpty()) {
+                item { EstadoVazio(dia == hoje) }
+            }
+            REFEICOES.forEach { refeicao ->
+                val daRefeicao = itens.filter { it.refeicao == refeicao }
+                if (daRefeicao.isNotEmpty()) {
+                    item(key = refeicao) { CartaoRefeicao(refeicao, daRefeicao, onApagar) }
+                }
+            }
+        }
+        BarraAcoes(onCamera, onGaleria, onBuscar, Modifier.align(Alignment.BottomCenter))
+    }
+}
+
+@Composable
+private fun Cabecalho(dia: LocalDate, hoje: LocalDate, onAnterior: () -> Unit, onProximo: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                if (dia == hoje) saudacao() else "Seu diário",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Text(tituloDia(dia, hoje), style = MaterialTheme.typography.headlineMedium)
+        }
+        BotaoRedondo(Icons.Outlined.ChevronLeft, "Dia anterior", onAnterior)
+        Spacer(Modifier.width(8.dp))
+        BotaoRedondo(Icons.Outlined.ChevronRight, "Próximo dia", onProximo, habilitado = dia.isBefore(hoje))
+    }
+}
+
+@Composable
+private fun BotaoRedondo(
+    icone: androidx.compose.ui.graphics.vector.ImageVector,
+    descricao: String,
+    onClick: () -> Unit,
+    habilitado: Boolean = true,
+) {
+    Surface(
+        onClick = onClick,
+        enabled = habilitado,
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 1.dp,
+        shadowElevation = 1.dp,
+        modifier = Modifier.size(44.dp),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                icone, descricao,
+                tint = if (habilitado) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CartaoResumo(total: Nutrientes, meta: Int, metas: MetasMacros, onEditarMeta: () -> Unit) {
+    Card(
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            AnelCalorias(total.kcal, meta)
+            Spacer(Modifier.height(12.dp))
+            Row(
+                Modifier.clip(RoundedCornerShape(50)).clickable(onClick = onEditarMeta).padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "${total.kcal.br()} de ${meta.br()} kcal",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Icon(
+                    Icons.Outlined.Edit, "Mudar meta",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(start = 6.dp).size(16.dp),
+                )
+            }
+            Spacer(Modifier.height(16.dp))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Spacer(Modifier.height(16.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                MacroComBarra("Proteína", total.proteinaG, metas.proteinaG, Paleta.Proteina, Modifier.weight(1f))
+                MacroComBarra("Carbo", total.carboidratoG, metas.carboidratoG, Paleta.Carboidrato, Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(14.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                MacroComBarra("Gordura", total.gorduraG, metas.gorduraG, Paleta.Gordura, Modifier.weight(1f))
+                MacroComBarra("Fibra", total.fibraG, metas.fibraG, Paleta.Fibra, Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun EstadoVazio(ehHoje: Boolean) {
+    Column(
+        Modifier.fillMaxWidth()
+            .clip(MaterialTheme.shapes.large)
+            .background(LocalCoresExtras.current.fundoSuave)
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text("🥗", fontSize = 44.sp)
+        Spacer(Modifier.height(8.dp))
+        Text(
+            if (ehHoje) "Seu prato de hoje começa aqui" else "Nada registrado neste dia",
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            "Tire uma foto da refeição e a gente calcula as calorias e os nutrientes para você.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun CartaoRefeicao(refeicao: String, itens: List<ItemDiario>, onApagar: (ItemDiario) -> Unit) {
+    val total = itens.fold(Nutrientes()) { acc, i -> acc + i.nutrientes }
+    Card(
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconeEmoji(emojiDaRefeicao(refeicao), MaterialTheme.colorScheme.primaryContainer)
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Text(refeicao, style = MaterialTheme.typography.titleMedium)
+                    MacrosCompactos(total)
+                }
+                Selo("${total.kcal.br()} kcal", MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
+            }
+            Spacer(Modifier.height(8.dp))
+            itens.forEach { item ->
+                Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f).padding(start = 52.dp)) {
+                        Text(item.nome, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            "${item.gramas.br()} g · ${item.kcal.br()} kcal",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    IconButton(onClick = { onApagar(item) }, modifier = Modifier.size(36.dp)) {
+                        Icon(Icons.Outlined.Close, "Apagar ${item.nome}", tint = MaterialTheme.colorScheme.outline, modifier = Modifier.size(18.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BarraAcoes(onCamera: () -> Unit, onGaleria: () -> Unit, onBuscar: () -> Unit, modifier: Modifier = Modifier) {
+    Box(
+        modifier.fillMaxWidth()
+            .background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(Color.Transparent, MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.background),
+                ),
+            )
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .padding(start = 20.dp, end = 20.dp, top = 28.dp, bottom = 16.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            BotaoCamera(onCamera, Modifier.weight(1f))
+            BotaoRedondo(Icons.Outlined.PhotoLibrary, "Escolher da galeria", onGaleria)
+            BotaoRedondo(Icons.Outlined.Search, "Buscar alimento", onBuscar)
+        }
+    }
+}
+
+/** Botão principal: pílula com o degradê da marca. */
+@Composable
+fun BotaoCamera(onClick: () -> Unit, modifier: Modifier = Modifier, texto: String = "Fotografar prato") {
+    Row(
+        modifier
+            .height(56.dp)
+            .shadow(10.dp, RoundedCornerShape(50), ambientColor = Paleta.Verde, spotColor = Paleta.Verde)
+            .clip(RoundedCornerShape(50))
+            .background(LocalCoresExtras.current.degradeMarca)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        Icon(Icons.Outlined.PhotoCamera, null, tint = Color.White)
+        Spacer(Modifier.width(10.dp))
+        Text(texto, style = MaterialTheme.typography.labelLarge, color = Color.White)
+    }
+}
+
+private val formatoDia = DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM", Locale.forLanguageTag("pt-BR"))
+
+fun tituloDia(d: LocalDate, hoje: LocalDate): String = when (d) {
+    hoje -> "Hoje"
+    hoje.minusDays(1) -> "Ontem"
+    else -> d.format(formatoDia).replaceFirstChar { it.uppercase() }
+}
+
+private fun saudacao(hora: Int = LocalTime.now().hour) = when (hora) {
+    in 5..11 -> "Bom dia 👋"
+    in 12..17 -> "Boa tarde 👋"
+    else -> "Boa noite 👋"
+}

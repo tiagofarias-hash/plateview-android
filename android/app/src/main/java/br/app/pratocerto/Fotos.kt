@@ -24,6 +24,13 @@ object Fotos {
      * Foto menor = envio mais rápido e custo de IA menor, sem perder o que importa.
      */
     fun paraJpegBase64(ctx: Context, uri: Uri, lado: Int = 1024): String {
+        val saida = ByteArrayOutputStream()
+        carregar(ctx, uri, lado).compress(Bitmap.CompressFormat.JPEG, 85, saida)
+        return Base64.encodeToString(saida.toByteArray(), Base64.NO_WRAP)
+    }
+
+    /** Bitmap já girado e reduzido, para mostrar na tela ou enviar. */
+    fun carregar(ctx: Context, uri: Uri, lado: Int): Bitmap {
         val opcoes = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         ctx.contentResolver.openInputStream(uri)!!.use { BitmapFactory.decodeStream(it, null, opcoes) }
         var amostra = 1
@@ -43,10 +50,6 @@ object Fotos {
         }
         val escala = minOf(1f, lado.toFloat() / maxOf(original.width, original.height))
         val m = Matrix().apply { postScale(escala, escala); postRotate(graus) }
-        val final: Bitmap = Bitmap.createBitmap(original, 0, 0, original.width, original.height, m, true)
-
-        val saida = ByteArrayOutputStream()
-        final.compress(Bitmap.CompressFormat.JPEG, 85, saida)
-        return Base64.encodeToString(saida.toByteArray(), Base64.NO_WRAP)
+        return Bitmap.createBitmap(original, 0, 0, original.width, original.height, m, true)
     }
 }

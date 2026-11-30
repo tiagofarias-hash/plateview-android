@@ -38,6 +38,7 @@ data class ItemRevisao(
 }
 
 data class Revisao(
+    val foto: Uri? = null,
     val carregando: Boolean = false,
     val erro: String? = null,
     val itens: List<ItemRevisao> = emptyList(),
@@ -99,7 +100,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** [activityContext] precisa ser a Activity, porque o login com Google abre uma janela. */
     fun analisarFoto(activityContext: Context, uri: Uri) {
-        _revisao.value = Revisao(carregando = true)
+        _revisao.value = Revisao(foto = uri, carregando = true)
         viewModelScope.launch {
             try {
                 val imagem = withContext(Dispatchers.Default) { Fotos.paraJpegBase64(activityContext, uri) }
