@@ -24,6 +24,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.app.pratocerto.AppViewModel
 import br.app.pratocerto.Fotos
+import br.app.pratocerto.assinatura.Cobranca
+import br.app.pratocerto.assinatura.TipoAssinatura
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
@@ -39,6 +41,17 @@ fun PratoCertoApp(vm: AppViewModel) {
     val itens by vm.itensDoDia.collectAsStateWithLifecycle()
     val meta by vm.meta.collectAsStateWithLifecycle()
     val dia by vm.dia.collectAsStateWithLifecycle()
+    val assinatura by vm.assinatura.collectAsStateWithLifecycle()
+    val mostrarAssinatura by vm.mostrarAssinatura.collectAsStateWithLifecycle()
+    val precos by vm.precos.collectAsStateWithLifecycle()
+    val plano by vm.plano.collectAsStateWithLifecycle()
+    val erroCompra by vm.erroCompra.collectAsStateWithLifecycle()
+    val gerenciar = {
+        runCatching {
+            ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(Cobranca.linkGerenciar())))
+        }
+        Unit
+    }
 
     var busca by remember { mutableStateOf<Long?>(null) }
     var textoBusca by remember { mutableStateOf("") }
@@ -51,6 +64,35 @@ fun PratoCertoApp(vm: AppViewModel) {
     }
     val galeria = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) vm.analisarFoto(ctx, uri)
+    }
+
+    // Volta do Google Play (ex.: depois de atualizar o pagamento): confere a assinatura de novo.
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        vm.restaurarCompra()
+        onPauseOrDispose { }
+    }
+
+    if (mostrarAssinatura) {
+        BackHandler { vm.fecharAssinatura() }
+        TelaAssinatura(
+            modo = when {
+                assinatura.tipo == TipoAssinatura.SUSPENSA -> ModoAssinatura.SUSPENSA
+                assinatura.tipo == TipoAssinatura.PAUSADA -> ModoAssinatura.PAUSADA
+                assinatura.tipo == TipoAssinatura.PENDENTE -> ModoAssinatura.PENDENTE
+                assinatura.testeDisponivel -> ModoAssinatura.TESTE_GRATIS
+                else -> ModoAssinatura.ASSINAR
+            },
+            precos = precos,
+            plano = plano,
+            processando = false,
+            erro = erroCompra,
+            onPlano = vm::escolherPlano,
+            onAssinar = { (ctx as? android.app.Activity)?.let(vm::assinar) },
+            onRestaurar = vm::restaurarCompra,
+            onGerenciar = gerenciar,
+            onFechar = vm::fecharAssinatura,
+        )
+        return
     }
 
     val alvoBusca = busca
@@ -102,9 +144,12 @@ fun PratoCertoApp(vm: AppViewModel) {
         onProximoDia = { vm.mudarDia(1) },
         onEditarMeta = { editarMeta = true },
         onApagar = vm::apagar,
-        onCamera = { Fotos.novoArquivo(ctx).also { uriFoto = it; camera.launch(it) } },
-        onGaleria = { galeria.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-        onBuscar = { vm.iniciarManual(); busca = BUSCA_NOVO },
+        onCamera = { if (vm.podeRegistrar()) Fotos.novoArquivo(ctx).also { uriFoto = it; camera.launch(it) } },
+        onGaleria = { if (vm.podeRegistrar()) galeria.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+        onBuscar = { if (vm.podeRegistrar()) { vm.iniciarManual(); busca = BUSCA_NOVO } },
+        assinatura = assinatura,
+        onAbrirAssinatura = vm::abrirAssinatura,
+        onGerenciar = gerenciar,
     )
 
     if (editarMeta) {

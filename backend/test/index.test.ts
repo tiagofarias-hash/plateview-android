@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { tratar, type Env, type Dependencias } from "../src/index";
+import { tratar, consultaComCache, type Env, type Dependencias } from "../src/index";
+import { interpretar, type Assinatura } from "../src/play";
 import { hojeBrasil, consumirFoto } from "../src/limite";
 import { limparResposta, ErroAnalise } from "../src/analise";
 import { ALIMENTOS, LISTA_TACO } from "../src/taco";
@@ -10,7 +11,7 @@ function kvFalso() {
 }
 
 function env(kv = kvFalso()): Env {
-  return { ANTHROPIC_API_KEY: "x", GOOGLE_CLIENT_ID: "cid", LIMITE_DIARIO: "2", USO: kv as unknown as KVNamespace };
+  return { ANTHROPIC_API_KEY: "x", PLAY_CONTA_SERVICO: "{}", PLAY_PACOTE: "br.app.pratocerto", LIMITE_DIARIO: "2", USO: kv as unknown as KVNamespace };
 }
 
 const respostaOk = {
@@ -21,16 +22,19 @@ const respostaOk = {
 
 function deps(over: Partial<Dependencias> = {}): Dependencias {
   return {
-    usuarioDoToken: async (h) => (h === "Bearer bom" ? "u1" : null),
+    consultarAssinatura: async (t): Promise<Assinatura> =>
+      t === "comprovante-ativo"
+        ? { estado: "ativa", temAcesso: true, expiraEm: null, plano: "mensal" }
+        : { estado: "suspensa", temAcesso: false, expiraEm: null, plano: "mensal" },
     analisarFoto: async () => respostaOk,
     ...over,
   };
 }
 
-function pedido(corpo: unknown, auth = "Bearer bom") {
+function pedido(corpo: unknown, comprovante = "comprovante-ativo") {
   return new Request("https://api/v1/analisar", {
     method: "POST",
-    headers: { authorization: auth, "content-type": "application/json" },
+    headers: { "x-comprovante": comprovante, "content-type": "application/json" },
     body: JSON.stringify(corpo),
   });
 }
@@ -38,9 +42,12 @@ function pedido(corpo: unknown, auth = "Bearer bom") {
 const fotoValida = { imagem_base64: "AAAA", tipo: "image/jpeg" };
 
 describe("POST /v1/analisar", () => {
-  it("exige login", async () => {
-    const r = await tratar(pedido(fotoValida, "Bearer ruim"), env(), deps());
-    expect(r.status).toBe(401);
+  it("exige assinatura com acesso", async () => {
+    const r = await tratar(pedido(fotoValida, "comprovante-suspenso"), env(), deps());
+    expect(r.status).toBe(402);
+    expect(await r.json()).toMatchObject({ erro: "sem_assinatura", estado: "suspensa" });
+    const sem = await tratar(pedido(fotoValida, ""), env(), deps());
+    expect(sem.status).toBe(402);
   });
 
   it("valida o corpo", async () => {
@@ -108,5 +115,49 @@ describe("tabela TACO", () => {
     expect(ALIMENTOS).toHaveLength(597);
     expect(new Set(ALIMENTOS.map((a) => a.id)).size).toBe(597);
     expect(LISTA_TACO.split("\n")[2]).toBe("3|Arroz, tipo 1, cozido");
+  });
+});
+
+describe("interpretar assinatura do Google Play", () => {
+  const agora = new Date("2026-12-10T12:00:00Z");
+  const futuro = "2027-01-10T12:00:00Z";
+  const passado = "2026-12-01T12:00:00Z";
+  const item = (extra: object = {}) => ({ expiryTime: futuro, autoRenewingPlan: { autoRenewEnabled: true }, offerDetails: { basePlanId: "mensal" }, ...extra });
+
+  it.each([
+    ["ativa", { subscriptionState: "SUBSCRIPTION_STATE_ACTIVE", startTime: "2026-10-01T00:00:00Z", lineItems: [item()] }, true],
+    ["teste", { subscriptionState: "SUBSCRIPTION_STATE_ACTIVE", startTime: "2026-12-08T00:00:00Z", lineItems: [item({ offerDetails: { basePlanId: "anual", offerId: "teste-7-dias" } })] }, true],
+    ["cancelada", { subscriptionState: "SUBSCRIPTION_STATE_CANCELED", lineItems: [item()] }, true],
+    ["cancelada", { subscriptionState: "SUBSCRIPTION_STATE_ACTIVE", lineItems: [item({ autoRenewingPlan: { autoRenewEnabled: false } })] }, true],
+    ["expirada", { subscriptionState: "SUBSCRIPTION_STATE_CANCELED", lineItems: [item({ expiryTime: passado })] }, false],
+    ["problema_pagamento", { subscriptionState: "SUBSCRIPTION_STATE_IN_GRACE_PERIOD", lineItems: [item()] }, true],
+    ["suspensa", { subscriptionState: "SUBSCRIPTION_STATE_ON_HOLD", lineItems: [item({ expiryTime: passado })] }, false],
+    ["pausada", { subscriptionState: "SUBSCRIPTION_STATE_PAUSED", lineItems: [item()] }, false],
+    ["pendente", { subscriptionState: "SUBSCRIPTION_STATE_PENDING", lineItems: [item()] }, false],
+    ["expirada", { subscriptionState: "SUBSCRIPTION_STATE_EXPIRED", lineItems: [item({ expiryTime: passado })] }, false],
+    ["sem_assinatura", {}, false],
+  ])("%s", (estado, compra, acesso) => {
+    const a = interpretar(compra, agora);
+    expect(a.estado).toBe(estado);
+    expect(a.temAcesso).toBe(acesso);
+  });
+
+  it("teste grátis vira ativa depois de 7 dias", () => {
+    const compra = { subscriptionState: "SUBSCRIPTION_STATE_ACTIVE", startTime: "2026-12-01T00:00:00Z", lineItems: [item({ offerDetails: { basePlanId: "mensal", offerId: "teste-7-dias" } })] };
+    expect(interpretar(compra, agora).estado).toBe("ativa");
+  });
+});
+
+describe("cache da assinatura", () => {
+  it("pergunta ao Google uma vez e reaproveita", async () => {
+    let chamadas = 0;
+    const e = env();
+    const consultar = consultaComCache(e, async () => {
+      chamadas++;
+      return { estado: "ativa", temAcesso: true, expiraEm: null, plano: "mensal" };
+    });
+    await consultar("token-x");
+    await consultar("token-x");
+    expect(chamadas).toBe(1);
   });
 });

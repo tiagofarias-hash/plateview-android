@@ -10,6 +10,9 @@ import br.app.pratocerto.dados.Alimento
 import br.app.pratocerto.dados.ItemDiario
 import br.app.pratocerto.dados.Taco
 import br.app.pratocerto.dados.porcao
+import br.app.pratocerto.assinatura.EstadoAssinatura
+import br.app.pratocerto.assinatura.TipoAssinatura
+import br.app.pratocerto.ui.ModoAssinatura
 import br.app.pratocerto.ui.Plano
 import br.app.pratocerto.ui.Precos
 import br.app.pratocerto.ui.TelaAssinatura
@@ -101,11 +104,24 @@ class CapturasTest {
     @Test fun buscaSugestoesEscuro() = captura(true) { Busca("") }
 
     @Composable
-    private fun Assinatura(teste: Boolean) = TelaAssinatura(
-        testeDisponivel = teste, precos = Precos(), plano = Plano.ANUAL, processando = false, erro = null,
-        onPlano = {}, onAssinar = {}, onRestaurar = {}, onFechar = {},
+    private fun Assinatura(modo: ModoAssinatura) = TelaAssinatura(
+        modo = modo, precos = Precos(), plano = Plano.ANUAL, processando = false, erro = null,
+        onPlano = {}, onAssinar = {}, onRestaurar = {}, onGerenciar = {}, onFechar = {},
     )
 
-    @Test fun assinaturaTesteGratis() = captura(false) { Assinatura(teste = true) }
-    @Test fun assinaturaExpiradaEscuro() = captura(true) { Assinatura(teste = false) }
+    @Composable
+    private fun DiarioCom(tipo: TipoAssinatura, expira: LocalDate? = null) = TelaDiario(
+        dia = hoje, hoje = hoje, itens = itensDia.take(2), meta = 2000,
+        onDiaAnterior = {}, onProximoDia = {}, onEditarMeta = {}, onApagar = {}, onCamera = {}, onGaleria = {}, onBuscar = {},
+        assinatura = EstadoAssinatura(tipo, expira),
+    )
+
+    @Test fun assinaturaTesteGratis() = captura(false) { Assinatura(ModoAssinatura.TESTE_GRATIS) }
+    @Test fun assinaturaAssinarEscuro() = captura(true) { Assinatura(ModoAssinatura.ASSINAR) }
+    @Test fun assinaturaSuspensa() = captura(false) { Assinatura(ModoAssinatura.SUSPENSA) }
+    @Test fun assinaturaPendente() = captura(false) { Assinatura(ModoAssinatura.PENDENTE) }
+    @Test fun avisoTeste() = captura(false) { DiarioCom(TipoAssinatura.TESTE, hoje.plusDays(4)) }
+    @Test fun avisoProblemaPagamento() = captura(false) { DiarioCom(TipoAssinatura.PROBLEMA_PAGAMENTO, hoje.plusDays(6)) }
+    @Test fun avisoCanceladaEscuro() = captura(true) { DiarioCom(TipoAssinatura.CANCELADA, hoje.plusDays(15)) }
+    @Test fun avisoInativa() = captura(false) { DiarioCom(TipoAssinatura.EXPIRADA) }
 }

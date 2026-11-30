@@ -8,8 +8,8 @@ App Android que estima calorias e nutrientes a partir da foto da refeição. Sem
 
 ## Como a análise funciona
 
-1. O app reduz a foto para 1024 px e envia ao servidor com o token do login Google.
-2. O servidor confere o login e a trava anti-abuso (no fuso de Brasília).
+1. O app reduz a foto para 1024 px e envia ao servidor com o comprovante da assinatura do Google Play.
+2. O servidor confere no Google Play se a assinatura dá acesso e aplica a trava anti-abuso (no fuso de Brasília).
 3. O Claude recebe a foto e a lista de alimentos da TACO, e devolve `taco_id` + gramas de cada item.
 4. O app calcula os nutrientes pela TACO e mostra tudo para o usuário corrigir antes de salvar.
 
@@ -23,10 +23,9 @@ npm install
 npm test
 npx wrangler kv namespace create USO      # copie o id para wrangler.toml
 npx wrangler secret put ANTHROPIC_API_KEY
+npx wrangler secret put PLAY_CONTA_SERVICO   # JSON da conta de serviço (ver abaixo)
 npx wrangler deploy
 ```
-
-Em `wrangler.toml`, preencha `GOOGLE_CLIENT_ID` com o ID do cliente OAuth **Web** criado no Google Cloud Console.
 
 ## Rodar o app
 
@@ -34,16 +33,37 @@ Abra a pasta `android/` no Android Studio. Crie `android/local.properties` com:
 
 ```
 API_URL=https://pratocerto-api.SEU-USUARIO.workers.dev
-GOOGLE_CLIENT_ID=o-mesmo-id-web.apps.googleusercontent.com
 ```
 
-No Google Cloud Console também é preciso criar um cliente OAuth **Android** com o nome do pacote (`br.app.pratocerto`) e o SHA-1 da chave de assinatura, para o login com Google funcionar.
+No build de teste (debug), se o produto ainda não existir no Play Console, o app libera tudo para dar para testar.
+
+## Assinatura (Google Play)
+
+Não há login no app: a conta Google da Play Store identifica o assinante.
+
+1. **Play Console → Monetizar → Assinaturas**: crie o produto `pratocerto_premium` com dois planos básicos, `mensal` (R$ 7,90, renovação mensal) e `anual` (R$ 69,90, renovação anual). Em cada plano, crie a oferta `teste-7-dias` (fase grátis de 7 dias, elegibilidade "novos clientes").
+2. **Período de carência** (recomendado): 7 dias, e "conta em espera" ligada. É o prazo em que o Google tenta cobrar de novo quando o cartão falha.
+3. **Conta de serviço**: no Google Cloud, crie uma conta de serviço e uma chave JSON; no Play Console → Usuários e permissões, convide o e-mail dela com a permissão "Ver dados financeiros". Cole o JSON no segredo `PLAY_CONTA_SERVICO` do servidor.
+
+| Situação no Google Play | O que o usuário vê | Pode registrar refeições? |
+|---|---|---|
+| Nunca assinou | Tela com 7 dias grátis (na 1ª abertura e ao tentar registrar) | Não |
+| Teste grátis | Aviso "Faltam N dias do período grátis" | Sim |
+| Ativa | Nada | Sim |
+| Cancelada (até o fim do período) | Aviso "Sua assinatura termina em dd/MM" + Reativar | Sim |
+| Cobrança falhou (carência) | Aviso laranja "Atualize até dd/MM" + Atualizar pagamento | Sim |
+| Suspensa (carência acabou) | Tela "Não conseguimos cobrar" + Atualizar pagamento | Não |
+| Pausada | Tela "Assinatura pausada" + Retomar | Não |
+| Pagamento pendente (boleto) | Tela "Pagamento em processamento" | Não |
+| Expirada | Aviso "Assinatura inativa" + tela para assinar | Não |
+
+O histórico de refeições continua visível em todos os casos.
 
 O GitHub Actions roda os testes e gera um APK de teste a cada pull request (aba Actions → artefato `pratocerto-debug-apk`).
 
 ## Próximos passos
 
-- Assinatura pelo Google Play Billing: 7 dias grátis, depois R$7,90/mês ou R$69,90/ano, com verificação no servidor.
+- Testar a assinatura com contas de teste do Play Console (faixa de teste interno).
 - Ícone, nome definitivo e ID do pacote antes de publicar.
 - Testar a precisão com fotos reais de pratos brasileiros.
 

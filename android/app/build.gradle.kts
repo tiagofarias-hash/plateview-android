@@ -30,7 +30,6 @@ android {
         versionName = "0.1.0"
 
         buildConfigField("String", "API_URL", "\"${config("API_URL", "http://10.0.2.2:8787")}\"")
-        buildConfigField("String", "GOOGLE_CLIENT_ID", "\"${config("GOOGLE_CLIENT_ID", "")}\"")
     }
 
     buildTypes {
@@ -79,9 +78,7 @@ dependencies {
     implementation("androidx.room:room-ktx:2.7.2")
     ksp("androidx.room:room-compiler:2.7.2")
 
-    implementation("androidx.credentials:credentials:1.5.0")
-    implementation("androidx.credentials:credentials-play-services-auth:1.5.0")
-    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+    implementation("com.android.billingclient:billing-ktx:8.0.0")
 
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1")

@@ -49,6 +49,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import br.app.pratocerto.REFEICOES
+import br.app.pratocerto.assinatura.EstadoAssinatura
+import br.app.pratocerto.assinatura.TipoAssinatura
 import br.app.pratocerto.dados.ItemDiario
 import br.app.pratocerto.dados.Nutrientes
 import java.time.LocalDate
@@ -69,6 +71,9 @@ fun TelaDiario(
     onCamera: () -> Unit,
     onGaleria: () -> Unit,
     onBuscar: () -> Unit,
+    assinatura: EstadoAssinatura = EstadoAssinatura(TipoAssinatura.ATIVA),
+    onAbrirAssinatura: () -> Unit = {},
+    onGerenciar: () -> Unit = {},
 ) {
     val total = itens.fold(Nutrientes()) { acc, i -> acc + i.nutrientes }
     val metas = MetasMacros.de(meta)
@@ -80,6 +85,11 @@ fun TelaDiario(
             modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars),
         ) {
             item { Cabecalho(dia, hoje, onDiaAnterior, onProximoDia) }
+            avisoAssinatura(assinatura, hoje)?.let { aviso ->
+                item(key = "aviso") {
+                    CartaoAviso(aviso, onClick = if (aviso.abreTelaAssinatura) onAbrirAssinatura else onGerenciar)
+                }
+            }
             item { CartaoResumo(total, meta, metas, onEditarMeta) }
             if (itens.isEmpty()) {
                 item { EstadoVazio(dia == hoje) }
@@ -296,4 +306,69 @@ private fun saudacao(hora: Int = LocalTime.now().hour) = when (hora) {
     in 5..11 -> "Bom dia 👋"
     in 12..17 -> "Boa tarde 👋"
     else -> "Boa noite 👋"
+}
+
+data class AvisoAssinatura(
+    val emoji: String,
+    val texto: String,
+    val acao: String,
+    val alerta: Boolean,
+    val abreTelaAssinatura: Boolean,
+)
+
+private val formatoCurto = DateTimeFormatter.ofPattern("dd/MM")
+
+fun avisoAssinatura(e: EstadoAssinatura, hoje: LocalDate): AvisoAssinatura? {
+    val data = e.expiraEm?.format(formatoCurto)
+    return when (e.tipo) {
+        TipoAssinatura.TESTE -> {
+            val dias = e.expiraEm?.let { java.time.temporal.ChronoUnit.DAYS.between(hoje, it).coerceAtLeast(0) }
+            AvisoAssinatura(
+                "🎁",
+                when (dias) {
+                    null -> "Você está no período grátis"
+                    0L -> "Seu período grátis termina hoje"
+                    1L -> "Falta 1 dia do período grátis"
+                    else -> "Faltam $dias dias do período grátis"
+                },
+                "Detalhes", alerta = false, abreTelaAssinatura = false,
+            )
+        }
+        TipoAssinatura.CANCELADA -> AvisoAssinatura(
+            "📅", if (data != null) "Sua assinatura termina em $data" else "Sua assinatura não será renovada",
+            "Reativar", alerta = true, abreTelaAssinatura = false,
+        )
+        TipoAssinatura.PROBLEMA_PAGAMENTO -> AvisoAssinatura(
+            "💳",
+            "Não conseguimos cobrar sua assinatura." + (if (data != null) " Atualize até $data para não perder o acesso." else " Atualize o pagamento para não perder o acesso."),
+            "Atualizar pagamento", alerta = true, abreTelaAssinatura = false,
+        )
+        TipoAssinatura.PENDENTE -> AvisoAssinatura(
+            "⏳", "Pagamento em processamento. Liberamos assim que o Google Play confirmar.",
+            "Ver", alerta = false, abreTelaAssinatura = false,
+        )
+        TipoAssinatura.SUSPENSA, TipoAssinatura.PAUSADA, TipoAssinatura.EXPIRADA, TipoAssinatura.SEM_ASSINATURA -> AvisoAssinatura(
+            "🔒", "Assinatura inativa. Seu histórico continua aqui.",
+            if (e.tipo == TipoAssinatura.SUSPENSA) "Resolver" else "Assinar", alerta = true, abreTelaAssinatura = true,
+        )
+        TipoAssinatura.ATIVA, TipoAssinatura.CARREGANDO -> null
+    }
+}
+
+@Composable
+private fun CartaoAviso(aviso: AvisoAssinatura, onClick: () -> Unit) {
+    val fundo = if (aviso.alerta) MaterialTheme.colorScheme.tertiaryContainer else LocalCoresExtras.current.fundoSuave
+    val cor = if (aviso.alerta) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurface
+    Row(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(fundo).clickable(onClick = onClick).padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(aviso.emoji, fontSize = 20.sp)
+        Text(aviso.texto, style = MaterialTheme.typography.bodyMedium, color = cor, modifier = Modifier.weight(1f).padding(horizontal = 10.dp))
+        Text(
+            aviso.acao,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (aviso.alerta) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary,
+        )
+    }
 }

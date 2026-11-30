@@ -1,11 +1,13 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { analisarFoto, ErroAnalise, type TipoImagem } from "./analise";
-import { usuarioDoToken } from "./auth";
 import { consumirFoto, devolverFoto } from "./limite";
+import { buscarCompra, interpretar, type Assinatura, type ContaServico } from "./play";
 
 export interface Env {
   ANTHROPIC_API_KEY: string;
-  GOOGLE_CLIENT_ID: string;
+  /** JSON da conta de serviço do Google Cloud com acesso ao app no Play Console (segredo). */
+  PLAY_CONTA_SERVICO: string;
+  PLAY_PACOTE: string;
   LIMITE_DIARIO: string;
   USO: KVNamespace;
 }
@@ -13,6 +15,8 @@ export interface Env {
 const TIPOS: TipoImagem[] = ["image/jpeg", "image/png", "image/webp"];
 // ~5 MB em base64. O app já reduz a foto para ~1024 px antes de enviar.
 const TAMANHO_MAXIMO_BASE64 = 7_000_000;
+// Quanto tempo guardamos a resposta do Google Play antes de perguntar de novo.
+const CACHE_ASSINATURA_S = 10 * 60;
 
 function json(corpo: unknown, status = 200): Response {
   return new Response(JSON.stringify(corpo), {
@@ -21,18 +25,42 @@ function json(corpo: unknown, status = 200): Response {
   });
 }
 
+/** Identificador estável e anônimo do assinante (hash do comprovante do Google Play). */
+export async function idDoComprovante(token: string): Promise<string> {
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+  return [...new Uint8Array(bytes)].slice(0, 16).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 export interface Dependencias {
-  usuarioDoToken: typeof usuarioDoToken;
+  consultarAssinatura: (purchaseToken: string) => Promise<Assinatura>;
   analisarFoto: (imagem: string, tipo: TipoImagem) => ReturnType<typeof analisarFoto>;
+}
+
+function comprovante(req: Request): string | null {
+  const t = req.headers.get("x-comprovante")?.trim();
+  return t && t.length > 10 && t.length < 4096 ? t : null;
 }
 
 export async function tratar(req: Request, env: Env, deps: Dependencias): Promise<Response> {
   const url = new URL(req.url);
   if (req.method === "GET" && url.pathname === "/v1/saude") return json({ ok: true });
+
+  if (req.method === "POST" && url.pathname === "/v1/assinatura") {
+    const token = comprovante(req);
+    if (!token) return json({ estado: "sem_assinatura", temAcesso: false, expiraEm: null, plano: null });
+    return json(await deps.consultarAssinatura(token));
+  }
+
   if (req.method !== "POST" || url.pathname !== "/v1/analisar") return json({ erro: "nao_encontrado" }, 404);
 
-  const usuario = await deps.usuarioDoToken(req.headers.get("authorization"), env.GOOGLE_CLIENT_ID);
-  if (!usuario) return json({ erro: "nao_autenticado", mensagem: "Entre com sua conta Google." }, 401);
+  const token = comprovante(req);
+  const assinatura = token ? await deps.consultarAssinatura(token) : null;
+  if (!token || !assinatura?.temAcesso) {
+    return json(
+      { erro: "sem_assinatura", estado: assinatura?.estado ?? "sem_assinatura", mensagem: "Assine para analisar fotos." },
+      402,
+    );
+  }
 
   let corpo: { imagem_base64?: unknown; tipo?: unknown };
   try {
@@ -47,7 +75,7 @@ export async function tratar(req: Request, env: Env, deps: Dependencias): Promis
   }
   if (imagem.length > TAMANHO_MAXIMO_BASE64) return json({ erro: "imagem_grande" }, 413);
 
-  // TODO(assinatura): conferir no Google Play se o usuário está no teste grátis ou com assinatura ativa.
+  const usuario = await idDoComprovante(token);
   const limite = Number(env.LIMITE_DIARIO) || 100;
   const restantes = await consumirFoto(env.USO, usuario, limite);
   if (restantes === null) {
@@ -60,16 +88,32 @@ export async function tratar(req: Request, env: Env, deps: Dependencias): Promis
   } catch (e) {
     await devolverFoto(env.USO, usuario);
     if (e instanceof ErroAnalise) return json({ erro: e.codigo, mensagem: e.message }, 422);
-    console.error("falha na análise", e);
+    console.error("falha na análise", e instanceof Error ? e.message : "erro desconhecido");
     return json({ erro: "falha_temporaria", mensagem: "Não conseguimos analisar agora. Tente de novo." }, 502);
   }
+}
+
+/** Consulta o Google Play com cache no KV, para não perguntar a cada foto. */
+export function consultaComCache(env: Env, buscar: (token: string) => Promise<Assinatura>) {
+  return async (token: string): Promise<Assinatura> => {
+    const chave = `ass:${await idDoComprovante(token)}`;
+    const guardada = await env.USO.get(chave);
+    if (guardada) return JSON.parse(guardada) as Assinatura;
+    const nova = await buscar(token);
+    await env.USO.put(chave, JSON.stringify(nova), { expirationTtl: CACHE_ASSINATURA_S });
+    return nova;
+  };
 }
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const cliente = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
+    const conta = JSON.parse(env.PLAY_CONTA_SERVICO) as ContaServico;
     return tratar(req, env, {
-      usuarioDoToken,
+      consultarAssinatura: consultaComCache(env, async (token) => {
+        const compra = await buscarCompra(env.PLAY_PACOTE, token, conta);
+        return interpretar(compra ?? {});
+      }),
       analisarFoto: (imagem, tipo) => analisarFoto(cliente, imagem, tipo),
     });
   },

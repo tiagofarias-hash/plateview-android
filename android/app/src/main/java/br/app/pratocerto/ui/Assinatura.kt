@@ -42,6 +42,15 @@ import androidx.compose.ui.unit.sp
 
 enum class Plano { ANUAL, MENSAL }
 
+/** Variações da tela de assinatura conforme a situação da pessoa. */
+enum class ModoAssinatura {
+    TESTE_GRATIS, // nunca assinou: oferece 7 dias grátis
+    ASSINAR, // já usou o teste ou a assinatura acabou
+    SUSPENSA, // cobrança falhou e o prazo acabou: corrigir pagamento no Google Play
+    PAUSADA, // pausou no Google Play: retomar
+    PENDENTE, // pagamento em processamento (ex.: boleto)
+}
+
 /** Preços vêm do Google Play (já formatados na moeda do usuário). Valores padrão só para prévia. */
 data class Precos(
     val anual: String = "R$ 69,90",
@@ -58,7 +67,7 @@ data class Precos(
  */
 @Composable
 fun TelaAssinatura(
-    testeDisponivel: Boolean,
+    modo: ModoAssinatura,
     precos: Precos,
     plano: Plano,
     processando: Boolean,
@@ -66,8 +75,11 @@ fun TelaAssinatura(
     onPlano: (Plano) -> Unit,
     onAssinar: () -> Unit,
     onRestaurar: () -> Unit,
+    onGerenciar: () -> Unit,
     onFechar: () -> Unit,
 ) {
+    val testeDisponivel = modo == ModoAssinatura.TESTE_GRATIS
+    val escolhePlano = modo == ModoAssinatura.TESTE_GRATIS || modo == ModoAssinatura.ASSINAR
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Box(
             Modifier.fillMaxWidth().height(300.dp)
@@ -89,18 +101,39 @@ fun TelaAssinatura(
             Box(
                 Modifier.size(96.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.22f)),
                 contentAlignment = Alignment.Center,
-            ) { Text("🥗", fontSize = 52.sp) }
+            ) {
+                Text(
+                    when (modo) {
+                        ModoAssinatura.SUSPENSA -> "💳"
+                        ModoAssinatura.PAUSADA -> "⏸️"
+                        ModoAssinatura.PENDENTE -> "⏳"
+                        else -> "🥗"
+                    },
+                    fontSize = 52.sp,
+                )
+            }
             Spacer(Modifier.height(16.dp))
             Text(
-                if (testeDisponivel) "Coma bem sem contar no chute" else "Seu período grátis acabou",
+                when (modo) {
+                    ModoAssinatura.TESTE_GRATIS -> "Coma bem sem contar no chute"
+                    ModoAssinatura.ASSINAR -> "Continue com o PratoCerto"
+                    ModoAssinatura.SUSPENSA -> "Não conseguimos cobrar sua assinatura"
+                    ModoAssinatura.PAUSADA -> "Sua assinatura está pausada"
+                    ModoAssinatura.PENDENTE -> "Pagamento em processamento"
+                },
                 style = MaterialTheme.typography.headlineMedium,
                 color = Color.White,
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                if (testeDisponivel) "Experimente tudo por 7 dias, de graça."
-                else "Assine para continuar registrando suas refeições. Seu histórico está guardado.",
+                when (modo) {
+                    ModoAssinatura.TESTE_GRATIS -> "Experimente tudo por 7 dias, de graça."
+                    ModoAssinatura.ASSINAR -> "Assine para continuar registrando suas refeições. Seu histórico está guardado."
+                    ModoAssinatura.SUSPENSA -> "Atualize a forma de pagamento no Google Play para voltar a registrar refeições. Seu histórico está guardado."
+                    ModoAssinatura.PAUSADA -> "Retome no Google Play quando quiser voltar. Seu histórico está guardado."
+                    ModoAssinatura.PENDENTE -> "Assim que o Google Play confirmar o pagamento, tudo é liberado. Boleto pode levar até 3 dias úteis."
+                },
                 style = MaterialTheme.typography.bodyLarge,
                 color = Color.White.copy(alpha = 0.92f),
                 textAlign = TextAlign.Center,
@@ -121,7 +154,7 @@ fun TelaAssinatura(
             }
             Spacer(Modifier.height(20.dp))
 
-            CartaoPlano(
+            if (escolhePlano) CartaoPlano(
                 titulo = "Anual",
                 preco = "${precos.anual}/ano",
                 detalhe = "Só ${precos.anualPorMes} por mês",
@@ -129,8 +162,8 @@ fun TelaAssinatura(
                 selecionado = plano == Plano.ANUAL,
                 onClick = { onPlano(Plano.ANUAL) },
             )
-            Spacer(Modifier.height(10.dp))
-            CartaoPlano(
+            if (escolhePlano) Spacer(Modifier.height(10.dp))
+            if (escolhePlano) CartaoPlano(
                 titulo = "Mensal",
                 preco = "${precos.mensal}/mês",
                 detalhe = "Flexível, cancele quando quiser",
@@ -145,25 +178,29 @@ fun TelaAssinatura(
             }
             Spacer(Modifier.height(20.dp))
             BotaoCamera(
-                onClick = { if (!processando) onAssinar() },
+                onClick = { if (!processando) { if (escolhePlano) onAssinar() else onGerenciar() } },
                 modifier = Modifier.fillMaxWidth(),
                 texto = when {
                     processando -> "Abrindo o Google Play…"
-                    testeDisponivel -> "Começar 7 dias grátis"
-                    else -> "Assinar agora"
+                    modo == ModoAssinatura.TESTE_GRATIS -> "Começar 7 dias grátis"
+                    modo == ModoAssinatura.ASSINAR -> "Assinar agora"
+                    modo == ModoAssinatura.SUSPENSA -> "Atualizar pagamento"
+                    modo == ModoAssinatura.PAUSADA -> "Retomar assinatura"
+                    else -> "Ver no Google Play"
                 },
                 icone = false,
             )
             Spacer(Modifier.height(10.dp))
             Text(
-                if (testeDisponivel) "Nada é cobrado hoje. Depois do teste, ${if (plano == Plano.ANUAL) precos.anual + " por ano" else precos.mensal + " por mês"}. Cancele quando quiser na Play Store."
+                if (!escolhePlano) "Tudo é feito com segurança pelo Google Play."
+                else if (testeDisponivel) "Nada é cobrado hoje. Depois do teste, ${if (plano == Plano.ANUAL) precos.anual + " por ano" else precos.mensal + " por mês"}. Cancele quando quiser na Play Store."
                 else "Cobrança pelo Google Play. Cancele quando quiser na Play Store.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
             Row(Modifier.padding(vertical = 8.dp)) {
-                TextButton(onClick = onRestaurar) { Text("Já assinei") }
+                TextButton(onClick = onRestaurar) { Text(if (escolhePlano) "Já assinei" else "Atualizar status") }
                 TextButton(onClick = onFechar) { Text("Agora não") }
             }
         }

@@ -4,8 +4,8 @@ compatibility_date = "2026-11-01"
 compatibility_flags = ["nodejs_compat"]
 
 [vars]
-# ID do cliente OAuth "Web" do Google Cloud usado pelo app no login com Google.
-GOOGLE_CLIENT_ID = "COLOQUE_AQUI.apps.googleusercontent.com"
+# Nome do pacote do app no Google Play.
+PLAY_PACOTE = "br.app.pratocerto"
 # Trava anti-abuso (robôs, conta roubada). Nenhum uso normal chega perto disso.
 LIMITE_DIARIO = "100"
 
@@ -15,5 +15,6 @@ LIMITE_DIARIO = "100"
 binding = "USO"
 id = "COLOQUE_AQUI"
 
-# Segredo (não vai para o repositório):
+# Segredos (não vão para o repositório):
 #   npx wrangler secret put ANTHROPIC_API_KEY
+#   npx wrangler secret put PLAY_CONTA_SERVICO   (cole o JSON da conta de serviço do Google Cloud)

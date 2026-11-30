@@ -7,6 +7,11 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import br.app.pratocerto.api.ApiAnalise
 import br.app.pratocerto.api.ErroApi
+import br.app.pratocerto.assinatura.Cobranca
+import br.app.pratocerto.assinatura.EstadoAssinatura
+import br.app.pratocerto.assinatura.TipoAssinatura
+import br.app.pratocerto.ui.Plano
+import br.app.pratocerto.ui.Precos
 import br.app.pratocerto.dados.Alimento
 import br.app.pratocerto.dados.BancoApp
 import br.app.pratocerto.dados.ItemDiario
@@ -62,7 +67,17 @@ fun refeicaoPeloHorario(hora: Int = java.time.LocalTime.now().hour): String = wh
 class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val dao = BancoApp.obter(app).diario()
     private val api = ApiAnalise(BuildConfig.API_URL)
-    private val login = Login(BuildConfig.GOOGLE_CLIENT_ID)
+    val cobranca = Cobranca(app, api, viewModelScope)
+    val assinatura: StateFlow<EstadoAssinatura> = cobranca.estado
+    val precos: StateFlow<Precos> = cobranca.precos
+    val erroCompra: StateFlow<String?> = cobranca.erroCompra
+
+    /** Tela de assinatura aberta? */
+    private val _mostrarAssinatura = MutableStateFlow(false)
+    val mostrarAssinatura: StateFlow<Boolean> = _mostrarAssinatura.asStateFlow()
+
+    private val _plano = MutableStateFlow(Plano.ANUAL)
+    val plano: StateFlow<Plano> = _plano.asStateFlow()
     private val prefs = app.getSharedPreferences("config", Context.MODE_PRIVATE)
     private var proximaChave = 1L
 
@@ -83,6 +98,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val revisao: StateFlow<Revisao?> = _revisao.asStateFlow()
 
     init {
+        cobranca.atualizar()
+        // Na primeira vez que a pessoa abre o app, mostra a oferta dos 7 dias grátis (uma vez só).
+        viewModelScope.launch {
+            assinatura.collect { e ->
+                if (e.tipo == TipoAssinatura.SEM_ASSINATURA && e.testeDisponivel && !prefs.getBoolean("viu_oferta", false)) {
+                    prefs.edit().putBoolean("viu_oferta", true).apply()
+                    _mostrarAssinatura.value = true
+                }
+                if (e.temAcesso && e.tipo != TipoAssinatura.CARREGANDO) _mostrarAssinatura.value = false
+            }
+        }
         viewModelScope.launch {
             _taco.value = withContext(Dispatchers.IO) {
                 Taco.deJson(app.assets.open("taco.json").bufferedReader().use { it.readText() })
@@ -92,20 +118,41 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun mudarDia(dias: Long) = _dia.update { it.plusDays(dias) }
 
+    /** Registrar refeições exige assinatura ativa (ou teste). Ver o histórico, não. */
+    fun podeRegistrar(): Boolean {
+        if (assinatura.value.temAcesso) return true
+        _mostrarAssinatura.value = true
+        return false
+    }
+
+    fun abrirAssinatura() {
+        _mostrarAssinatura.value = true
+    }
+
+    fun fecharAssinatura() {
+        _mostrarAssinatura.value = false
+    }
+
+    fun escolherPlano(p: Plano) {
+        _plano.value = p
+    }
+
+    fun assinar(atividade: android.app.Activity) = cobranca.assinar(atividade, _plano.value)
+
+    fun restaurarCompra() = cobranca.atualizar()
+
     fun definirMeta(kcal: Int) {
         val valor = kcal.coerceIn(800, 6000)
         prefs.edit().putInt("meta_kcal", valor).apply()
         _meta.value = valor
     }
 
-    /** [activityContext] precisa ser a Activity, porque o login com Google abre uma janela. */
     fun analisarFoto(activityContext: Context, uri: Uri) {
         _revisao.value = Revisao(foto = uri, carregando = true)
         viewModelScope.launch {
             try {
                 val imagem = withContext(Dispatchers.Default) { Fotos.paraJpegBase64(activityContext, uri) }
-                val token = login.token(activityContext)
-                val r = api.analisar(token, imagem)
+                val r = api.analisar(cobranca.comprovante, imagem)
                 val tabela = _taco.value
                 val itens = r.itens.map {
                     val alimento = it.taco_id?.let { id -> tabela?.porId(id) }
@@ -118,8 +165,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 _revisao.update { it?.copy(carregando = false, itens = itens, observacao = aviso, fotosRestantes = r.fotos_restantes_hoje) }
             } catch (e: ErroApi) {
-                if (e.precisaLogin) login.esquecer()
-                _revisao.update { it?.copy(carregando = false, erro = e.message) }
+                if (e.semAssinatura) {
+                    _revisao.value = null
+                    cobranca.atualizar()
+                    _mostrarAssinatura.value = true
+                } else {
+                    _revisao.update { it?.copy(carregando = false, erro = e.message) }
+                }
             } catch (e: Exception) {
                 _revisao.update { it?.copy(carregando = false, erro = e.message ?: "Algo deu errado. Tente de novo.") }
             }

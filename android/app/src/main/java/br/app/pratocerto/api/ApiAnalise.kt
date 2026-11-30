@@ -29,13 +29,21 @@ data class RespostaAnalise(
 )
 
 @Serializable
+data class RespostaAssinatura(
+    val estado: String = "sem_assinatura",
+    val temAcesso: Boolean = false,
+    val expiraEm: String? = null,
+    val plano: String? = null,
+)
+
+@Serializable
 private data class PedidoAnalise(val imagem_base64: String, val tipo: String)
 
 @Serializable
 private data class RespostaErro(val erro: String = "", val mensagem: String? = null)
 
 /** Erro com mensagem pronta para mostrar ao usuário. */
-class ErroApi(mensagem: String, val precisaLogin: Boolean = false) : Exception(mensagem)
+class ErroApi(mensagem: String, val semAssinatura: Boolean = false) : Exception(mensagem)
 
 class ApiAnalise(private val baseUrl: String) {
     private val json = Json { ignoreUnknownKeys = true }
@@ -44,11 +52,23 @@ class ApiAnalise(private val baseUrl: String) {
         .readTimeout(60, TimeUnit.SECONDS)
         .build()
 
-    suspend fun analisar(tokenGoogle: String, jpegBase64: String): RespostaAnalise = withContext(Dispatchers.IO) {
+    suspend fun consultarAssinatura(comprovante: String): RespostaAssinatura = withContext(Dispatchers.IO) {
+        val req = Request.Builder()
+            .url("$baseUrl/v1/assinatura")
+            .header("X-Comprovante", comprovante)
+            .post("{}".toRequestBody("application/json".toMediaType()))
+            .build()
+        http.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) throw IOException("assinatura ${resp.code}")
+            json.decodeFromString<RespostaAssinatura>(resp.body?.string().orEmpty())
+        }
+    }
+
+    suspend fun analisar(comprovante: String?, jpegBase64: String): RespostaAnalise = withContext(Dispatchers.IO) {
         val corpo = json.encodeToString(PedidoAnalise(jpegBase64, "image/jpeg"))
         val req = Request.Builder()
             .url("$baseUrl/v1/analisar")
-            .header("Authorization", "Bearer $tokenGoogle")
+            .header("X-Comprovante", comprovante.orEmpty())
             .post(corpo.toRequestBody("application/json".toMediaType()))
             .build()
         try {
@@ -58,7 +78,7 @@ class ApiAnalise(private val baseUrl: String) {
                 val erro = runCatching { json.decodeFromString<RespostaErro>(texto) }.getOrNull()
                 throw ErroApi(
                     erro?.mensagem ?: "Não conseguimos analisar agora (erro ${resp.code}).",
-                    precisaLogin = resp.code == 401,
+                    semAssinatura = resp.code == 402,
                 )
             }
         } catch (e: IOException) {
