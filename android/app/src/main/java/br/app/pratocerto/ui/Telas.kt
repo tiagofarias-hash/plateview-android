@@ -327,9 +327,6 @@ private fun TelaRevisao(vm: AppViewModel, r: Revisao, abrirBusca: (Long) -> Unit
                     Text("Adicionar alimento")
                 }
             }
-            r.fotosRestantes?.let {
-                item { Text("Fotos restantes hoje: $it", style = MaterialTheme.typography.labelMedium) }
-            }
         }
     }
 }

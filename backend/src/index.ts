@@ -48,10 +48,10 @@ export async function tratar(req: Request, env: Env, deps: Dependencias): Promis
   if (imagem.length > TAMANHO_MAXIMO_BASE64) return json({ erro: "imagem_grande" }, 413);
 
   // TODO(assinatura): conferir no Google Play se o usuário está no teste grátis ou com assinatura ativa.
-  const limite = Number(env.LIMITE_DIARIO) || 10;
+  const limite = Number(env.LIMITE_DIARIO) || 100;
   const restantes = await consumirFoto(env.USO, usuario, limite);
   if (restantes === null) {
-    return json({ erro: "limite_diario", mensagem: `Você já analisou ${limite} fotos hoje. Amanhã libera de novo.` }, 429);
+    return json({ erro: "limite_diario", mensagem: "Muitas fotos analisadas hoje. Por segurança, a análise volta amanhã." }, 429);
   }
 
   try {

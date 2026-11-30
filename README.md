@@ -3,13 +3,13 @@
 App Android que estima calorias e nutrientes a partir da foto da refeição. Sem anúncios.
 
 - **app Android** (`android/`): Kotlin + Jetpack Compose. Foto ou galeria → lista de alimentos editável → calorias e macros → diário do dia com meta.
-- **servidor** (`backend/`): Cloudflare Worker. Recebe a foto, pede ao Claude Haiku 5.5 para identificar os alimentos e estimar as porções, e controla o limite de 10 fotos por dia por usuário.
+- **servidor** (`backend/`): Cloudflare Worker. Recebe a foto, pede ao Claude Haiku 5.5 para identificar os alimentos e estimar as porções, e tem uma trava anti-abuso de 100 fotos por dia (uso normal não tem limite).
 - **tabela nutricional** (`data/taco.json`): TACO 4ª edição (NEPA/UNICAMP), 597 alimentos, valores por 100 g. A IA só identifica o alimento e a porção; os nutrientes vêm sempre da tabela.
 
 ## Como a análise funciona
 
 1. O app reduz a foto para 1024 px e envia ao servidor com o token do login Google.
-2. O servidor confere o login e o limite diário (no fuso de Brasília).
+2. O servidor confere o login e a trava anti-abuso (no fuso de Brasília).
 3. O Claude recebe a foto e a lista de alimentos da TACO, e devolve `taco_id` + gramas de cada item.
 4. O app calcula os nutrientes pela TACO e mostra tudo para o usuário corrigir antes de salvar.
 

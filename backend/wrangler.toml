@@ -6,7 +6,8 @@ compatibility_flags = ["nodejs_compat"]
 [vars]
 # ID do cliente OAuth "Web" do Google Cloud usado pelo app no login com Google.
 GOOGLE_CLIENT_ID = "COLOQUE_AQUI.apps.googleusercontent.com"
-LIMITE_DIARIO = "10"
+# Trava anti-abuso (robôs, conta roubada). Nenhum uso normal chega perto disso.
+LIMITE_DIARIO = "100"
 
 # Contador de fotos por usuário por dia.
 # Crie com: npx wrangler kv namespace create USO  e cole o id abaixo.
