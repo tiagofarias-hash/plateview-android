@@ -360,15 +360,18 @@ private fun CartaoAviso(aviso: AvisoAssinatura, onClick: () -> Unit) {
     val fundo = if (aviso.alerta) MaterialTheme.colorScheme.tertiaryContainer else LocalCoresExtras.current.fundoSuave
     val cor = if (aviso.alerta) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurface
     Row(
-        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(fundo).clickable(onClick = onClick).padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(fundo).clickable(onClick = onClick).padding(16.dp),
+        verticalAlignment = Alignment.Top,
     ) {
         Text(aviso.emoji, fontSize = 20.sp)
-        Text(aviso.texto, style = MaterialTheme.typography.bodyMedium, color = cor, modifier = Modifier.weight(1f).padding(horizontal = 10.dp))
-        Text(
-            aviso.acao,
-            style = MaterialTheme.typography.labelLarge,
-            color = if (aviso.alerta) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary,
-        )
+        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+            Text(aviso.texto, style = MaterialTheme.typography.bodyMedium, color = cor)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                aviso.acao + " →",
+                style = MaterialTheme.typography.labelLarge,
+                color = if (aviso.alerta) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary,
+            )
+        }
     }
 }

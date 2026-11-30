@@ -152,11 +152,13 @@ fun TemaPratoCerto(escuro: Boolean = isSystemInDarkTheme(), conteudo: @Composabl
         fundoSuave = if (escuro) Color(0xFF15261D) else Color(0xFFE6F6EC),
     )
     androidx.compose.runtime.CompositionLocalProvider(LocalCoresExtras provides extras) {
-        MaterialTheme(
-            colorScheme = if (escuro) Escuro else Claro,
-            typography = Tipos,
-            shapes = Formas,
-            content = conteudo,
-        )
+        val cores = if (escuro) Escuro else Claro
+        MaterialTheme(colorScheme = cores, typography = Tipos, shapes = Formas) {
+            // Texto sem cor explícita usa a cor de texto do tema (senão fica preto no modo escuro).
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.material3.LocalContentColor provides cores.onBackground,
+                content = conteudo,
+            )
+        }
     }
 }
