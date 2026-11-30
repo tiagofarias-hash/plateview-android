@@ -1,0 +1,18 @@
+name = "pratocerto-api"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+# ID do cliente OAuth "Web" do Google Cloud usado pelo app no login com Google.
+GOOGLE_CLIENT_ID = "COLOQUE_AQUI.apps.googleusercontent.com"
+LIMITE_DIARIO = "10"
+
+# Contador de fotos por usuário por dia.
+# Crie com: npx wrangler kv namespace create USO  e cole o id abaixo.
+[[kv_namespaces]]
+binding = "USO"
+id = "COLOQUE_AQUI"
+
+# Segredo (não vai para o repositório):
+#   npx wrangler secret put ANTHROPIC_API_KEY

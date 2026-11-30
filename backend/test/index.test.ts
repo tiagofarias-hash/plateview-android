@@ -1,0 +1,112 @@
+import { describe, expect, it } from "vitest";
+import { tratar, type Env, type Dependencias } from "../src/index";
+import { hojeBrasil, consumirFoto } from "../src/limite";
+import { limparResposta, ErroAnalise } from "../src/analise";
+import { ALIMENTOS, LISTA_TACO } from "../src/taco";
+
+function kvFalso() {
+  const m = new Map<string, string>();
+  return { m, get: async (k: string) => m.get(k) ?? null, put: async (k: string, v: string) => void m.set(k, v) };
+}
+
+function env(kv = kvFalso()): Env {
+  return { ANTHROPIC_API_KEY: "x", GOOGLE_CLIENT_ID: "cid", LIMITE_DIARIO: "2", USO: kv as unknown as KVNamespace };
+}
+
+const respostaOk = {
+  eh_comida: true,
+  itens: [{ taco_id: 3, nome: "Arroz branco", gramas: 150, confianca: "alta" as const }],
+  observacao: "",
+};
+
+function deps(over: Partial<Dependencias> = {}): Dependencias {
+  return {
+    usuarioDoToken: async (h) => (h === "Bearer bom" ? "u1" : null),
+    analisarFoto: async () => respostaOk,
+    ...over,
+  };
+}
+
+function pedido(corpo: unknown, auth = "Bearer bom") {
+  return new Request("https://api/v1/analisar", {
+    method: "POST",
+    headers: { authorization: auth, "content-type": "application/json" },
+    body: JSON.stringify(corpo),
+  });
+}
+
+const fotoValida = { imagem_base64: "AAAA", tipo: "image/jpeg" };
+
+describe("POST /v1/analisar", () => {
+  it("exige login", async () => {
+    const r = await tratar(pedido(fotoValida, "Bearer ruim"), env(), deps());
+    expect(r.status).toBe(401);
+  });
+
+  it("valida o corpo", async () => {
+    const r = await tratar(pedido({ imagem_base64: "AAAA", tipo: "image/gif" }), env(), deps());
+    expect(r.status).toBe(400);
+  });
+
+  it("devolve itens e saldo, e bloqueia ao passar do limite diário", async () => {
+    const e = env();
+    const r1 = await tratar(pedido(fotoValida), e, deps());
+    expect(r1.status).toBe(200);
+    expect(await r1.json()).toMatchObject({ itens: [{ taco_id: 3 }], fotos_restantes_hoje: 1 });
+    expect((await tratar(pedido(fotoValida), e, deps())).status).toBe(200);
+    const r3 = await tratar(pedido(fotoValida), e, deps());
+    expect(r3.status).toBe(429);
+  });
+
+  it("devolve a foto ao saldo quando a análise falha", async () => {
+    const kv = kvFalso();
+    const e = env(kv);
+    const falha = deps({ analisarFoto: async () => { throw new ErroAnalise("recusada", "x"); } });
+    expect((await tratar(pedido(fotoValida), e, falha)).status).toBe(422);
+    expect([...kv.m.values()]).toEqual(["0"]);
+    const erroRede = deps({ analisarFoto: async () => { throw new Error("rede"); } });
+    expect((await tratar(pedido(fotoValida), e, erroRede)).status).toBe(502);
+    expect([...kv.m.values()]).toEqual(["0"]);
+  });
+});
+
+describe("limite diário", () => {
+  it("vira o dia no horário de Brasília, não em UTC", () => {
+    // 01:00 UTC de 1/dez = 22:00 de 30/nov em Brasília
+    expect(hojeBrasil(new Date("2026-12-01T01:00:00Z"))).toBe("2026-11-30");
+    expect(hojeBrasil(new Date("2026-12-01T03:30:00Z"))).toBe("2026-12-01");
+  });
+
+  it("conta por usuário", async () => {
+    const kv = kvFalso();
+    expect(await consumirFoto(kv, "a", 1)).toBe(0);
+    expect(await consumirFoto(kv, "a", 1)).toBeNull();
+    expect(await consumirFoto(kv, "b", 1)).toBe(0);
+  });
+});
+
+describe("limparResposta", () => {
+  it("anula ids fora da TACO, arredonda e limita porções", () => {
+    const r = limparResposta({
+      eh_comida: true,
+      observacao: "",
+      itens: [
+        { taco_id: 99999, nome: "X", gramas: 80.6, confianca: "baixa" },
+        { taco_id: 3, nome: "Arroz", gramas: 5000, confianca: "alta" },
+        { taco_id: 3, nome: "Nada", gramas: 0, confianca: "alta" },
+      ],
+    });
+    expect(r.itens).toEqual([
+      { taco_id: null, nome: "X", gramas: 81, confianca: "baixa" },
+      { taco_id: 3, nome: "Arroz", gramas: 2000, confianca: "alta" },
+    ]);
+  });
+});
+
+describe("tabela TACO", () => {
+  it("tem os 597 alimentos com ids únicos", () => {
+    expect(ALIMENTOS).toHaveLength(597);
+    expect(new Set(ALIMENTOS.map((a) => a.id)).size).toBe(597);
+    expect(LISTA_TACO.split("\n")[2]).toBe("3|Arroz, tipo 1, cozido");
+  });
+});
