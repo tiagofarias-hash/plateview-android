@@ -264,7 +264,7 @@ private fun BarraAcoes(onCamera: () -> Unit, onGaleria: () -> Unit, onBuscar: ()
 
 /** Botão principal: pílula com o degradê da marca. */
 @Composable
-fun BotaoCamera(onClick: () -> Unit, modifier: Modifier = Modifier, texto: String = "Fotografar prato") {
+fun BotaoCamera(onClick: () -> Unit, modifier: Modifier = Modifier, texto: String = "Fotografar prato", icone: Boolean = true) {
     Row(
         modifier
             .height(56.dp)
@@ -276,8 +276,10 @@ fun BotaoCamera(onClick: () -> Unit, modifier: Modifier = Modifier, texto: Strin
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
-        Icon(Icons.Outlined.PhotoCamera, null, tint = Color.White)
-        Spacer(Modifier.width(10.dp))
+        if (icone) {
+            Icon(Icons.Outlined.PhotoCamera, null, tint = Color.White)
+            Spacer(Modifier.width(10.dp))
+        }
         Text(texto, style = MaterialTheme.typography.labelLarge, color = Color.White)
     }
 }

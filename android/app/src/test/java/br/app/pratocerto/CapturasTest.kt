@@ -1,28 +1,38 @@
 package br.app.pratocerto
 
-import app.cash.paparazzi.DeviceConfig
-import app.cash.paparazzi.Paparazzi
 import androidx.compose.runtime.Composable
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import br.app.pratocerto.dados.Alimento
 import br.app.pratocerto.dados.ItemDiario
 import br.app.pratocerto.dados.Taco
 import br.app.pratocerto.dados.porcao
+import br.app.pratocerto.ui.Plano
+import br.app.pratocerto.ui.Precos
+import br.app.pratocerto.ui.TelaAssinatura
 import br.app.pratocerto.ui.TelaBusca
 import br.app.pratocerto.ui.TelaDiario
 import br.app.pratocerto.ui.TelaRevisao
 import br.app.pratocerto.ui.TemaPratoCerto
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TestName
 import java.io.File
 import java.time.LocalDate
 
 /**
  * Capturas de tela das telas principais, em modo claro e escuro.
- * Rode `./gradlew recordPaparazziDebug`; as imagens ficam em app/src/test/snapshots/images.
+ * Rode `./gradlew recordRoborazziDebug`; as imagens ficam em app/build/outputs/roborazzi.
  */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi")
 class CapturasTest {
     @get:Rule
-    val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_6, maxPercentDifference = 0.1)
+    val nomeTeste = TestName()
 
     private val taco = Taco.deJson(File("../../data/taco.json").readText())
     private val hoje = LocalDate.of(2026, 11, 30)
@@ -60,8 +70,9 @@ class CapturasTest {
         refeicao = "Almoço",
     )
 
-    private fun captura(escuro: Boolean, conteudo: @Composable () -> Unit) =
-        paparazzi.snapshot { TemaPratoCerto(escuro = escuro) { conteudo() } }
+    private fun captura(escuro: Boolean, conteudo: @Composable () -> Unit) {
+        captureRoboImage("build/outputs/roborazzi/${nomeTeste.methodName}.png") { TemaPratoCerto(escuro = escuro) { conteudo() } }
+    }
 
     @Composable
     private fun Diario(vazio: Boolean = false) = TelaDiario(
@@ -88,4 +99,13 @@ class CapturasTest {
     @Test fun revisaoCarregando() = captura(false) { Revisao_(carregando = true) }
     @Test fun buscaClaro() = captura(false) { Busca("feijao") }
     @Test fun buscaSugestoesEscuro() = captura(true) { Busca("") }
+
+    @Composable
+    private fun Assinatura(teste: Boolean) = TelaAssinatura(
+        testeDisponivel = teste, precos = Precos(), plano = Plano.ANUAL, processando = false, erro = null,
+        onPlano = {}, onAssinar = {}, onRestaurar = {}, onFechar = {},
+    )
+
+    @Test fun assinaturaTesteGratis() = captura(false) { Assinatura(teste = true) }
+    @Test fun assinaturaExpiradaEscuro() = captura(true) { Assinatura(teste = false) }
 }
