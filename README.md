@@ -43,7 +43,7 @@ O GitHub Actions roda os testes e gera um APK de teste a cada pull request (aba 
 
 ## Próximos passos
 
-- Assinatura pelo Google Play Billing: 7 dias grátis e depois R$3,99/mês, com verificação no servidor.
+- Assinatura pelo Google Play Billing: 7 dias grátis, depois R$7,90/mês ou R$69,90/ano, com verificação no servidor.
 - Ícone, nome definitivo e ID do pacote antes de publicar.
 - Testar a precisão com fotos reais de pratos brasileiros.
 
