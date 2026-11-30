@@ -26,10 +26,22 @@ android {
         applicationId = "br.app.pratocerto"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
+        // No GitHub cada compilação ganha um número maior, para o Android aceitar a atualização.
+        versionCode = (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1)
         versionName = "0.1.0"
 
         buildConfigField("String", "API_URL", "\"${config("API_URL", "http://10.0.2.2:8787")}\"")
+    }
+
+    // Chave fixa só para os APKs de teste: assim cada APK novo instala por cima do anterior.
+    // Não serve para a Play Store (a versão de loja usa outra chave, guardada fora do Git).
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("teste.keystore")
+            storePassword = "pratocerto-teste"
+            keyAlias = "teste"
+            keyPassword = "pratocerto-teste"
+        }
     }
 
     buildTypes {
