@@ -3,6 +3,7 @@ package br.app.pratocerto.dados
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
+import kotlin.math.roundToInt
 
 /**
  * Uma semana de refeições fictícias, só para o APK de teste (para ver todas as telas cheias).
@@ -41,6 +42,8 @@ object Exemplo {
     fun semana(taco: Taco, hoje: LocalDate = LocalDate.now()): List<ItemDiario> = (6 downTo 0).flatMap { atras ->
         val dia = hoje.minusDays(atras.toLong())
         val n = 6 - atras
+        // Porções variadas: alguns dias na meta, um acima, outros abaixo.
+        val fator = listOf(1.45, 1.3, 1.6, 1.3, 1.4, 1.55, 1.2)[n]
         val refeicoes = buildList {
             add("Café da manhã" to cafes[n % cafes.size] to 7)
             add("Almoço" to almocos[n % almocos.size] to 12)
@@ -52,10 +55,11 @@ object Exemplo {
             val (refeicao, itens) = refeicaoEItens
             itens.mapIndexedNotNull { i, p ->
                 val a = taco.porId(p.tacoId) ?: return@mapIndexedNotNull null
-                val nut = a.porcao(p.gramas)
+                val gramas = (p.gramas * fator / 5).roundToInt() * 5.0
+                val nut = a.porcao(gramas)
                 val quando = LocalDateTime.of(dia, java.time.LocalTime.of(hora, i))
                 ItemDiario(
-                    data = dia.toString(), refeicao = refeicao, tacoId = p.tacoId, nome = p.nome, gramas = p.gramas,
+                    data = dia.toString(), refeicao = refeicao, tacoId = p.tacoId, nome = p.nome, gramas = gramas,
                     kcal = nut.kcal, proteinaG = nut.proteinaG, carboidratoG = nut.carboidratoG, gorduraG = nut.gorduraG, fibraG = nut.fibraG,
                     criadoEm = quando.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(),
                 )
