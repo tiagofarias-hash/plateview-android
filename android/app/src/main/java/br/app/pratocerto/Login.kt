@@ -18,7 +18,7 @@ class Login(private val clientId: String) {
     suspend fun token(activityContext: Context): String {
         val atual = token
         if (atual != null && System.currentTimeMillis() < validoAte) return atual
-        require(clientId.isNotBlank()) { "GOOGLE_CLIENT_ID não configurado no build." }
+        if (clientId.isBlank()) throw br.app.pratocerto.api.ErroApi("A análise por foto ainda não está ativada nesta versão de teste. Você pode adicionar os alimentos à mão.")
 
         val gerenciador = CredentialManager.create(activityContext)
         val credencial = try {
