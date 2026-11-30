@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -8,7 +10,7 @@ plugins {
 
 // Valores de configuração: defina em android/local.properties (não vai para o Git)
 // ou como variáveis de ambiente no build.
-val props = java.util.Properties().apply {
+val props = Properties().apply {
     val f = rootProject.file("local.properties")
     if (f.exists()) f.inputStream().use { load(it) }
 }
