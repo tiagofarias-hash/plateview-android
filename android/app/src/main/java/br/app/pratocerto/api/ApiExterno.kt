@@ -36,7 +36,7 @@ data class ProdutoExterno(
     fun paraProprio() = AlimentoProprio(
         nome = titulo, categoria = if (origem == "Open Food Facts") "Produto de marca" else "Meus alimentos",
         kcal = kcal, proteinaG = proteinaG, carboidratoG = carboidratoG, gorduraG = gorduraG, fibraG = fibraG,
-        sodioMg = sodioMg, porcaoG = porcaoG?.takeIf { it > 0 } ?: 100.0, origem = origem, codigo = codigo,
+        sodioMg = sodioMg, porcaoG = br.app.pratocerto.dados.porcaoDoProduto(titulo, liquido || ehLiquido(titulo, ""), porcaoG), origem = origem, codigo = codigo,
         liquido = liquido || ehLiquido(titulo, ""),
     )
 }

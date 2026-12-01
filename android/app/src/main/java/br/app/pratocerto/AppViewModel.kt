@@ -355,7 +355,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val novo = p.paraProprio()
             val salvo = novo.codigo?.let { dao.proprioPorCodigo(it) } ?: novo.copy(id = dao.inserirProprio(novo))
-            onPronto(salvo.paraAlimento(), salvo.porcaoG)
+            onPronto(salvo.paraAlimento(), br.app.pratocerto.dados.porcaoDoProduto(salvo.nome, salvo.liquido, salvo.porcaoG))
         }
     }
 
@@ -367,7 +367,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 // Produto já consultado antes: está salvo no celular, não precisa de internet.
                 val salvo = dao.proprioPorCodigo(codigo.filter { it.isDigit() })
                 if (salvo != null) {
-                    onPronto(salvo.paraAlimento(), salvo.porcaoG)
+                    onPronto(salvo.paraAlimento(), br.app.pratocerto.dados.porcaoDoProduto(salvo.nome, salvo.liquido, salvo.porcaoG))
                     return@launch
                 }
                 val p = api.produtoPorCodigo(cobranca.comprovante, codigo)
@@ -522,7 +522,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _revisao.value = Revisao(refeicao = refeicaoInicial())
     }
 
-    fun adicionar(alimento: Alimento, gramas: Double = 100.0) = _revisao.update {
+    fun adicionar(alimento: Alimento, gramas: Double = br.app.pratocerto.dados.porcaoPadrao(alimento)) = _revisao.update {
         (it ?: Revisao()).copy(itens = (it?.itens ?: emptyList()) + ItemRevisao(proximaChave++, alimento, nomeCurto(alimento), gramas))
     }
 

@@ -3,6 +3,8 @@ package br.app.pratocerto
 import br.app.pratocerto.dados.Taco
 import br.app.pratocerto.dados.ordenarPorUso
 import br.app.pratocerto.dados.porcao
+import br.app.pratocerto.dados.porcaoDoProduto
+import br.app.pratocerto.dados.porcaoPadrao
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -138,5 +140,19 @@ class TacoTest {
         assertEquals("Jantar", refeicaoPeloHorario(20))
         assertEquals("Lanche da noite", refeicaoPeloHorario(22))
         assertEquals("Lanche da noite", refeicaoPeloHorario(2))
+    }
+
+    @Test
+    fun porcoesPadraoCoerentes() {
+        assertEquals(30.0, porcaoPadrao("Whey protein", "", false), 0.1)
+        assertEquals(40.0, porcaoPadrao("Queijo mussarela", "", false), 0.1)
+        assertEquals(50.0, porcaoPadrao("Pão francês", "", false), 0.1)
+        assertEquals(200.0, porcaoPadrao("Leite integral", "", true), 0.1)
+        assertEquals(50.0, porcaoPadrao("Café preto", "", true), 0.1)
+    }
+
+    @Test
+    fun embalagemGrandeNaoViraPorcaoDeSuplemento() {
+        assertEquals(30.0, porcaoDoProduto("Whey protein", false, 400.0), 0.1)
     }
 }
