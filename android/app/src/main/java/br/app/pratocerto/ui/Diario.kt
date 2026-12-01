@@ -347,29 +347,26 @@ private fun CartaoRefeicao(
 }
 
 /**
- * Barra dividida em 4 cores: proteína e carboidrato (4 kcal/g), gordura (9 kcal/g) e fibra.
- * As porcentagens mostram de onde vêm as calorias; a fibra quase não tem calorias, então ganha
- * um trecho mínimo só para aparecer na barra e é descrita em gramas.
+ * Barra dividida em 4 cores, proporcional aos gramas de proteína, carboidrato, gordura e fibra
+ * da refeição (cada trecho tem o tamanho da sua quantidade). Fibra muito pequena ganha um
+ * trecho mínimo para a cor continuar visível.
  */
 @Composable
 fun ProporcaoMacros(n: Nutrientes, modifier: Modifier = Modifier) {
     val partes = listOf(
-        Triple("Proteína", n.proteinaG * 4, Paleta.Proteina),
-        Triple("Carbo", n.carboidratoG * 4, Paleta.Carboidrato),
-        Triple("Gordura", n.gorduraG * 9, Paleta.Gordura),
+        Triple("Proteína", n.proteinaG, Paleta.Proteina),
+        Triple("Carbo", n.carboidratoG, Paleta.Carboidrato),
+        Triple("Gordura", n.gorduraG, Paleta.Gordura),
+        Triple("Fibra", n.fibraG, Paleta.Fibra),
     )
     val soma = partes.sumOf { it.second }
     if (soma <= 0.0) return
-    val pct = partes.map { (it.second / soma * 100).roundToInt() }
     Column(modifier) {
         Row(Modifier.fillMaxWidth().height(8.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            partes.forEach { (_, kcal, cor) ->
-                if (kcal > 0) Box(Modifier.weight(kcal.toFloat()).fillMaxHeight().clip(CircleShape).background(cor))
-            }
-            // Fibra: pelo menos 8% da barra, para a quarta cor sempre aparecer.
-            if (n.fibraG > 0) {
-                val peso = maxOf(n.fibraG * 4, soma * 0.08)
-                Box(Modifier.weight(peso.toFloat()).fillMaxHeight().clip(CircleShape).background(Paleta.Fibra))
+            partes.forEach { (_, gramas, cor) ->
+                if (gramas > 0) {
+                    Box(Modifier.weight(maxOf(gramas, soma * 0.03).toFloat()).fillMaxHeight().clip(CircleShape).background(cor))
+                }
             }
         }
         Spacer(Modifier.height(6.dp))
@@ -378,50 +375,20 @@ fun ProporcaoMacros(n: Nutrientes, modifier: Modifier = Modifier) {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            partes.forEachIndexed { i, (nome, _, cor) ->
+            partes.forEach { (nome, gramas, cor) ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(7.dp).clip(CircleShape).background(cor))
                     Text(
-                        " $nome ${pct[i]}%",
+                        " $nome ${gramas.br()} g",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
-            // A fibra quase não conta calorias, então aparece em gramas, fora da barra.
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(7.dp).clip(CircleShape).background(Paleta.Fibra))
-                Text(
-                    " Fibra ${n.fibraG.br()} g",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
         }
     }
 }
 
-@Composable
-private fun BarraAcoes(onCamera: () -> Unit, onGaleria: () -> Unit, onBuscar: () -> Unit, modifier: Modifier = Modifier) {
-    Box(
-        modifier.fillMaxWidth()
-            .background(
-                androidx.compose.ui.graphics.Brush.verticalGradient(
-                    listOf(Color.Transparent, MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.background),
-                ),
-            )
-            .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(start = 20.dp, end = 20.dp, top = 28.dp, bottom = 16.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            BotaoCamera(onCamera, Modifier.weight(1f))
-            BotaoRedondo(Icons.Outlined.PhotoLibrary, "Escolher da galeria", onGaleria)
-            BotaoRedondo(Icons.Outlined.Search, "Buscar alimento", onBuscar)
-        }
-    }
-}
-
-/** Botão principal: pílula com o degradê da marca. */
 @Composable
 fun BotaoCamera(onClick: () -> Unit, modifier: Modifier = Modifier, texto: String = "Fotografar prato", icone: Boolean = true) {
     Row(
