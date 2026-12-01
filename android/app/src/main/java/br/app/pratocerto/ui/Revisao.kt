@@ -278,6 +278,13 @@ private fun CartaoItem(item: ItemRevisao, onGramas: (Double) -> Unit, onRemover:
                             modifier = Modifier.padding(start = 6.dp).size(18.dp),
                         )
                     }
+                    if (item.base.isNotBlank()) {
+                        Text(
+                            "📏 " + item.base,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     Spacer(Modifier.height(4.dp))
                     when {
                         semAlimento -> Selo("Escolha o alimento", MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)

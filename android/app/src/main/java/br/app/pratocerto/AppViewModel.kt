@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import br.app.pratocerto.dados.Calibracao
 import java.time.LocalDate
 
 /** Um alimento na tela de revisão, antes de salvar no diário. */
@@ -46,6 +47,12 @@ data class ItemRevisao(
     val nome: String,
     val gramas: Double,
     val confianca: String = "alta",
+    /** Peso que a foto estimou, antes da calibração pessoal; nulo quando o item não veio da foto. */
+    val gramasFoto: Double? = null,
+    /** Alimento que a foto escolheu; só aprende a calibração se a pessoa não trocou o alimento. */
+    val idFoto: Int? = null,
+    /** Como a foto chegou no peso. */
+    val base: String = "",
 ) {
     val nutrientes: Nutrientes get() = alimento?.porcao(gramas) ?: Nutrientes()
 }
@@ -494,13 +501,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 val imagem = withContext(Dispatchers.Default) { Fotos.paraJpegBase64(activityContext, uri) }
                 val r = api.analisar(cobranca.comprovante, imagem)
                 val tabela = _taco.value
+                var calibrou = false
                 val itens = r.itens.map {
                     val alimento = it.taco_id?.let { id -> tabela?.porId(id) }
-                    ItemRevisao(proximaChave++, alimento, it.nome, it.gramas, it.confianca)
+                    val fator = alimento?.let { a -> fatorCalibracao(a.id) } ?: 1.0
+                    if (Calibracao.mudouBastante(fator)) calibrou = true
+                    ItemRevisao(
+                        proximaChave++, alimento, it.nome, Calibracao.aplicar(it.gramas, fator), it.confianca,
+                        gramasFoto = it.gramas, idFoto = alimento?.id, base = it.base,
+                    )
                 }
                 val aviso = when {
                     !r.eh_comida -> "Não encontramos comida nesta foto. Tente de novo ou adicione os alimentos à mão."
                     itens.isEmpty() -> "Não reconhecemos os alimentos. Adicione à mão."
+                    calibrou -> r.observacao + " Ajustei o peso pelas correções que você já fez antes."
                     else -> r.observacao
                 }
                 _revisao.update { it?.copy(carregando = false, itens = itens, observacao = aviso, fotosRestantes = r.fotos_restantes_hoje) }
@@ -638,6 +652,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 liquido = it.alimento?.liquido == true,
             )
         }
+        aprenderCalibracao(r.itens)
         viewModelScope.launch {
             dao.inserir(itens)
             _revisao.value = null
@@ -646,6 +661,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun apagar(item: ItemDiario) {
         viewModelScope.launch { dao.apagar(item) }
+    }
+
+    private val calibracao = app.getSharedPreferences("calibracao", Context.MODE_PRIVATE)
+
+    private fun fatorCalibracao(id: Int): Double = calibracao.getFloat("f$id", 1f).toDouble()
+
+    /** Guarda o quanto a pessoa corrigiu o peso que a foto estimou, por alimento. */
+    private fun aprenderCalibracao(itens: List<ItemRevisao>) {
+        val editor = calibracao.edit()
+        for (i in itens) {
+            val bruto = i.gramasFoto ?: continue
+            val id = i.alimento?.id ?: continue
+            if (id != i.idFoto || i.gramas <= 0) continue
+            editor.putFloat("f$id", Calibracao.novoFator(fatorCalibracao(id), bruto, i.gramas).toFloat())
+        }
+        editor.apply()
     }
 
     private fun editar(chave: Long, f: (ItemRevisao) -> ItemRevisao) =

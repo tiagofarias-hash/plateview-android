@@ -16,7 +16,7 @@ function env(kv = kvFalso()): Env {
 
 const respostaOk = {
   eh_comida: true,
-  itens: [{ taco_id: 3, nome: "Arroz branco", gramas: 150, confianca: "alta" as const }],
+  itens: [{ taco_id: 3, nome: "Arroz branco", base: "", gramas: 150, confianca: "alta" as const }],
   observacao: "",
 };
 
@@ -98,14 +98,14 @@ describe("limparResposta", () => {
       eh_comida: true,
       observacao: "",
       itens: [
-        { taco_id: 99999, nome: "X", gramas: 80.6, confianca: "baixa" },
-        { taco_id: 3, nome: "Arroz", gramas: 5000, confianca: "alta" },
-        { taco_id: 3, nome: "Nada", gramas: 0, confianca: "alta" },
+        { taco_id: 99999, nome: "X", base: "", gramas: 80.6, confianca: "baixa" },
+        { taco_id: 3, nome: "Arroz", base: "", gramas: 5000, confianca: "alta" },
+        { taco_id: 3, nome: "Nada", base: "", gramas: 0, confianca: "alta" },
       ],
     });
     expect(r.itens).toEqual([
-      { taco_id: null, nome: "X", gramas: 81, confianca: "baixa" },
-      { taco_id: 3, nome: "Arroz", gramas: 2000, confianca: "alta" },
+      { taco_id: null, nome: "X", base: "", gramas: 81, confianca: "baixa" },
+      { taco_id: 3, nome: "Arroz", base: "", gramas: 2000, confianca: "alta" },
     ]);
   });
 });

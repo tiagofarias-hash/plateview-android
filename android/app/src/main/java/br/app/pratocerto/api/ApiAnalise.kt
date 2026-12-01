@@ -18,6 +18,8 @@ data class ItemAnalisado(
     val nome: String,
     val gramas: Double,
     val confianca: String = "media",
+    /** Como a foto chegou no peso (ex.: "1 banana prata pequena, sem casca"). */
+    val base: String = "",
 )
 
 @Serializable
