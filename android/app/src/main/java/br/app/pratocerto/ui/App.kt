@@ -30,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -46,6 +47,7 @@ import br.app.pratocerto.Fotos
 import br.app.pratocerto.assinatura.Cobranca
 import br.app.pratocerto.dados.ordenarPorUso
 import br.app.pratocerto.assinatura.TipoAssinatura
+import br.app.pratocerto.lembretes.Lembretes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -65,32 +67,37 @@ fun PratoCertoApp(vm: AppViewModel) {
     val meta by vm.meta.collectAsStateWithLifecycle()
     val ajudarFotos by vm.ajudarFotos.collectAsStateWithLifecycle()
     val avisos = remember { androidx.compose.material3.SnackbarHostState() }
-    // Lembretes: ligar pede a permissão de notificação (Android 13+).
+    // Lembretes: vêm ligados. Sem permissão de notificação (Android 13+), pede na primeira abertura
+    // e de novo a cada versão nova do app; se a pessoa negar, tudo bem, o app funciona igual.
     val prefsUi = remember { ctx.getSharedPreferences("config", android.content.Context.MODE_PRIVATE) }
-    var lembretes by remember { mutableStateOf(br.app.pratocerto.lembretes.Lembretes.ligados(ctx)) }
-    var conviteLembretes by remember { mutableStateOf(!lembretes && !prefsUi.getBoolean("convite_lembretes_visto", false)) }
+    var lembretes by remember { mutableStateOf(Lembretes.ligados(ctx) && Lembretes.podeNotificar(ctx)) }
     val pedirNotificacao = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (ok) {
-            br.app.pratocerto.lembretes.Lembretes.ligar(ctx, true)
+            Lembretes.ligar(ctx, true)
             lembretes = true
-            android.widget.Toast.makeText(ctx, "Lembretes ativados ✓", android.widget.Toast.LENGTH_SHORT).show()
-        } else {
-            android.widget.Toast.makeText(ctx, "Sem permissão de notificação, não dá para lembrar. Você pode liberar nas configurações do celular.", android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+    LaunchedEffect(Unit) {
+        val versao = br.app.pratocerto.BuildConfig.VERSION_CODE
+        if (android.os.Build.VERSION.SDK_INT >= 33 && Lembretes.ligados(ctx) && !Lembretes.podeNotificar(ctx) &&
+            prefsUi.getInt("notificacao_pedida_versao", -1) != versao
+        ) {
+            prefsUi.edit().putInt("notificacao_pedida_versao", versao).apply()
+            pedirNotificacao.launch(android.Manifest.permission.POST_NOTIFICATIONS)
         }
     }
     val mudarLembretes: (Boolean) -> Unit = { ligar ->
-        prefsUi.edit().putBoolean("convite_lembretes_visto", true).apply()
-        conviteLembretes = false
         if (!ligar) {
-            br.app.pratocerto.lembretes.Lembretes.ligar(ctx, false)
+            Lembretes.ligar(ctx, false)
             lembretes = false
-        } else if (br.app.pratocerto.lembretes.Lembretes.podeNotificar(ctx)) {
-            br.app.pratocerto.lembretes.Lembretes.ligar(ctx, true)
+        } else if (Lembretes.podeNotificar(ctx)) {
+            Lembretes.ligar(ctx, true)
             lembretes = true
             android.widget.Toast.makeText(ctx, "Lembretes ativados ✓", android.widget.Toast.LENGTH_SHORT).show()
         } else if (android.os.Build.VERSION.SDK_INT >= 33) {
             pedirNotificacao.launch(android.Manifest.permission.POST_NOTIFICATIONS)
         }
+        Unit
     }
     val escopoAvisos = androidx.compose.runtime.rememberCoroutineScope()
     val tema by vm.tema.collectAsStateWithLifecycle()
@@ -397,12 +404,6 @@ fun PratoCertoApp(vm: AppViewModel) {
                         onBuscar = { vm.escolherRefeicaoParaAdicionar(null); abrirBusca() },
                         onAdicionarEm = { adicionarEm = it },
                         onEditarRefeicao = vm::editarRefeicao,
-                        conviteLembretes = conviteLembretes,
-                        onAtivarLembretes = { mudarLembretes(true) },
-                        onDispensarLembretes = {
-                            prefsUi.edit().putBoolean("convite_lembretes_visto", true).apply()
-                            conviteLembretes = false
-                        },
                         onInfoNutricional = { infoAberta = true },
                         progresso = progresso,
                         aguaMl = aguaMl,

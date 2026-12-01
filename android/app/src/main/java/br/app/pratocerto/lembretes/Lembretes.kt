@@ -28,6 +28,7 @@ import java.time.LocalTime
 /**
  * Lembretes nos horários das refeições. Só avisa se a pessoa ainda NÃO registrou aquela refeição no dia,
  * para não incomodar quem já está em dia. Usa o WorkManager (funciona mesmo depois de reiniciar o celular).
+ * Vem ligado; o app pede a permissão de notificação na primeira abertura e de novo a cada versão nova, se ainda não tiver.
  */
 object Lembretes {
     /** Refeição e horário do lembrete. */
@@ -43,7 +44,7 @@ object Lembretes {
     private const val PREFS = "config"
     private const val CHAVE = "lembretes_ligados"
 
-    fun ligados(ctx: Context): Boolean = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(CHAVE, false)
+    fun ligados(ctx: Context): Boolean = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(CHAVE, true)
 
     fun podeNotificar(ctx: Context): Boolean =
         Build.VERSION.SDK_INT < 33 ||
@@ -86,10 +87,10 @@ object Lembretes {
     }
 
     fun textoDo(refeicao: String): String = when (refeicao) {
-        "Café da manhã" -> "Bom dia! Já tomou café? Tire uma foto para registrar."
-        "Almoço" -> "Hora do almoço! Uma foto do prato e pronto."
-        "Lanche" -> "Fez um lanche? Registre para manter seu dia completo."
-        "Jantar" -> "Não esqueça do jantar: uma foto e o seu dia fica completo."
+        "Café da manhã" -> "Bom dia! Registre seu café e ganhe +10 pontos 🌱"
+        "Almoço" -> "Hora do almoço! Uma foto do prato vale +10 pontos 🌱"
+        "Lanche" -> "Fez um lanche? Registre e ganhe +10 pontos 🌱"
+        "Jantar" -> "Registre o jantar: +10 pontos, e com café, almoço e jantar o dia completo vale +20 🎉"
         else -> "Registre sua refeição."
     }
 
