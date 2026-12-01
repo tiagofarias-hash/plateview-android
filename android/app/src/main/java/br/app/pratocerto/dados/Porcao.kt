@@ -81,7 +81,7 @@ private val REGRAS_SOLIDOS: List<Pair<Regex, Double>> = listOf(
 ).map { (r, g) -> Regex(r) to g }
 
 private val REGRAS_LIQUIDOS: List<Pair<Regex, Double>> = listOf(
-    "cafe preto|cafezinho|expresso" to 50.0,
+    "cafe preto|cafezinho|expresso|cafe infusao" to 50.0,
     "cafe com leite|pingado|cappuccino|cafe" to 150.0,
     "refrigerante|cerveja|isotonico|energetico|bebida isotonica" to 350.0,
     "vinho" to 150.0,
