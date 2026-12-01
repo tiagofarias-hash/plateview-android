@@ -3,6 +3,7 @@ import { analisarFoto, ErroAnalise, type TipoImagem } from "./analise";
 import { consumirFoto, devolverFoto } from "./limite";
 import { lerRotulo, type Rotulo } from "./rotulo";
 import { buscarPorCodigo, buscarProdutos, type Buscador } from "./produtos";
+import { cacheD1 } from "./cacheD1";
 import { aplicarFatores, comunidadeD1, limparCorrecoes, type Comunidade } from "./comunidade";
 import { hojeBrasil } from "./limite";
 import type { Produto } from "./produtos";
@@ -233,7 +234,9 @@ export function consultaComCache(env: Env, buscar: (token: string) => Promise<As
 }
 
 export default {
-  async fetch(req: Request, env: Env): Promise<Response> {
+  async fetch(req: Request, envOriginal: Env): Promise<Response> {
+    // Com o banco D1 criado, contador de fotos e memórias passam a ficar nele (limite gratuito 100× maior que o do KV).
+    const env: Env = envOriginal.BANCO ? { ...envOriginal, USO: cacheD1(envOriginal.BANCO) as unknown as KVNamespace } : envOriginal;
     const cliente = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
     const chaveTeste = env.CHAVE_TESTE && env.CHAVE_TESTE.length > 10 ? env.CHAVE_TESTE : null;
     return tratar(req, env, {

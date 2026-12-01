@@ -37,6 +37,8 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Remove
@@ -83,6 +85,8 @@ fun TelaRevisao(
     onTrocar: (Long) -> Unit,
     onAdicionar: () -> Unit,
     onSalvarCombo: (String) -> Unit = {},
+    onTirarFoto: () -> Unit = {},
+    onGaleria: () -> Unit = {},
 ) {
     var nomeCombo by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
@@ -118,6 +122,13 @@ fun TelaRevisao(
                 CartaoItem(item, onGramas = { onGramas(item.chave, it) }, onRemover = { onRemover(item.chave) }, onTrocar = { onTrocar(item.chave) })
             }
             item { BotaoAdicionar(onAdicionar) }
+            item {
+                // Também dá para somar uma foto ao que já foi colocado (ex.: buscou o suco e fotografa o prato).
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    BotaoFotoMenor(Icons.Outlined.PhotoCamera, "Tirar foto", Modifier.weight(1f), onTirarFoto)
+                    BotaoFotoMenor(Icons.Outlined.PhotoLibrary, "Da galeria", Modifier.weight(1f), onGaleria)
+                }
+            }
             if (r.itens.count { it.alimento != null } >= 2) {
                 item {
                     Row(
@@ -341,6 +352,23 @@ private fun SeletorGramas(gramas: Double, unidade: String, mudar: (Double) -> Un
 private fun PassoGramas(icone: androidx.compose.ui.graphics.vector.ImageVector, descricao: String, onClick: () -> Unit) {
     Surface(onClick = onClick, shape = CircleShape, color = MaterialTheme.colorScheme.surface, modifier = Modifier.padding(4.dp).size(36.dp)) {
         Box(contentAlignment = Alignment.Center) { Icon(icone, descricao, modifier = Modifier.size(18.dp)) }
+    }
+}
+
+@Composable
+private fun BotaoFotoMenor(icone: androidx.compose.ui.graphics.vector.ImageVector, texto: String, modifier: Modifier, onClick: () -> Unit) {
+    Row(
+        modifier
+            .clip(MaterialTheme.shapes.medium)
+            .background(MaterialTheme.colorScheme.secondaryContainer)
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icone, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
+        Spacer(Modifier.width(6.dp))
+        Text(texto, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
     }
 }
 

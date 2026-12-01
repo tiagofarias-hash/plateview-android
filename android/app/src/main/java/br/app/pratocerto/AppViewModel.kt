@@ -507,7 +507,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private fun refeicaoInicial() = refeicaoEscolhida ?: refeicaoPeloHorario()
 
     fun analisarFoto(activityContext: Context, uri: Uri) {
-        _revisao.value = Revisao(foto = uri, carregando = true, refeicao = refeicaoInicial())
+        // Já está montando uma refeição (ex.: buscou o arroz e agora fotografa o prato): soma, não apaga o que tinha.
+        val anteriores = _revisao.value?.takeIf { !it.carregando }?.itens.orEmpty()
+        val refeicaoAtual = _revisao.value?.refeicao ?: refeicaoInicial()
+        _revisao.value = Revisao(foto = uri, carregando = true, refeicao = refeicaoAtual, itens = anteriores)
         viewModelScope.launch {
             try {
                 val imagem = withContext(Dispatchers.Default) { Fotos.paraJpegBase64(activityContext, uri) }
@@ -529,7 +532,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     calibrou -> r.observacao + " Ajustei o peso pelas correções que você já fez antes."
                     else -> r.observacao
                 }
-                _revisao.update { it?.copy(carregando = false, itens = itens, observacao = aviso, fotosRestantes = r.fotos_restantes_hoje) }
+                _revisao.update { it?.copy(carregando = false, itens = anteriores + itens, observacao = aviso, fotosRestantes = r.fotos_restantes_hoje) }
             } catch (e: ErroApi) {
                 if (e.semAssinatura) {
                     _revisao.value = null

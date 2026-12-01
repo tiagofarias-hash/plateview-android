@@ -48,6 +48,7 @@ private val NOMES_BRASILEIROS = mapOf(
     "Pão, trigo, francês" to "Pão francês",
     "Pão, trigo, forma, integral" to "Pão de forma integral",
     "Arroz, tipo 1, cozido" to "Arroz branco cozido",
+    "Café, infusão 10%" to "Café coado (sem açúcar)",
     "Arroz, tipo 1, cru" to "Arroz branco cru",
     "Arroz, tipo 2, cozido" to "Arroz branco tipo 2 cozido",
     "Arroz, tipo 2, cru" to "Arroz branco tipo 2 cru",

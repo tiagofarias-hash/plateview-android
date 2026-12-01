@@ -276,6 +276,8 @@ fun PratoCertoApp(vm: AppViewModel) {
             onTrocar = { busca = it },
             onAdicionar = { busca = BUSCA_NOVO },
             onSalvarCombo = vm::salvarComoCombo,
+            onTirarFoto = abrirCamera,
+            onGaleria = abrirGaleria,
         )
         return
     }
