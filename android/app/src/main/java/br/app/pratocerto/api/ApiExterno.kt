@@ -37,18 +37,21 @@ data class ProdutoExterno(
     )
 }
 
+/** Falha ao consultar o Open Food Facts, com mensagem pronta para a pessoa. */
+class ErroExterno(mensagem: String) : Exception(mensagem)
+
 /** Busca produtos no Open Food Facts (banco aberto e colaborativo). Não envia nenhum dado da pessoa. */
-class ApiExterno(private val baseUrl: String = "https://br.openfoodfacts.org") {
+class ApiExterno(private val baseUrl: String = "https://world.openfoodfacts.org") {
     private val json = Json { ignoreUnknownKeys = true }
     private val http = OkHttpClient.Builder()
-        .connectTimeout(10, TimeUnit.SECONDS)
-        .readTimeout(20, TimeUnit.SECONDS)
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(40, TimeUnit.SECONDS)
         .build()
 
     private suspend fun pegar(url: String): String = withContext(Dispatchers.IO) {
         val req = Request.Builder().url(url).header("User-Agent", "PratoCerto/0.1 (app Android)").build()
         http.newCall(req).execute().use { resp ->
-            if (!resp.isSuccessful) throw java.io.IOException("openfoodfacts ${resp.code}")
+            if (!resp.isSuccessful) throw ErroExterno("O Open Food Facts respondeu com erro ${resp.code}. Tente de novo em instantes.")
             resp.body?.string().orEmpty()
         }
     }
@@ -61,6 +64,8 @@ class ApiExterno(private val baseUrl: String = "https://br.openfoodfacts.org") {
             .addQueryParameter("json", "1")
             .addQueryParameter("page_size", "24")
             .addQueryParameter("sort_by", "unique_scans_n")
+            .addQueryParameter("lc", "pt")
+            .addQueryParameter("cc", "br")
             .addQueryParameter("fields", CAMPOS)
             .build()
         return OpenFoodFacts.produtosDaBusca(json.parseToJsonElement(pegar(url.toString())))

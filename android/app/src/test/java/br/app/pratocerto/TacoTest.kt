@@ -51,6 +51,17 @@ class TacoTest {
     }
 
     @Test
+    fun sugereEnquantoDigita() {
+        assertTrue(taco.buscar("cace").any { it.nome == "Pão, trigo, francês" })
+        assertTrue(taco.buscar("cacetin").any { it.nome == "Pão, trigo, francês" })
+        assertTrue(taco.buscar("mass").any { it.nome == "Pão doce, massinha" })
+        assertTrue(taco.buscar("muss").any { it.nome == "Queijo, mozarela" })
+        assertTrue(taco.buscar("macax").any { it.nome.startsWith("Mandioca") })
+        // Resultado direto continua na frente das sugestões.
+        assertTrue(taco.buscar("pao").first().nome.startsWith("Pão"))
+    }
+
+    @Test
     fun buscaVaziaNaoRetornaNada() {
         assertTrue(taco.buscar("   ").isEmpty())
     }

@@ -56,6 +56,20 @@ class Taco(val alimentos: List<Alimento>) {
 
     /** Busca sem acento e sem diferenciar maiúsculas; todas as palavras digitadas precisam aparecer. */
     fun buscar(texto: String, limite: Int = 50): List<Alimento> {
+        val achados = buscarDireto(texto, limite)
+        // Sugestão por associação: "cace" já traz o pão francês (cacetinho), "muss" traz a mozarela (mussarela).
+        val digitado = normalizar(texto)
+        if (digitado.length < 3) return achados
+        val vistos = achados.mapTo(HashSet()) { it.id }
+        val extras = apelidosQueComecamCom(digitado).distinct().flatMap { buscarDireto(it, limite) }.filter { vistos.add(it.id) }
+        return (achados + extras).take(limite)
+    }
+
+    private fun apelidosQueComecamCom(prefixo: String): List<String> =
+        FRASES.filter { it.first.startsWith(prefixo) && it.first != prefixo }.map { it.second } +
+            SINONIMOS.filter { it.key.startsWith(prefixo) && it.key != prefixo }.flatMap { it.value }
+
+    private fun buscarDireto(texto: String, limite: Int): List<Alimento> {
         var q = " " + normalizar(texto) + " "
         // Nomes regionais com várias palavras viram o nome da tabela.
         for ((apelido, nome) in FRASES) q = q.replace(" $apelido ", " $nome ")

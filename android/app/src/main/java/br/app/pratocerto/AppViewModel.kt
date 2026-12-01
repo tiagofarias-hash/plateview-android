@@ -275,8 +275,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 EstadoExterno(t, produtos = apiExterno.buscar(t))
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
+            } catch (e: br.app.pratocerto.api.ErroExterno) {
+                EstadoExterno(t, erro = e.message)
+            } catch (e: java.io.IOException) {
+                EstadoExterno(t, erro = "Não consegui falar com o Open Food Facts (${e.javaClass.simpleName}). Confira a internet ou tente de novo.")
             } catch (e: Exception) {
-                EstadoExterno(t, erro = "Sem conexão para buscar produtos de marca. Confira a internet.")
+                EstadoExterno(t, erro = "Resposta inesperada do Open Food Facts (${e.javaClass.simpleName}). Tente de novo mais tarde.")
             }
         }
     }
@@ -317,8 +321,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
+            } catch (e: br.app.pratocerto.api.ErroExterno) {
+                _avisoBusca.value = e.message
             } catch (e: Exception) {
-                _avisoBusca.value = "Sem conexão para consultar o código de barras. Confira a internet."
+                _avisoBusca.value = "Não consegui consultar o código de barras (${e.javaClass.simpleName}). Confira a internet e tente de novo."
             } finally {
                 _ocupadoProduto.value = false
             }
