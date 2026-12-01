@@ -37,6 +37,8 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
       - name: Testes e APK de teste
+        env:
+          API_URL: https://pratocerto-api.pratocerto-tiago.workers.dev
         run: ./gradlew --no-daemon testDebugUnitTest assembleDebug
       - uses: actions/upload-artifact@v4
         with:
