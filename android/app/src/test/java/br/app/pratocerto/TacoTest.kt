@@ -68,6 +68,13 @@ class TacoTest {
     }
 
     @Test
+    fun bebidasSaoMedidasEmMl() {
+        for (id in listOf(458, 457, 1141, 1142, 480, 478, 471, 209)) assertEquals("id $id", "ml", taco.porId(id)!!.unidade)
+        // Pós, queijos e comidas continuam em g.
+        for (id in listOf(456, 459, 453, 463, 3, 53, 511)) assertEquals("id $id", "g", taco.porId(id)!!.unidade)
+    }
+
+    @Test
     fun achaOsTiposDeLeite() {
         for (tipo in listOf("semidesnatado", "desnatado", "integral", "sem lactose")) {
             assertTrue(tipo, taco.buscar("leite $tipo").isNotEmpty())

@@ -324,7 +324,7 @@ private fun CartaoRefeicao(
                             Column(Modifier.weight(1f)) {
                                 Text(item.nome, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(
-                                    "${item.gramas.br()} g · ${item.kcal.br()} kcal",
+                                    "${item.gramas.br()} ${item.unidade} · ${item.kcal.br()} kcal",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )

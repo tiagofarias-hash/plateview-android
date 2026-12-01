@@ -25,9 +25,10 @@ data class AlimentoProprio(
     val porcaoG: Double = 100.0,
     val origem: String,
     val codigo: String? = null,
+    @androidx.room.ColumnInfo(defaultValue = "0") val liquido: Boolean = false,
     val criadoEm: Long = System.currentTimeMillis(),
 ) {
-    fun paraAlimento() = Alimento(ID_BASE + id.toInt(), nome, categoria, kcal, proteinaG, carboidratoG, gorduraG, fibraG, sodioMg)
+    fun paraAlimento() = Alimento(ID_BASE + id.toInt(), nome, categoria, kcal, proteinaG, carboidratoG, gorduraG, fibraG, sodioMg, liquido)
 
     companion object {
         const val ID_BASE = 100_000

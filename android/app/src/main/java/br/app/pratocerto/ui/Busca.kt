@@ -212,7 +212,7 @@ fun TelaBusca(
                         )
                     }
                     Selo(
-                        "${a.kcal?.br() ?: "?"} kcal/100g",
+                        "${a.kcal?.br() ?: "?"} kcal/100 ${a.unidade}",
                         MaterialTheme.colorScheme.primaryContainer,
                         MaterialTheme.colorScheme.onPrimaryContainer,
                         Modifier.padding(start = 12.dp),
@@ -291,13 +291,13 @@ fun TelaBusca(
                                 Text(p.titulo, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 Text(
                                     "P ${p.proteinaG.br()}g · C ${p.carboidratoG.br()}g · G ${p.gorduraG.br()}g" +
-                                        (p.porcaoG?.let { " · porção ${it.br()} g" } ?: ""),
+                                        (p.porcaoG?.let { " · porção ${it.br()} ${if (p.liquido || br.app.pratocerto.dados.ehLiquido(p.titulo, "")) "ml" else "g"}" } ?: ""),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                             Selo(
-                                "${p.kcal.br()} kcal/100g",
+                                "${p.kcal.br()} kcal/100 ${if (p.liquido || br.app.pratocerto.dados.ehLiquido(p.titulo, "")) "ml" else "g"}",
                                 MaterialTheme.colorScheme.secondaryContainer,
                                 MaterialTheme.colorScheme.onSecondaryContainer,
                                 Modifier.padding(start = 12.dp),
@@ -341,6 +341,7 @@ private fun DialogNovoAlimento(nomeInicial: String, onCriar: (ProdutoExterno) ->
     var gord by rememberSaveable { mutableStateOf("") }
     var fibra by rememberSaveable { mutableStateOf("") }
     var porcao by rememberSaveable { mutableStateOf("100") }
+    var liquido by rememberSaveable { mutableStateOf(false) }
     fun n(s: String) = s.trim().replace(',', '.').toDoubleOrNull()
     val valido = nome.isNotBlank() && n(kcal) != null
     val teclado = KeyboardOptions(keyboardType = KeyboardType.Decimal)
@@ -350,17 +351,24 @@ private fun DialogNovoAlimento(nomeInicial: String, onCriar: (ProdutoExterno) ->
         text = {
             Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "Use os valores da tabela nutricional por 100 g (ou 100 ml).",
+                    "Use os valores da tabela nutricional por 100 g (ou por 100 ml, se for bebida).",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 OutlinedTextField(nome, { nome = it }, label = { Text("Nome (ex.: Croissant do mercado)") }, singleLine = true)
+                Row(
+                    Modifier.fillMaxWidth().clickable { liquido = !liquido },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    androidx.compose.material3.Checkbox(checked = liquido, onCheckedChange = { liquido = it })
+                    Text("É uma bebida (medir em ml)")
+                }
                 OutlinedTextField(kcal, { kcal = it }, label = { Text("Calorias (kcal)") }, singleLine = true, keyboardOptions = teclado)
                 OutlinedTextField(prot, { prot = it }, label = { Text("Proteína (g)") }, singleLine = true, keyboardOptions = teclado)
                 OutlinedTextField(carb, { carb = it }, label = { Text("Carboidrato (g)") }, singleLine = true, keyboardOptions = teclado)
                 OutlinedTextField(gord, { gord = it }, label = { Text("Gordura (g)") }, singleLine = true, keyboardOptions = teclado)
                 OutlinedTextField(fibra, { fibra = it }, label = { Text("Fibra (g)") }, singleLine = true, keyboardOptions = teclado)
-                OutlinedTextField(porcao, { porcao = it }, label = { Text("Porção que você costuma comer (g)") }, singleLine = true, keyboardOptions = teclado)
+                OutlinedTextField(porcao, { porcao = it }, label = { Text(if (liquido) "Porção que você costuma tomar (ml)" else "Porção que você costuma comer (g)") }, singleLine = true, keyboardOptions = teclado)
             }
         },
         confirmButton = {
@@ -371,7 +379,7 @@ private fun DialogNovoAlimento(nomeInicial: String, onCriar: (ProdutoExterno) ->
                         ProdutoExterno(
                             nome = nome.trim(), kcal = n(kcal) ?: 0.0, proteinaG = n(prot) ?: 0.0,
                             carboidratoG = n(carb) ?: 0.0, gorduraG = n(gord) ?: 0.0, fibraG = n(fibra) ?: 0.0,
-                            porcaoG = n(porcao), origem = "Criado por você",
+                            porcaoG = n(porcao), origem = "Criado por você", liquido = liquido,
                         ),
                     )
                 },
@@ -401,7 +409,7 @@ private fun LinhaUsado(u: AlimentoFrequente, taco: Taco?, onEscolher: (AlimentoF
         Column(Modifier.weight(1f)) {
             Text(u.nome, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                "${u.gramas.br()} g" + (kcal?.let { " · ${it.br()} kcal" } ?: "") + " · usado ${u.vezes}x",
+                "${u.gramas.br()} ${taco?.porId(u.tacoId)?.unidade ?: "g"}" + (kcal?.let { " · ${it.br()} kcal" } ?: "") + " · usado ${u.vezes}x",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -426,7 +434,7 @@ private fun LinhaCombo(c: Combo, taco: Taco?, onEscolher: (Combo) -> Unit, onApa
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text(c.nome, style = MaterialTheme.typography.titleSmall)
             Text(
-                itens.joinToString(" + ") { "${it.nome.substringBefore(",")} ${it.gramas.br()}g" },
+                itens.joinToString(" + ") { "${it.nome.substringBefore(",")} ${it.gramas.br()}${taco?.porId(it.tacoId)?.unidade ?: "g"}" },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

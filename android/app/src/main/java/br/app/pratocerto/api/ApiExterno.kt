@@ -1,6 +1,7 @@
 package br.app.pratocerto.api
 
 import br.app.pratocerto.dados.AlimentoProprio
+import br.app.pratocerto.dados.ehLiquido
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -27,6 +28,7 @@ data class ProdutoExterno(
     val sodioMg: Double? = null,
     val porcaoG: Double? = null,
     val origem: String = "Open Food Facts",
+    val liquido: Boolean = false,
 ) {
     /** "Lasanha bolonhesa (Sadia)". */
     val titulo: String get() = if (marca.isBlank() || nome.contains(marca, ignoreCase = true)) nome else "$nome ($marca)"
@@ -35,6 +37,7 @@ data class ProdutoExterno(
         nome = titulo, categoria = if (origem == "Open Food Facts") "Produto de marca" else "Meus alimentos",
         kcal = kcal, proteinaG = proteinaG, carboidratoG = carboidratoG, gorduraG = gorduraG, fibraG = fibraG,
         sodioMg = sodioMg, porcaoG = porcaoG?.takeIf { it > 0 } ?: 100.0, origem = origem, codigo = codigo,
+        liquido = liquido || ehLiquido(titulo, ""),
     )
 }
 
@@ -82,7 +85,7 @@ class ApiExterno(private val baseUrl: String = "https://world.openfoodfacts.org"
     }
 
     private companion object {
-        const val CAMPOS = "code,product_name,product_name_pt,brands,nutriments,serving_quantity"
+        const val CAMPOS = "code,product_name,product_name_pt,brands,nutriments,serving_quantity,serving_size,quantity"
     }
 }
 
@@ -105,6 +108,8 @@ object OpenFoodFacts {
         return (o["product"] as? JsonObject)?.let(::produto)
     }
 
+    private val LIQUIDO = Regex("\\d\\s*(ml|cl|l)\\b", RegexOption.IGNORE_CASE)
+
     /** Devolve null se o produto não tem nome ou calorias (não dá para usar). */
     fun produto(o: JsonObject): ProdutoExterno? {
         val nome = o["product_name_pt"].texto().ifBlank { o["product_name"].texto() }
@@ -124,6 +129,8 @@ object OpenFoodFacts {
             fibraG = n["fiber_100g"].numero() ?: 0.0,
             sodioMg = n["sodium_100g"].numero()?.times(1000),
             porcaoG = o["serving_quantity"].numero()?.takeIf { it > 0 },
+            // Embalagem ou porção em ml/L = bebida.
+            liquido = LIQUIDO.containsMatchIn(o["serving_size"].texto() + " " + o["quantity"].texto()),
         )
     }
 }

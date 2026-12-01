@@ -31,7 +31,10 @@ data class ItemDiario(
     val gorduraG: Double,
     val fibraG: Double,
     val criadoEm: Long = System.currentTimeMillis(),
+    /** Bebida: a quantidade está em ml, não em g. */
+    @androidx.room.ColumnInfo(defaultValue = "0") val liquido: Boolean = false,
 ) {
+    val unidade: String get() = if (liquido) "ml" else "g"
     val nutrientes get() = Nutrientes(kcal, proteinaG, carboidratoG, gorduraG, fibraG)
 }
 
@@ -218,7 +221,15 @@ private val MIGRACAO_3_4 = object : androidx.room.migration.Migration(3, 4) {
     }
 }
 
-@Database(entities = [ItemDiario::class, Combo::class, AguaRegistro::class, AlimentoProprio::class], version = 4, exportSchema = false)
+/** Versão 5: líquidos em ml (no diário e nos alimentos próprios). */
+private val MIGRACAO_4_5 = object : androidx.room.migration.Migration(4, 5) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `itens_diario` ADD COLUMN `liquido` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE `alimentos_proprios` ADD COLUMN `liquido` INTEGER NOT NULL DEFAULT 0")
+    }
+}
+
+@Database(entities = [ItemDiario::class, Combo::class, AguaRegistro::class, AlimentoProprio::class], version = 5, exportSchema = false)
 abstract class BancoApp : RoomDatabase() {
     abstract fun diario(): DiarioDao
 
@@ -227,7 +238,7 @@ abstract class BancoApp : RoomDatabase() {
 
         fun obter(ctx: Context): BancoApp = instancia ?: synchronized(this) {
             instancia ?: Room.databaseBuilder(ctx.applicationContext, BancoApp::class.java, "pratocerto.db")
-                .addMigrations(MIGRACAO_1_2, MIGRACAO_2_3, MIGRACAO_3_4)
+                .addMigrations(MIGRACAO_1_2, MIGRACAO_2_3, MIGRACAO_3_4, MIGRACAO_4_5)
                 .build().also { instancia = it }
         }
     }

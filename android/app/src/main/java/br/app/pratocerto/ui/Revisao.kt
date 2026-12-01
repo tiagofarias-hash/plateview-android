@@ -291,7 +291,7 @@ private fun CartaoItem(item: ItemRevisao, onGramas: (Double) -> Unit, onRemover:
             }
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                SeletorGramas(item.gramas, onGramas)
+                SeletorGramas(item.gramas, item.alimento?.unidade ?: "g", onGramas)
                 Spacer(Modifier.weight(1f))
                 Text(
                     if (semAlimento) "— kcal" else "${item.nutrientes.kcal.br()} kcal",
@@ -303,15 +303,16 @@ private fun CartaoItem(item: ItemRevisao, onGramas: (Double) -> Unit, onRemover:
     }
 }
 
-/** − [ 150 g ] + ; passos de 10 g, e dá para digitar. */
+/** − [ 150 g ] + ; passos de 10 g (50 ml nas bebidas), e dá para digitar. */
 @Composable
-private fun SeletorGramas(gramas: Double, mudar: (Double) -> Unit) {
+private fun SeletorGramas(gramas: Double, unidade: String, mudar: (Double) -> Unit) {
+    val passo = if (unidade == "ml") 50.0 else 10.0
     var texto by remember(gramas) { mutableStateOf(gramas.br().replace(".", "")) }
     Row(
         Modifier.clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surfaceVariant),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PassoGramas(Icons.Outlined.Remove, "Menos 10 gramas") { mudar((gramas - 10).coerceAtLeast(0.0)) }
+        PassoGramas(Icons.Outlined.Remove, "Menos ${passo.toInt()} $unidade") { mudar((gramas - passo).coerceAtLeast(0.0)) }
         BasicTextField(
             value = texto,
             onValueChange = { novo ->
@@ -324,8 +325,8 @@ private fun SeletorGramas(gramas: Double, mudar: (Double) -> Unit) {
             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
             modifier = Modifier.width(48.dp),
         )
-        Text(" g", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        PassoGramas(Icons.Outlined.Add, "Mais 10 gramas") { mudar(gramas + 10) }
+        Text(" $unidade", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        PassoGramas(Icons.Outlined.Add, "Mais ${passo.toInt()} $unidade") { mudar(gramas + passo) }
     }
 }
 

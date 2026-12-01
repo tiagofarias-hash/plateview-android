@@ -606,6 +606,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             ItemDiario(
                 data = data, refeicao = r.refeicao, tacoId = it.alimento?.id, nome = it.nome, gramas = it.gramas,
                 kcal = n.kcal, proteinaG = n.proteinaG, carboidratoG = n.carboidratoG, gorduraG = n.gorduraG, fibraG = n.fibraG,
+                liquido = it.alimento?.liquido == true,
             )
         }
         viewModelScope.launch {

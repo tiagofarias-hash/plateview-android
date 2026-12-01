@@ -15,10 +15,23 @@ data class Alimento(
     val gordura_g: Double? = null,
     val fibra_g: Double? = null,
     val sodio_mg: Double? = null,
+    /** Bebida/líquido: a porção é em ml (os valores por 100 g valem por 100 ml). */
+    val liquido: Boolean = false,
 ) {
+    val unidade: String get() = if (liquido) "ml" else "g"
+
     /** Como a pessoa lê: sem as vírgulas da tabela ("Queijo, mozarela" vira "Queijo mussarela"). */
     val nomeExibido: String
         get() = NOMES_BRASILEIROS[nome] ?: nome.replace(Regex(",\\s*"), " ").replace(Regex(" +"), " ").trim()
+}
+
+/** Bebidas e líquidos medidos em ml. Vale pela categoria da TACO e por palavras no nome. */
+fun ehLiquido(nome: String, categoria: String): Boolean {
+    val n = Taco.normalizar(nome)
+    if (categoria.startsWith("Bebidas")) return true
+    if (Regex("(^| )(po|condensado|creme|ninho em po)( |$)").containsMatchIn(n)) return false
+    return Regex("^(leite|suco|agua|cafe|cha|refrigerante|cerveja|vinho|bebida|achocolatado liquido|caldo de cana|vitamina|energetico|isotonico|kefir)( |$)").containsMatchIn(n) ||
+        n.contains(" uht") || n.contains(" suco") || n.contains("bebida vegetal") || n.contains("agua de coco")
 }
 
 private val NOMES_BRASILEIROS = mapOf(
@@ -131,7 +144,7 @@ class Taco(val alimentos: List<Alimento>) {
         private val SUBSTITUTOS = mapOf(457 to Extras.LEITE_DESNATADO_UHT, 458 to Extras.LEITE_INTEGRAL_UHT)
 
         fun deJson(texto: String) =
-            Taco(json.decodeFromString<ArquivoTaco>(texto).alimentos.filter { it.id !in SEM_DADOS } + Extras.todos)
+            Taco((json.decodeFromString<ArquivoTaco>(texto).alimentos.filter { it.id !in SEM_DADOS } + Extras.todos).map { it.copy(liquido = ehLiquido(it.nome, it.categoria)) })
 
         fun normalizar(s: String): String =
             Normalizer.normalize(s.lowercase(), Normalizer.Form.NFD)

@@ -37,6 +37,19 @@ class ExternoTest {
     }
 
     @Test
+    fun reconheceBebidaPelaEmbalagem() {
+        val suco = """{"code":"9","product_name":"Suco de uva","serving_size":"200 ml","nutriments":{"energy-kcal_100g":60}}"""
+        val p = OpenFoodFacts.produto(Json.parseToJsonElement(suco) as kotlinx.serialization.json.JsonObject)!!
+        assertTrue(p.liquido)
+        assertTrue(p.paraProprio().liquido)
+        assertEquals("ml", p.paraProprio().paraAlimento().unidade)
+        val barra = """{"code":"8","product_name":"Barra de cereal","serving_size":"25 g","quantity":"75 g","nutriments":{"energy-kcal_100g":390}}"""
+        assertTrue(!OpenFoodFacts.produto(Json.parseToJsonElement(barra) as kotlinx.serialization.json.JsonObject)!!.liquido)
+        // Sem informação de embalagem, o nome decide ("Leite semidesnatado Parmalat").
+        assertTrue(ProdutoExterno(nome = "Leite semidesnatado", marca = "Parmalat", kcal = 46.0).paraProprio().liquido)
+    }
+
+    @Test
     fun leProdutoPorCodigo() {
         val achou = """{"status":1,"product":{"code":"7891","product_name":"Danone natural","nutriments":{"energy-kcal_100g":60}}}"""
         assertEquals("Danone natural", OpenFoodFacts.produtoDoCodigo(Json.parseToJsonElement(achou))?.titulo)
