@@ -192,6 +192,19 @@ class CapturasTest {
         TelaMeta(metaAtual = 2400, perfilSalvo = Perfil(Sexo.FEMININO, 31, 63.5, 165, Treino.POUCO), onUsarPerfil = {}, onUsarManual = {}, onFechar = {})
     }
 
+    @Test fun buscaProdutosDeMarca() = captura(false) {
+        TelaBusca(
+            texto = "lasanha sadia", onTexto = {}, resultados = emptyList(), onEscolher = {}, onFechar = {}, focarAoAbrir = false, taco = taco,
+            externo = br.app.pratocerto.EstadoExterno(
+                consulta = "lasanha sadia",
+                produtos = listOf(
+                    br.app.pratocerto.api.ProdutoExterno("Lasanha bolonhesa", "Sadia", "1", 146.0, 6.2, 17.5, 5.4, 1.1, 350.0, 300.0),
+                    br.app.pratocerto.api.ProdutoExterno("Lasanha 4 queijos", "Sadia", "2", 171.0, 7.0, 18.0, 7.6, 0.9, 400.0, 300.0),
+                ),
+            ),
+        )
+    }
+
     @Test fun buscaComCombosEMaisUsados() = captura(false) {
         TelaBusca(
             texto = "", onTexto = {}, resultados = emptyList(), onEscolher = {}, onFechar = {}, focarAoAbrir = false, taco = taco,

@@ -107,6 +107,24 @@ fun PratoCertoApp(vm: AppViewModel) {
     val galeria = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) vm.analisarFoto(ctx, uri)
     }
+    var uriRotulo by rememberSaveable { mutableStateOf<Uri?>(null) }
+    val externo by vm.externo.collectAsStateWithLifecycle()
+    val ocupadoProduto by vm.ocupadoProduto.collectAsStateWithLifecycle()
+    val avisoBusca by vm.avisoBusca.collectAsStateWithLifecycle()
+    // Produto escolhido (marca, código de barras ou rótulo): entra na refeição ou troca o alimento, já com a porção usual.
+    val aoTerProduto: (br.app.pratocerto.dados.Alimento, Double) -> Unit = { alimento, gramas ->
+        val alvo = busca
+        if (alvo != null) {
+            if (alvo == BUSCA_NOVO) vm.adicionar(alimento, gramas) else vm.trocar(alvo, alimento)
+        }
+        busca = null
+        textoBusca = ""
+        vm.limparExternos()
+    }
+    val cameraRotulo = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        val uri = uriRotulo
+        if (ok && uri != null) vm.lerRotulo(ctx, uri, aoTerProduto)
+    }
     val abrirCamera: () -> Unit = { if (vm.podeRegistrar()) Fotos.novoArquivo(ctx).also { uriFoto = it; camera.launch(it) } }
     val abrirGaleria: () -> Unit = { if (vm.podeRegistrar()) galeria.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
     val abrirBusca: () -> Unit = { if (vm.podeRegistrar()) { vm.iniciarManual(); busca = BUSCA_NOVO } }
@@ -198,6 +216,27 @@ fun PratoCertoApp(vm: AppViewModel) {
                 textoBusca = ""
             },
             onApagarCombo = vm::apagarCombo,
+            externo = externo,
+            onBuscarExterno = vm::buscarExternos,
+            onEscolherProduto = { p -> vm.usarProduto(p, aoTerProduto) },
+            onCriarAlimento = { p -> vm.usarProduto(p, aoTerProduto) },
+            onLerCodigo = {
+                val opcoes = com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions.Builder()
+                    .setBarcodeFormats(
+                        com.google.mlkit.vision.barcode.common.Barcode.FORMAT_EAN_13,
+                        com.google.mlkit.vision.barcode.common.Barcode.FORMAT_EAN_8,
+                        com.google.mlkit.vision.barcode.common.Barcode.FORMAT_UPC_A,
+                        com.google.mlkit.vision.barcode.common.Barcode.FORMAT_UPC_E,
+                    )
+                    .build()
+                com.google.mlkit.vision.codescanner.GmsBarcodeScanning.getClient(ctx, opcoes).startScan()
+                    .addOnSuccessListener { b -> b.rawValue?.let { vm.lerCodigo(it, aoTerProduto) } }
+                    .addOnFailureListener { /* leitura cancelada ou indisponível: a pessoa pode digitar o nome */ }
+            },
+            onFotoRotulo = { if (vm.podeRegistrar()) Fotos.novoArquivo(ctx).also { uriRotulo = it; cameraRotulo.launch(it) } },
+            ocupado = ocupadoProduto,
+            aviso = avisoBusca,
+            onDispensarAviso = vm::dispensarAvisoBusca,
         )
         return
     }

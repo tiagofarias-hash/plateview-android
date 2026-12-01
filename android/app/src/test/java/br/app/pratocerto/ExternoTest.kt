@@ -1,0 +1,58 @@
+package br.app.pratocerto
+
+import br.app.pratocerto.api.OpenFoodFacts
+import br.app.pratocerto.api.ProdutoExterno
+import br.app.pratocerto.dados.AlimentoProprio
+import br.app.pratocerto.dados.Taco
+import kotlinx.serialization.json.Json
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+class ExternoTest {
+    private val busca = """
+        {"count": 3, "products": [
+          {"code":"7891515901356","product_name":"Lasanha bolonhesa","brands":"Sadia,Perdigão","serving_quantity":"300",
+           "nutriments":{"energy-kcal_100g":146,"proteins_100g":6.2,"carbohydrates_100g":17.5,"fat_100g":5.4,"fiber_100g":1.1,"sodium_100g":0.35}},
+          {"code":"1","product_name":"Sem calorias","nutriments":{}},
+          {"code":"2","product_name":"","nutriments":{"energy-kcal_100g":100}},
+          {"code":"3","product_name":"Biscoito","brands":"","nutriments":{"energy_100g":1883,"proteins_100g":"7,5"}}
+        ]}
+    """.trimIndent()
+
+    @Test
+    fun leBuscaEIgnoraProdutosSemDados() {
+        val r = OpenFoodFacts.produtosDaBusca(Json.parseToJsonElement(busca))
+        assertEquals(2, r.size)
+        val lasanha = r[0]
+        assertEquals("Lasanha bolonhesa (Sadia)", lasanha.titulo)
+        assertEquals(146.0, lasanha.kcal, 0.01)
+        assertEquals(350.0, lasanha.sodioMg!!, 0.01)
+        assertEquals(300.0, lasanha.porcaoG!!, 0.01)
+        // Só energia em kJ: converte para kcal; vírgula decimal em texto também vale.
+        assertEquals(450.0, r[1].kcal, 1.0)
+        assertEquals(7.5, r[1].proteinaG, 0.01)
+    }
+
+    @Test
+    fun leProdutoPorCodigo() {
+        val achou = """{"status":1,"product":{"code":"7891","product_name":"Danone natural","nutriments":{"energy-kcal_100g":60}}}"""
+        assertEquals("Danone natural", OpenFoodFacts.produtoDoCodigo(Json.parseToJsonElement(achou))?.titulo)
+        assertNull(OpenFoodFacts.produtoDoCodigo(Json.parseToJsonElement("""{"status":0,"status_verbose":"product not found"}""")))
+    }
+
+    @Test
+    fun alimentoProprioEntraNaBusca() {
+        val taco = Taco.deJson(File("../../data/taco.json").readText())
+        val p = ProdutoExterno(nome = "Croissant do mercado", kcal = 400.0, proteinaG = 8.0, carboidratoG = 40.0, gorduraG = 22.0, origem = "Criado por você")
+            .paraProprio().copy(id = 7)
+        val comProprio = taco.comProprios(listOf(p.paraAlimento()))
+        val achado = comProprio.buscar("croissant").single()
+        assertEquals(AlimentoProprio.ID_BASE + 7, achado.id)
+        assertEquals(comProprio.porId(AlimentoProprio.ID_BASE + 7)!!.kcal!!, 400.0, 0.01)
+        // Trocar a lista não duplica o anterior.
+        assertTrue(comProprio.comProprios(emptyList()).buscar("croissant").isEmpty())
+    }
+}

@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { analisarFoto, ErroAnalise, type TipoImagem } from "./analise";
 import { consumirFoto, devolverFoto } from "./limite";
+import { lerRotulo, type Rotulo } from "./rotulo";
 import { buscarCompra, interpretar, type Assinatura, type ContaServico } from "./play";
 
 export interface Env {
@@ -36,6 +37,8 @@ export async function idDoComprovante(token: string): Promise<string> {
 export interface Dependencias {
   consultarAssinatura: (purchaseToken: string) => Promise<Assinatura>;
   analisarFoto: (imagem: string, tipo: TipoImagem) => ReturnType<typeof analisarFoto>;
+  /** Lê a tabela nutricional de uma embalagem (foto do rótulo). */
+  lerRotulo?: (imagem: string, tipo: TipoImagem) => Promise<Rotulo>;
 }
 
 function comprovante(req: Request): string | null {
@@ -53,7 +56,10 @@ export async function tratar(req: Request, env: Env, deps: Dependencias): Promis
     return json(await deps.consultarAssinatura(token));
   }
 
-  if (req.method !== "POST" || url.pathname !== "/v1/analisar") return json({ erro: "nao_encontrado" }, 404);
+  const ehRotulo = url.pathname === "/v1/rotulo";
+  if (req.method !== "POST" || (url.pathname !== "/v1/analisar" && !(ehRotulo && deps.lerRotulo))) {
+    return json({ erro: "nao_encontrado" }, 404);
+  }
 
   const token = comprovante(req);
   const assinatura = token ? await deps.consultarAssinatura(token) : null;
@@ -85,6 +91,11 @@ export async function tratar(req: Request, env: Env, deps: Dependencias): Promis
   }
 
   try {
+    if (ehRotulo) {
+      const rotulo = await deps.lerRotulo!(imagem, tipo);
+      if (!rotulo.tem_tabela) await devolverFoto(env.USO, usuario);
+      return json({ ...rotulo, fotos_restantes_hoje: rotulo.tem_tabela ? restantes : restantes + 1 });
+    }
     const resultado = await deps.analisarFoto(imagem, tipo);
     return json({ ...resultado, fotos_restantes_hoje: restantes });
   } catch (e) {
@@ -121,6 +132,7 @@ export default {
         return interpretar(compra ?? {});
       }),
       analisarFoto: (imagem, tipo) => analisarFoto(cliente, imagem, tipo),
+      lerRotulo: (imagem, tipo) => lerRotulo(cliente, imagem, tipo),
     });
   },
 };

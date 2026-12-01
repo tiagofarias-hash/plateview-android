@@ -155,6 +155,24 @@ interface DiarioDao {
     @Query("DELETE FROM combos")
     suspend fun apagarCombos()
 
+    @Query("SELECT * FROM alimentos_proprios ORDER BY id")
+    fun proprios(): Flow<List<AlimentoProprio>>
+
+    @Query("SELECT * FROM alimentos_proprios ORDER BY id")
+    suspend fun todosProprios(): List<AlimentoProprio>
+
+    @Query("SELECT * FROM alimentos_proprios WHERE codigo = :codigo LIMIT 1")
+    suspend fun proprioPorCodigo(codigo: String): AlimentoProprio?
+
+    @Insert(onConflict = androidx.room.OnConflictStrategy.REPLACE)
+    suspend fun inserirProprio(p: AlimentoProprio): Long
+
+    @Insert(onConflict = androidx.room.OnConflictStrategy.REPLACE)
+    suspend fun inserirProprios(lista: List<AlimentoProprio>)
+
+    @Query("DELETE FROM alimentos_proprios")
+    suspend fun apagarProprios()
+
     @Query("SELECT COUNT(*) FROM itens_diario")
     suspend fun contar(): Int
 
@@ -182,7 +200,19 @@ private val MIGRACAO_2_3 = object : androidx.room.migration.Migration(2, 3) {
     }
 }
 
-@Database(entities = [ItemDiario::class, Combo::class, AguaRegistro::class], version = 3, exportSchema = false)
+/** Versão 4: alimentos de marca, de rótulo e cadastrados pela pessoa. */
+private val MIGRACAO_3_4 = object : androidx.room.migration.Migration(3, 4) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `alimentos_proprios` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `nome` TEXT NOT NULL, " +
+                "`categoria` TEXT NOT NULL, `kcal` REAL NOT NULL, `proteinaG` REAL NOT NULL, `carboidratoG` REAL NOT NULL, " +
+                "`gorduraG` REAL NOT NULL, `fibraG` REAL NOT NULL, `sodioMg` REAL, `porcaoG` REAL NOT NULL, `origem` TEXT NOT NULL, " +
+                "`codigo` TEXT, `criadoEm` INTEGER NOT NULL)",
+        )
+    }
+}
+
+@Database(entities = [ItemDiario::class, Combo::class, AguaRegistro::class, AlimentoProprio::class], version = 4, exportSchema = false)
 abstract class BancoApp : RoomDatabase() {
     abstract fun diario(): DiarioDao
 
@@ -191,7 +221,7 @@ abstract class BancoApp : RoomDatabase() {
 
         fun obter(ctx: Context): BancoApp = instancia ?: synchronized(this) {
             instancia ?: Room.databaseBuilder(ctx.applicationContext, BancoApp::class.java, "pratocerto.db")
-                .addMigrations(MIGRACAO_1_2, MIGRACAO_2_3)
+                .addMigrations(MIGRACAO_1_2, MIGRACAO_2_3, MIGRACAO_3_4)
                 .build().also { instancia = it }
         }
     }

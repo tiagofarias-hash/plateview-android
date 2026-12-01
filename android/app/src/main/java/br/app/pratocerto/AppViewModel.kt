@@ -24,6 +24,7 @@ import br.app.pratocerto.dados.Taco
 import br.app.pratocerto.dados.porcao
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -60,6 +61,14 @@ data class Revisao(
     val total: Nutrientes get() = itens.fold(Nutrientes()) { acc, i -> acc + i.nutrientes }
 }
 
+/** Resultado da busca em produtos de marca (Open Food Facts). */
+data class EstadoExterno(
+    val consulta: String = "",
+    val carregando: Boolean = false,
+    val produtos: List<br.app.pratocerto.api.ProdutoExterno> = emptyList(),
+    val erro: String? = null,
+)
+
 val REFEICOES = listOf("Café da manhã", "Almoço", "Lanche", "Jantar", "Lanche da noite")
 
 fun refeicaoPeloHorario(hora: Int = java.time.LocalTime.now().hour): String = when (hora) {
@@ -74,6 +83,7 @@ fun refeicaoPeloHorario(hora: Int = java.time.LocalTime.now().hour): String = wh
 class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val dao = BancoApp.obter(app).diario()
     private val api = ApiAnalise(BuildConfig.API_URL)
+    private val apiExterno = br.app.pratocerto.api.ApiExterno()
     val cobranca = Cobranca(app, api, viewModelScope)
     val assinatura: StateFlow<EstadoAssinatura> = cobranca.estado
     val precos: StateFlow<Precos> = cobranca.precos
@@ -234,13 +244,118 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
         viewModelScope.launch {
-            _taco.value = withContext(Dispatchers.IO) {
+            val base = withContext(Dispatchers.IO) {
                 Taco.deJson(app.assets.open("taco.json").bufferedReader().use { it.readText() })
             }
+            _taco.value = base
+            // Alimentos de marca, de rótulo e cadastrados pela pessoa entram na mesma busca.
+            launch { dao.proprios().collect { lista -> _taco.value = base.comProprios(lista.map { it.paraAlimento() }) } }
             // APK de teste: na primeira abertura com o diário vazio, coloca uma semana de exemplo.
             if (BuildConfig.DEBUG && !prefs.getBoolean("exemplo_colocado", false) && dao.contar() == 0) {
                 prefs.edit().putBoolean("exemplo_colocado", true).apply()
                 carregarExemplo()
+            }
+        }
+    }
+
+    private val _externo = MutableStateFlow(EstadoExterno())
+    val externo: StateFlow<EstadoExterno> = _externo.asStateFlow()
+    private var jobExterno: Job? = null
+
+    /** Procura o texto em produtos de marca. Só se chama depois que a TACO não achou (ou a pessoa pediu). */
+    fun buscarExternos(texto: String) {
+        val t = texto.trim()
+        if (t.length < 3) return
+        val atual = _externo.value
+        if (atual.consulta == t && (atual.carregando || atual.erro == null)) return
+        jobExterno?.cancel()
+        jobExterno = viewModelScope.launch {
+            _externo.value = EstadoExterno(t, carregando = true)
+            _externo.value = try {
+                EstadoExterno(t, produtos = apiExterno.buscar(t))
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                EstadoExterno(t, erro = "Sem conexão para buscar produtos de marca. Confira a internet.")
+            }
+        }
+    }
+
+    fun limparExternos() {
+        jobExterno?.cancel()
+        _externo.value = EstadoExterno()
+    }
+
+    private val _ocupadoProduto = MutableStateFlow(false)
+    val ocupadoProduto: StateFlow<Boolean> = _ocupadoProduto.asStateFlow()
+    private val _avisoBusca = MutableStateFlow<String?>(null)
+    val avisoBusca: StateFlow<String?> = _avisoBusca.asStateFlow()
+
+    fun dispensarAvisoBusca() {
+        _avisoBusca.value = null
+    }
+
+    /** Guarda o produto no celular (uma vez só por código de barras) e entrega o alimento já com a porção usual. */
+    fun usarProduto(p: br.app.pratocerto.api.ProdutoExterno, onPronto: (Alimento, Double) -> Unit) {
+        viewModelScope.launch {
+            val novo = p.paraProprio()
+            val salvo = novo.codigo?.let { dao.proprioPorCodigo(it) } ?: novo.copy(id = dao.inserirProprio(novo))
+            onPronto(salvo.paraAlimento(), salvo.porcaoG)
+        }
+    }
+
+    /** Código de barras lido pela câmera: procura no Open Food Facts. */
+    fun lerCodigo(codigo: String, onPronto: (Alimento, Double) -> Unit) {
+        viewModelScope.launch {
+            _ocupadoProduto.value = true
+            try {
+                val p = apiExterno.porCodigo(codigo)
+                if (p == null) {
+                    _avisoBusca.value = "Não achamos o código $codigo no Open Food Facts. Fotografe a tabela nutricional ou crie o alimento."
+                } else {
+                    usarProduto(p, onPronto)
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _avisoBusca.value = "Sem conexão para consultar o código de barras. Confira a internet."
+            } finally {
+                _ocupadoProduto.value = false
+            }
+        }
+    }
+
+    /** Foto da tabela nutricional: o servidor lê o rótulo e o app cria o alimento. */
+    fun lerRotulo(ctx: Context, uri: Uri, onPronto: (Alimento, Double) -> Unit) {
+        viewModelScope.launch {
+            _ocupadoProduto.value = true
+            try {
+                val imagem = withContext(Dispatchers.Default) { Fotos.paraJpegBase64(ctx, uri, 1600) }
+                val r = api.lerRotulo(cobranca.comprovante, imagem)
+                if (!r.tem_tabela) {
+                    _avisoBusca.value = "Não consegui ler a tabela nutricional. Tente de novo com a tabela inteira, bem iluminada e de frente."
+                } else {
+                    val nome = r.nome.ifBlank { "Produto da embalagem" }
+                    usarProduto(
+                        br.app.pratocerto.api.ProdutoExterno(
+                            nome = nome, marca = r.marca, kcal = r.kcal_100g, proteinaG = r.proteina_100g,
+                            carboidratoG = r.carboidrato_100g, gorduraG = r.gordura_100g, fibraG = r.fibra_100g,
+                            sodioMg = r.sodio_mg_100g, porcaoG = r.porcao_g, origem = "Foto do rótulo",
+                        ),
+                        onPronto,
+                    )
+                }
+            } catch (e: ErroApi) {
+                if (e.semAssinatura) {
+                    cobranca.atualizar()
+                    _mostrarAssinatura.value = true
+                } else {
+                    _avisoBusca.value = e.message
+                }
+            } catch (e: Exception) {
+                _avisoBusca.value = e.message ?: "Algo deu errado. Tente de novo."
+            } finally {
+                _ocupadoProduto.value = false
             }
         }
     }
@@ -379,6 +494,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     itens = dao.todosItens(),
                     combos = dao.todosCombos(),
                     agua = dao.todasAguas(),
+                    proprios = dao.todosProprios(),
                 )
                 withContext(Dispatchers.IO) {
                     ctx.contentResolver.openOutputStream(destino, "wt")!!.use { it.write(arquivo.paraTexto().toByteArray()) }
@@ -402,6 +518,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 dao.apagarTudo()
                 dao.apagarCombos()
                 dao.apagarAguas()
+                // Mantém os ids: o diário e os combos apontam para eles.
+                dao.apagarProprios()
+                dao.inserirProprios(b.proprios)
                 dao.inserirAguas(b.agua.map { it.copy(id = 0) })
                 dao.inserir(b.itens)
                 b.combos.forEach { dao.inserirCombo(it.copy(id = 0)) }

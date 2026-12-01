@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
@@ -41,6 +43,25 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.outlined.CameraAlt
+import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.QrCodeScanner
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.input.KeyboardType
+import br.app.pratocerto.EstadoExterno
+import br.app.pratocerto.api.ProdutoExterno
+import kotlinx.coroutines.delay
 import br.app.pratocerto.dados.Alimento
 import br.app.pratocerto.dados.AlimentoFrequente
 import br.app.pratocerto.dados.Combo
@@ -64,8 +85,25 @@ fun TelaBusca(
     onEscolherUsado: (AlimentoFrequente) -> Unit = {},
     onEscolherCombo: (Combo) -> Unit = {},
     onApagarCombo: (Combo) -> Unit = {},
+    externo: EstadoExterno = EstadoExterno(),
+    onBuscarExterno: (String) -> Unit = {},
+    onEscolherProduto: (ProdutoExterno) -> Unit = {},
+    onLerCodigo: () -> Unit = {},
+    onFotoRotulo: () -> Unit = {},
+    onCriarAlimento: (ProdutoExterno) -> Unit = {},
+    ocupado: Boolean = false,
+    aviso: String? = null,
+    onDispensarAviso: () -> Unit = {},
 ) {
     val foco = remember { FocusRequester() }
+    var criando by rememberSaveable { mutableStateOf(false) }
+    if (criando) {
+        DialogNovoAlimento(
+            nomeInicial = texto.trim(),
+            onCriar = { criando = false; onCriarAlimento(it) },
+            onCancelar = { criando = false },
+        )
+    }
     if (focarAoAbrir) LaunchedEffect(Unit) { runCatching { foco.requestFocus() } }
 
     Column(
@@ -90,6 +128,27 @@ fun TelaBusca(
                     unfocusedIndicatorColor = Color.Transparent,
                 ),
                 modifier = Modifier.weight(1f).focusRequester(foco),
+            )
+        }
+        Row(
+            Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            AcaoBusca(Icons.Outlined.QrCodeScanner, "Código de barras", onLerCodigo)
+            AcaoBusca(Icons.Outlined.CameraAlt, "Foto da tabela", onFotoRotulo)
+            AcaoBusca(Icons.Outlined.EditNote, "Criar alimento") { criando = true }
+        }
+        if (ocupado) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 20.dp))
+        if (aviso != null) {
+            Text(
+                aviso,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp).fillMaxWidth()
+                    .clip(MaterialTheme.shapes.medium)
+                    .background(MaterialTheme.colorScheme.errorContainer)
+                    .clickable(onClick = onDispensarAviso)
+                    .padding(12.dp),
             )
         }
         if (texto.isBlank()) {
@@ -128,20 +187,16 @@ fun TelaBusca(
             }
             return@Column
         }
-        if (resultados.isEmpty()) {
-            Column(Modifier.fillMaxWidth().padding(top = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("🔍", fontSize = 40.sp)
-                Spacer(Modifier.height(8.dp))
-                Text("Nada encontrado para \"$texto\"", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    "Tente uma palavra mais simples, como \"feijão\".",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+        val consulta = texto.trim()
+        val consultado = externo.consulta == consulta
+        // Primeiro a TACO; se ela não achou nada, procura sozinho em produtos de marca.
+        LaunchedEffect(consulta, resultados.isEmpty()) {
+            if (resultados.isEmpty() && consulta.length >= 3) {
+                delay(600)
+                onBuscarExterno(consulta)
             }
-            return@Column
         }
-        LazyColumn(Modifier.fillMaxSize().padding(top = 12.dp)) {
+        LazyColumn(Modifier.fillMaxSize().padding(top = 4.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
             items(resultados, key = { it.id }) { a ->
                 Row(
                     Modifier.fillMaxWidth().clickable { onEscolher(a) }.padding(horizontal = 20.dp, vertical = 12.dp),
@@ -163,8 +218,153 @@ fun TelaBusca(
                     )
                 }
             }
+            if (resultados.isNotEmpty() && !consultado && consulta.length >= 3) {
+                item("mais") {
+                    TextButton(
+                        onClick = { onBuscarExterno(consulta) },
+                        modifier = Modifier.padding(horizontal = 12.dp),
+                    ) { Text("Não é o que procura? Buscar em produtos de marca") }
+                }
+            }
+            if (resultados.isEmpty() && !consultado && !externo.carregando) {
+                item("vazio") {
+                    Column(Modifier.fillMaxWidth().padding(top = 40.dp, start = 20.dp, end = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("🔍", fontSize = 40.sp)
+                        Spacer(Modifier.height(8.dp))
+                        Text("Nada na tabela TACO para \"$texto\"", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            if (consulta.length >= 3) "Procurando em produtos de marca..." else "Tente uma palavra mais simples, como \"feijão\".",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+            if (consultado || externo.carregando) {
+                item("tituloExterno") {
+                    Secao("Produtos de marca", "Open Food Facts: dados enviados por usuários. Confira com a embalagem.")
+                }
+                when {
+                    externo.carregando -> item("carregando") {
+                        Row(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                            Text("Buscando...", Modifier.padding(start = 12.dp), style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                    externo.erro != null -> item("erroExterno") {
+                        Text(
+                            externo.erro,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                        )
+                    }
+                    externo.produtos.isEmpty() -> item("nadaExterno") {
+                        Text(
+                            "Nenhum produto encontrado. Tente ler o código de barras, fotografar a tabela nutricional ou criar o alimento.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                        )
+                    }
+                    else -> items(externo.produtos.size, key = { "p$it" }) { i ->
+                        val p = externo.produtos[i]
+                        Row(
+                            Modifier.fillMaxWidth().clickable { onEscolherProduto(p) }.padding(horizontal = 20.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(p.titulo, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    "P ${p.proteinaG.br()}g · C ${p.carboidratoG.br()}g · G ${p.gorduraG.br()}g" +
+                                        (p.porcaoG?.let { " · porção ${it.br()} g" } ?: ""),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Selo(
+                                "${p.kcal.br()} kcal/100g",
+                                MaterialTheme.colorScheme.secondaryContainer,
+                                MaterialTheme.colorScheme.onSecondaryContainer,
+                                Modifier.padding(start = 12.dp),
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
+}
+
+@Composable
+private fun AcaoBusca(icone: androidx.compose.ui.graphics.vector.ImageVector, texto: String, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(50))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icone, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
+        Text(
+            texto,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            modifier = Modifier.padding(start = 8.dp),
+            maxLines = 1,
+            softWrap = false,
+        )
+    }
+}
+
+/** Cadastro do próprio alimento, com os valores do rótulo por 100 g. */
+@Composable
+private fun DialogNovoAlimento(nomeInicial: String, onCriar: (ProdutoExterno) -> Unit, onCancelar: () -> Unit) {
+    var nome by rememberSaveable { mutableStateOf(nomeInicial) }
+    var kcal by rememberSaveable { mutableStateOf("") }
+    var prot by rememberSaveable { mutableStateOf("") }
+    var carb by rememberSaveable { mutableStateOf("") }
+    var gord by rememberSaveable { mutableStateOf("") }
+    var fibra by rememberSaveable { mutableStateOf("") }
+    var porcao by rememberSaveable { mutableStateOf("100") }
+    fun n(s: String) = s.trim().replace(',', '.').toDoubleOrNull()
+    val valido = nome.isNotBlank() && n(kcal) != null
+    val teclado = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+    AlertDialog(
+        onDismissRequest = onCancelar,
+        title = { Text("Criar alimento") },
+        text = {
+            Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "Use os valores da tabela nutricional por 100 g (ou 100 ml).",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                OutlinedTextField(nome, { nome = it }, label = { Text("Nome (ex.: Croissant do mercado)") }, singleLine = true)
+                OutlinedTextField(kcal, { kcal = it }, label = { Text("Calorias (kcal)") }, singleLine = true, keyboardOptions = teclado)
+                OutlinedTextField(prot, { prot = it }, label = { Text("Proteína (g)") }, singleLine = true, keyboardOptions = teclado)
+                OutlinedTextField(carb, { carb = it }, label = { Text("Carboidrato (g)") }, singleLine = true, keyboardOptions = teclado)
+                OutlinedTextField(gord, { gord = it }, label = { Text("Gordura (g)") }, singleLine = true, keyboardOptions = teclado)
+                OutlinedTextField(fibra, { fibra = it }, label = { Text("Fibra (g)") }, singleLine = true, keyboardOptions = teclado)
+                OutlinedTextField(porcao, { porcao = it }, label = { Text("Porção que você costuma comer (g)") }, singleLine = true, keyboardOptions = teclado)
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = valido,
+                onClick = {
+                    onCriar(
+                        ProdutoExterno(
+                            nome = nome.trim(), kcal = n(kcal) ?: 0.0, proteinaG = n(prot) ?: 0.0,
+                            carboidratoG = n(carb) ?: 0.0, gorduraG = n(gord) ?: 0.0, fibraG = n(fibra) ?: 0.0,
+                            porcaoG = n(porcao), origem = "Criado por você",
+                        ),
+                    )
+                },
+            ) { Text("Salvar e usar") }
+        },
+        dismissButton = { TextButton(onClick = onCancelar) { Text("Cancelar") } },
+    )
 }
 
 @Composable

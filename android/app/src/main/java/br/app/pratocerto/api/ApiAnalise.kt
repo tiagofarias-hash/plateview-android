@@ -29,6 +29,20 @@ data class RespostaAnalise(
 )
 
 @Serializable
+data class RespostaRotulo(
+    val tem_tabela: Boolean = false,
+    val nome: String = "",
+    val marca: String = "",
+    val porcao_g: Double = 0.0,
+    val kcal_100g: Double = 0.0,
+    val proteina_100g: Double = 0.0,
+    val carboidrato_100g: Double = 0.0,
+    val gordura_100g: Double = 0.0,
+    val fibra_100g: Double = 0.0,
+    val sodio_mg_100g: Double = 0.0,
+)
+
+@Serializable
 data class RespostaAssinatura(
     val estado: String = "sem_assinatura",
     val temAcesso: Boolean = false,
@@ -64,25 +78,33 @@ class ApiAnalise(private val baseUrl: String) {
         }
     }
 
-    suspend fun analisar(comprovante: String?, jpegBase64: String): RespostaAnalise = withContext(Dispatchers.IO) {
-        val corpo = json.encodeToString(PedidoAnalise(jpegBase64, "image/jpeg"))
-        val req = Request.Builder()
-            .url("$baseUrl/v1/analisar")
-            .header("X-Comprovante", comprovante.orEmpty())
-            .post(corpo.toRequestBody("application/json".toMediaType()))
-            .build()
-        try {
-            http.newCall(req).execute().use { resp ->
-                val texto = resp.body?.string().orEmpty()
-                if (resp.isSuccessful) return@withContext json.decodeFromString<RespostaAnalise>(texto)
-                val erro = runCatching { json.decodeFromString<RespostaErro>(texto) }.getOrNull()
-                throw ErroApi(
-                    erro?.mensagem ?: "Não conseguimos analisar agora (erro ${resp.code}).",
-                    semAssinatura = resp.code == 402,
-                )
+    suspend fun analisar(comprovante: String?, jpegBase64: String): RespostaAnalise =
+        enviarFoto("/v1/analisar", comprovante, jpegBase64) { json.decodeFromString<RespostaAnalise>(it) }
+
+    /** Lê a tabela nutricional de uma embalagem fotografada. */
+    suspend fun lerRotulo(comprovante: String?, jpegBase64: String): RespostaRotulo =
+        enviarFoto("/v1/rotulo", comprovante, jpegBase64) { json.decodeFromString<RespostaRotulo>(it) }
+
+    private suspend fun <T> enviarFoto(caminho: String, comprovante: String?, jpegBase64: String, ler: (String) -> T): T =
+        withContext(Dispatchers.IO) {
+            val corpo = json.encodeToString(PedidoAnalise(jpegBase64, "image/jpeg"))
+            val req = Request.Builder()
+                .url("$baseUrl$caminho")
+                .header("X-Comprovante", comprovante.orEmpty())
+                .post(corpo.toRequestBody("application/json".toMediaType()))
+                .build()
+            try {
+                http.newCall(req).execute().use { resp ->
+                    val texto = resp.body?.string().orEmpty()
+                    if (resp.isSuccessful) return@withContext ler(texto)
+                    val erro = runCatching { json.decodeFromString<RespostaErro>(texto) }.getOrNull()
+                    throw ErroApi(
+                        erro?.mensagem ?: "Não conseguimos analisar agora (erro ${resp.code}).",
+                        semAssinatura = resp.code == 402,
+                    )
+                }
+            } catch (e: IOException) {
+                throw ErroApi("Sem conexão com o servidor. Confira a internet e tente de novo.")
             }
-        } catch (e: IOException) {
-            throw ErroApi("Sem conexão com o servidor. Confira a internet e tente de novo.")
         }
-    }
 }

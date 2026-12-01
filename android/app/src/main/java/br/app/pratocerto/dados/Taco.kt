@@ -51,6 +51,9 @@ class Taco(val alimentos: List<Alimento>) {
 
     fun porId(id: Int): Alimento? = porId[id]
 
+    /** Mesma tabela, com os alimentos do próprio usuário (marcas, rótulos, cadastros) no lugar dos anteriores. */
+    fun comProprios(proprios: List<Alimento>) = Taco(alimentos.filter { it.id < AlimentoProprio.ID_BASE } + proprios)
+
     /** Busca sem acento e sem diferenciar maiúsculas; todas as palavras digitadas precisam aparecer. */
     fun buscar(texto: String, limite: Int = 50): List<Alimento> {
         var q = " " + normalizar(texto) + " "

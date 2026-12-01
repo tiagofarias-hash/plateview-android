@@ -14,6 +14,8 @@ data class ArquivoBackup(
     val itens: List<ItemDiario> = emptyList(),
     val combos: List<Combo> = emptyList(),
     val agua: List<AguaRegistro> = emptyList(),
+    /** Alimentos de marca/rótulo/cadastrados; os ids precisam voltar iguais para o diário e os combos continuarem apontando certo. */
+    val proprios: List<AlimentoProprio> = emptyList(),
 ) {
     companion object {
         private val json = Json { prettyPrint = true; ignoreUnknownKeys = true }

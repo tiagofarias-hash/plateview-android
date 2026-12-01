@@ -161,3 +161,34 @@ describe("cache da assinatura", () => {
     expect(chamadas).toBe(1);
   });
 });
+
+import { normalizarRotulo } from "../src/rotulo";
+
+describe("rótulo", () => {
+  const bruto = {
+    tem_tabela: true, nome: "Lasanha", marca: "Sadia", base_g: 200, porcao_g: 200,
+    kcal: 300, proteina_g: 14, carboidrato_g: 36, gordura_g: 10, fibra_g: 2, sodio_mg: 900,
+  };
+
+  it("converte a porção para 100 g", () => {
+    const r = normalizarRotulo(bruto);
+    expect(r).toMatchObject({ tem_tabela: true, kcal_100g: 150, proteina_100g: 7, carboidrato_100g: 18, gordura_100g: 5, sodio_mg_100g: 450 });
+  });
+
+  it("sem tabela legível devolve vazio", () => {
+    expect(normalizarRotulo({ ...bruto, tem_tabela: false }).tem_tabela).toBe(false);
+    expect(normalizarRotulo({ ...bruto, base_g: 0 }).tem_tabela).toBe(false);
+  });
+
+  it("rota /v1/rotulo usa a leitura e devolve a foto se não achar tabela", async () => {
+    const e = env();
+    const req = new Request("https://api/v1/rotulo", {
+      method: "POST",
+      headers: { "x-comprovante": "comprovante-ativo", "content-type": "application/json" },
+      body: JSON.stringify({ imagem_base64: "AAAA", tipo: "image/jpeg" }),
+    });
+    const r = await tratar(req, e, deps({ lerRotulo: async () => normalizarRotulo({ ...bruto, tem_tabela: false }) }));
+    expect(r.status).toBe(200);
+    expect(await r.json()).toMatchObject({ tem_tabela: false, fotos_restantes_hoje: 2 });
+  });
+});
