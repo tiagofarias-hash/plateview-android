@@ -21,8 +21,8 @@ id = "fd89f3f8012444b9b2319d872e8fcff3"
 
 # Aprendizado coletivo (correções de peso das fotos e produtos escaneados por todos), plano gratuito do D1.
 # Crie uma vez com:  npx wrangler d1 create pratocerto
-# e troque COLE_AQUI pelo database_id que ele mostrar. Sem isso, o servidor funciona normal, só não aprende.
+# (já criado em 01/12/2026).
 [[d1_databases]]
 binding = "BANCO"
 database_name = "pratocerto"
-database_id = "COLE_AQUI"
+database_id = "7674d991-d038-458c-b5a2-f2db2a9ac1e2"
