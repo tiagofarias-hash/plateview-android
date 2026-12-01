@@ -434,6 +434,7 @@ fun PratoCertoApp(vm: AppViewModel) {
                     onSalvarBackup = { salvarBackup.launch("pratocerto-backup-${LocalDate.now()}.json") },
                     onRestaurarBackup = { escolherBackup.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
                     onDadosExemplo = if (br.app.pratocerto.BuildConfig.DEBUG) vm::carregarExemplo else null,
+                    onLimparDados = if (br.app.pratocerto.BuildConfig.DEBUG) vm::limparDados else null,
                     ajudarFotos = ajudarFotos,
                     onAjudarFotos = vm::mudarAjudarFotos,
                     tema = tema,

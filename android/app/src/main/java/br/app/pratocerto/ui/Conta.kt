@@ -146,6 +146,7 @@ fun TelaConta(
     onAjudaPagamento: () -> Unit,
     onSuporte: () -> Unit,
     onDadosExemplo: (() -> Unit)? = null,
+    onLimparDados: (() -> Unit)? = null,
     onSalvarBackup: () -> Unit = {},
     onRestaurarBackup: () -> Unit = {},
     ajudarFotos: Boolean = true,
@@ -247,6 +248,9 @@ fun TelaConta(
         if (onDadosExemplo != null) {
             Grupo("Só no APK de teste") {
                 Linha(Icons.Outlined.Science, "Recarregar semana de exemplo", "Apaga o diário e coloca 7 dias de refeições fictícias", onDadosExemplo)
+                if (onLimparDados != null) {
+                    Linha(Icons.Outlined.Refresh, "Apagar dados de exemplo", "Esvazia o diário, a água e os combos para começar do zero", onLimparDados)
+                }
             }
         }
 

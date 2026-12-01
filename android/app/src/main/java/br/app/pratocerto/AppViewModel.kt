@@ -473,6 +473,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Só no APK de teste: esvazia diário, água e combos (volta ao app limpo). */
+    fun limparDados() {
+        viewModelScope.launch {
+            silenciarCelebracoes()
+            dao.apagarTudo()
+            dao.apagarCombos()
+            dao.apagarAguas()
+        }
+    }
+
     /** Registrar refeições exige assinatura ativa (ou teste). Ver o histórico, não. */
     fun podeRegistrar(): Boolean {
         if (assinatura.value.temAcesso) return true
