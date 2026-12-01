@@ -131,6 +131,9 @@ interface DiarioDao {
     @Delete
     suspend fun apagarCombo(combo: Combo)
 
+    @androidx.room.Update
+    suspend fun atualizarCombo(combo: Combo)
+
     @Query("SELECT * FROM itens_diario ORDER BY data, criadoEm")
     suspend fun todosItens(): List<ItemDiario>
 

@@ -67,9 +67,14 @@ data class Revisao(
     val observacao: String = "",
     val fotosRestantes: Int? = null,
     val refeicao: String = refeicaoPeloHorario(),
+    /** Preenchido quando a tela está montando ou editando um combo (em vez de uma refeição do diário). */
+    val combo: EdicaoCombo? = null,
 ) {
     val total: Nutrientes get() = itens.fold(Nutrientes()) { acc, i -> acc + i.nutrientes }
 }
+
+/** Combo sendo criado ([id] nulo) ou editado. */
+data class EdicaoCombo(val id: Long?, val nome: String)
 
 /** Resultado da busca em produtos de marca (Open Food Facts). */
 data class EstadoExterno(
@@ -686,11 +691,54 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun escolherRefeicao(refeicao: String) = _revisao.update { it?.copy(refeicao = refeicao) }
 
     fun cancelarRevisao() {
-        _revisao.value = null
+        _revisao.value = if (_revisao.value?.combo != null) revisaoGuardada else null
+        revisaoGuardada = null
+    }
+
+    /** Refeição que estava sendo montada quando a pessoa foi criar/editar um combo; volta depois. */
+    private var revisaoGuardada: Revisao? = null
+
+    private fun abrirCombo(edicao: EdicaoCombo, itens: List<ItemRevisao>) {
+        val atual = _revisao.value
+        if (atual != null && atual.combo == null && atual.itens.isNotEmpty()) revisaoGuardada = atual
+        _revisao.value = Revisao(itens = itens, combo = edicao)
+    }
+
+    private fun itensDoCombo(c: br.app.pratocerto.dados.Combo): List<ItemRevisao> {
+        val tabela = _taco.value ?: return emptyList()
+        return c.itens.mapNotNull { i -> tabela.porId(i.tacoId)?.let { ItemRevisao(proximaChave++, it, i.nome, i.gramas) } }
+    }
+
+    fun criarCombo() = abrirCombo(EdicaoCombo(null, ""), emptyList())
+
+    fun editarCombo(c: br.app.pratocerto.dados.Combo) = abrirCombo(EdicaoCombo(c.id, c.nome), itensDoCombo(c))
+
+    /** Transforma o "de sempre" da refeição num combo, para a pessoa ajustar e salvar. */
+    fun criarComboDosHabitos() {
+        val tabela = _taco.value ?: return
+        val itens = habitosDaRefeicao.value.mapNotNull { h ->
+            tabela.porId(h.tacoId)?.let { ItemRevisao(proximaChave++, it, nomeCurto(it), h.gramas) }
+        }
+        abrirCombo(EdicaoCombo(null, "Meu ${refeicaoDaBusca.value.lowercase()}"), itens)
+    }
+
+    fun mudarNomeCombo(nome: String) = _revisao.update { r -> r?.combo?.let { r.copy(combo = it.copy(nome = nome.take(40))) } ?: r }
+
+    private fun salvarCombo(r: Revisao, edicao: EdicaoCombo) {
+        val itens = r.itens.filter { it.alimento != null && it.gramas > 0 }
+            .map { br.app.pratocerto.dados.ItemCombo(it.alimento!!.id, it.nome, it.gramas) }
+        if (edicao.nome.isBlank() || itens.isEmpty()) return
+        val combo = br.app.pratocerto.dados.Combo.de(edicao.nome.trim(), itens)
+        viewModelScope.launch {
+            if (edicao.id == null) dao.inserirCombo(combo) else dao.atualizarCombo(combo.copy(id = edicao.id))
+            _revisao.value = revisaoGuardada
+            revisaoGuardada = null
+        }
     }
 
     fun salvar() {
         val r = _revisao.value ?: return
+        r.combo?.let { salvarCombo(r, it); return }
         val data = _dia.value.toString()
         val itens = r.itens.filter { it.gramas > 0 }.map {
             val n = it.nutrientes

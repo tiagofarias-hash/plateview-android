@@ -233,6 +233,22 @@ fun PratoCertoApp(vm: AppViewModel) {
                 textoBusca = ""
             },
             onApagarCombo = vm::apagarCombo,
+            onEditarCombo = { c ->
+                vm.editarCombo(c)
+                busca = null
+                textoBusca = ""
+            },
+            onCriarCombo = {
+                vm.criarCombo()
+                busca = null
+                textoBusca = ""
+            },
+            onComboDosHabitos = {
+                vm.criarComboDosHabitos()
+                busca = null
+                textoBusca = ""
+            },
+            mostrarCombos = alvoBusca == BUSCA_NOVO && revisao?.combo == null,
             externo = externo,
             onBuscarExterno = vm::buscarExternos,
             onEscolherProduto = { p -> vm.usarProduto(p, aoTerProduto) },
@@ -279,6 +295,7 @@ fun PratoCertoApp(vm: AppViewModel) {
             onSalvarCombo = vm::salvarComoCombo,
             onTirarFoto = abrirCamera,
             onGaleria = abrirGaleria,
+            onNomeCombo = vm::mudarNomeCombo,
         )
         return
     }

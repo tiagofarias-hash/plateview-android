@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
@@ -46,6 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.outlined.CameraAlt
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material3.AlertDialog
@@ -84,6 +86,10 @@ fun TelaBusca(
     onEscolherUsado: (AlimentoFrequente) -> Unit = {},
     onEscolherCombo: (Combo) -> Unit = {},
     onApagarCombo: (Combo) -> Unit = {},
+    onEditarCombo: (Combo) -> Unit = {},
+    onCriarCombo: () -> Unit = {},
+    onComboDosHabitos: () -> Unit = {},
+    mostrarCombos: Boolean = true,
     externo: EstadoExterno = EstadoExterno(),
     onBuscarExterno: (String) -> Unit = {},
     onEscolherProduto: (ProdutoExterno) -> Unit = {},
@@ -159,11 +165,16 @@ fun TelaBusca(
         if (texto.isBlank()) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
                 if (habitos.size >= 2) {
-                    item("habitos") { CartaoHabitos(refeicao, habitos, taco, onAdicionarHabitos) }
+                    item("habitos") { CartaoHabitos(refeicao, habitos, taco, onAdicionarHabitos, onComboDosHabitos) }
                 }
-                if (combos.isNotEmpty()) {
-                    item { Secao("Seus combos", "Toque para colocar tudo de uma vez") }
-                    items(combos, key = { "c${it.id}" }) { c -> LinhaCombo(c, taco, onEscolherCombo, onApagarCombo) }
+                if (mostrarCombos) item { Secao("Seus combos", if (combos.isEmpty()) "Junte alimentos que você come juntos e coloque tudo com um toque" else "Toque para colocar tudo de uma vez") }
+                items(combos, key = { "c${it.id}" }) { c -> LinhaCombo(c, taco, onEscolherCombo, onApagarCombo, onEditarCombo) }
+                if (mostrarCombos) item("criarCombo") {
+                    TextButton(onClick = onCriarCombo, modifier = Modifier.padding(horizontal = 12.dp)) {
+                        Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Criar combo")
+                    }
                 }
                 if (maisUsados.isNotEmpty()) {
                     item { Secao("Mais usados", "Já com a quantidade que você costuma colocar") }
@@ -181,15 +192,6 @@ fun TelaBusca(
                                 SUGESTOES.drop(4).forEach { Sugestao(it) { onTexto(it) } }
                             }
                         }
-                    }
-                } else if (combos.isEmpty()) {
-                    item {
-                        Text(
-                            "💡 Dica: monte uma refeição e toque em \"Salvar como combo\" para guardar combinações como whey + banana + creatina.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
-                        )
                     }
                 }
             }
@@ -434,7 +436,7 @@ private fun DialogNovoAlimento(nomeInicial: String, onCriar: (ProdutoExterno) ->
 
 /** "Seu café da manhã de sempre": o que a pessoa mais repete nesta refeição, para colocar de uma vez. */
 @Composable
-private fun CartaoHabitos(refeicao: String, habitos: List<AlimentoFrequente>, taco: Taco?, onAdicionar: () -> Unit) {
+private fun CartaoHabitos(refeicao: String, habitos: List<AlimentoFrequente>, taco: Taco?, onAdicionar: () -> Unit, onSalvarCombo: () -> Unit) {
     val total = habitos.fold(Nutrientes()) { acc, h -> acc + (taco?.porId(h.tacoId)?.porcao(h.gramas) ?: Nutrientes()) }
     Column(
         Modifier.padding(horizontal = 20.dp, vertical = 8.dp).fillMaxWidth()
@@ -456,12 +458,15 @@ private fun CartaoHabitos(refeicao: String, habitos: List<AlimentoFrequente>, ta
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(top = 4.dp),
         )
-        Text(
-            "Toque para adicionar tudo",
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(top = 8.dp),
-        )
+        Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Toque para adicionar tudo",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = onSalvarCombo) { Text("Salvar como combo") }
+        }
     }
 }
 
@@ -495,7 +500,7 @@ private fun LinhaUsado(u: AlimentoFrequente, taco: Taco?, onEscolher: (AlimentoF
 }
 
 @Composable
-private fun LinhaCombo(c: Combo, taco: Taco?, onEscolher: (Combo) -> Unit, onApagar: (Combo) -> Unit) {
+private fun LinhaCombo(c: Combo, taco: Taco?, onEscolher: (Combo) -> Unit, onApagar: (Combo) -> Unit, onEditar: (Combo) -> Unit) {
     val itens = c.itens
     val total = itens.fold(Nutrientes()) { acc, i -> acc + (taco?.porId(i.tacoId)?.porcao(i.gramas) ?: Nutrientes()) }
     Row(
@@ -519,6 +524,9 @@ private fun LinhaCombo(c: Combo, taco: Taco?, onEscolher: (Combo) -> Unit, onApa
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.primary,
             )
+        }
+        IconButton(onClick = { onEditar(c) }) {
+            Icon(Icons.Outlined.Edit, "Editar combo ${c.nome}", tint = MaterialTheme.colorScheme.primary)
         }
         IconButton(onClick = { onApagar(c) }) {
             Icon(Icons.Outlined.DeleteOutline, "Apagar combo ${c.nome}", tint = MaterialTheme.colorScheme.outline)

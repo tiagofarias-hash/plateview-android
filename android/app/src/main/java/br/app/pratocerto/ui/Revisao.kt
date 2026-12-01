@@ -87,7 +87,9 @@ fun TelaRevisao(
     onSalvarCombo: (String) -> Unit = {},
     onTirarFoto: () -> Unit = {},
     onGaleria: () -> Unit = {},
+    onNomeCombo: (String) -> Unit = {},
 ) {
+    val edicaoCombo = r.combo
     var nomeCombo by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         LazyColumn(
@@ -98,7 +100,26 @@ fun TelaRevisao(
             item {
                 Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onCancelar) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Voltar") }
-                    Text("Confira o prato", style = MaterialTheme.typography.headlineSmall)
+                    Text(
+                        when {
+                            edicaoCombo == null -> "Confira o prato"
+                            edicaoCombo.id == null -> "Novo combo"
+                            else -> "Editar combo"
+                        },
+                        style = MaterialTheme.typography.headlineSmall,
+                    )
+                }
+            }
+            if (edicaoCombo != null) {
+                item {
+                    androidx.compose.material3.OutlinedTextField(
+                        value = edicaoCombo.nome,
+                        onValueChange = onNomeCombo,
+                        label = { Text("Nome do combo") },
+                        placeholder = { Text("Ex.: Whey + banana + creatina") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             }
             item { Topo(r, foto) }
@@ -108,7 +129,7 @@ fun TelaRevisao(
             }
             r.erro?.let { item { Aviso(it, erro = true) } }
             if (r.observacao.isNotBlank()) item { Aviso(r.observacao, erro = false) }
-            item { SeletorRefeicao(r.refeicao, onRefeicao) }
+            if (edicaoCombo == null) item { SeletorRefeicao(r.refeicao, onRefeicao) }
             if (r.itens.isNotEmpty()) {
                 item {
                     Text(
@@ -122,14 +143,14 @@ fun TelaRevisao(
                 CartaoItem(item, onGramas = { onGramas(item.chave, it) }, onRemover = { onRemover(item.chave) }, onTrocar = { onTrocar(item.chave) })
             }
             item { BotaoAdicionar(onAdicionar) }
-            item {
+            if (edicaoCombo == null) item {
                 // Também dá para somar uma foto ao que já foi colocado (ex.: buscou o suco e fotografa o prato).
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     BotaoFotoMenor(Icons.Outlined.PhotoCamera, "Tirar foto", Modifier.weight(1f), onTirarFoto)
                     BotaoFotoMenor(Icons.Outlined.PhotoLibrary, "Da galeria", Modifier.weight(1f), onGaleria)
                 }
             }
-            if (r.itens.count { it.alimento != null } >= 2) {
+            if (edicaoCombo == null && r.itens.count { it.alimento != null } >= 2) {
                 item {
                     Row(
                         Modifier.fillMaxWidth()
@@ -176,7 +197,11 @@ fun TelaRevisao(
             )
         }
         if (!r.carregando) {
-            BarraSalvar(r, onSalvar, Modifier.align(Alignment.BottomCenter))
+            BarraSalvar(
+                r, onSalvar, Modifier.align(Alignment.BottomCenter),
+                texto = if (edicaoCombo != null) "Salvar combo" else "Salvar no diário",
+                pode = r.itens.isNotEmpty() && (edicaoCombo == null || edicaoCombo.nome.isNotBlank()),
+            )
         }
     }
 }
@@ -390,7 +415,13 @@ private fun BotaoAdicionar(onClick: () -> Unit) {
 }
 
 @Composable
-private fun BarraSalvar(r: Revisao, onSalvar: () -> Unit, modifier: Modifier = Modifier) {
+private fun BarraSalvar(
+    r: Revisao,
+    onSalvar: () -> Unit,
+    modifier: Modifier = Modifier,
+    texto: String = "Salvar no diário",
+    pode: Boolean = r.itens.isNotEmpty(),
+) {
     Surface(
         color = MaterialTheme.colorScheme.surface,
         shadowElevation = 12.dp,
@@ -405,7 +436,6 @@ private fun BarraSalvar(r: Revisao, onSalvar: () -> Unit, modifier: Modifier = M
                 Text("Total", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("${r.total.kcal.br()} kcal", style = MaterialTheme.typography.headlineSmall)
             }
-            val pode = r.itens.isNotEmpty()
             Box(
                 Modifier.height(56.dp)
                     .clip(RoundedCornerShape(50))
@@ -415,7 +445,7 @@ private fun BarraSalvar(r: Revisao, onSalvar: () -> Unit, modifier: Modifier = M
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    "Salvar no diário",
+                    texto,
                     style = MaterialTheme.typography.labelLarge,
                     color = if (pode) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
