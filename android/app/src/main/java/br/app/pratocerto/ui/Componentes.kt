@@ -123,14 +123,18 @@ fun MacroComBarra(nome: String, valor: Double, meta: Double, cor: Color, modifie
     }
 }
 
-/** Linha compacta de macros com bolinhas coloridas, usada nos cartões. */
+/** Macros em 2 linhas de 2 (proteína e carbo em cima; gordura e fibra embaixo), sem apertar nada. */
 @Composable
 fun MacrosCompactos(n: Nutrientes, modifier: Modifier = Modifier) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        MacroPonto("P", n.proteinaG, Paleta.Proteina)
-        MacroPonto("C", n.carboidratoG, Paleta.Carboidrato)
-        MacroPonto("G", n.gorduraG, Paleta.Gordura)
-        MacroPonto("F", n.fibraG, Paleta.Fibra)
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            MacroPonto("P", n.proteinaG, Paleta.Proteina)
+            MacroPonto("C", n.carboidratoG, Paleta.Carboidrato)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            MacroPonto("G", n.gorduraG, Paleta.Gordura)
+            MacroPonto("F", n.fibraG, Paleta.Fibra)
+        }
     }
 }
 
@@ -142,6 +146,8 @@ private fun MacroPonto(letra: String, gramas: Double, cor: Color) {
             " $letra ${gramas.br()}g",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            softWrap = false,
         )
     }
 }
