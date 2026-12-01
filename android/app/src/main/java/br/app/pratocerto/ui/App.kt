@@ -138,7 +138,7 @@ fun PratoCertoApp(vm: AppViewModel) {
 
     // Volta do Google Play (ex.: depois de atualizar o pagamento): confere a assinatura de novo.
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
-        vm.restaurarCompra()
+        vm.cobranca.atualizar()
         onPauseOrDispose { }
     }
 
