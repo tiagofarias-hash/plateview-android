@@ -14,6 +14,7 @@ import okhttp3.Request
 import java.util.concurrent.TimeUnit
 
 /** Um produto vindo de fora da TACO, ainda não salvo. Valores por 100 g. */
+@kotlinx.serialization.Serializable
 data class ProdutoExterno(
     val nome: String,
     val marca: String = "",
@@ -44,8 +45,10 @@ class ErroExterno(mensagem: String) : Exception(mensagem)
 class ApiExterno(private val baseUrl: String = "https://world.openfoodfacts.org") {
     private val json = Json { ignoreUnknownKeys = true }
     private val http = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(40, TimeUnit.SECONDS)
+        // O site às vezes fica fora do ar: melhor desistir rápido (e mostrar o que já foi consultado) do que prender a pessoa.
+        .connectTimeout(5, TimeUnit.SECONDS)
+        .readTimeout(8, TimeUnit.SECONDS)
+        .callTimeout(10, TimeUnit.SECONDS)
         .build()
 
     private suspend fun pegar(url: String): String = withContext(Dispatchers.IO) {
@@ -122,5 +125,50 @@ object OpenFoodFacts {
             sodioMg = n["sodium_100g"].numero()?.times(1000),
             porcaoG = o["serving_quantity"].numero()?.takeIf { it > 0 },
         )
+    }
+}
+
+/** Onde o cache guarda texto. No app é o SharedPreferences; nos testes, um mapa. */
+interface Armazem {
+    fun ler(chave: String): String?
+    fun gravar(chave: String, valor: String)
+    fun chaves(): Set<String>
+    fun remover(chave: String)
+}
+
+/**
+ * Lembra o que já foi consultado no Open Food Facts: a mesma busca não vai ao site de novo por [VALIDADE_MS],
+ * e, se o site estiver fora do ar ou o celular sem internet, mostra o que já tinha sido guardado.
+ */
+class CacheExterno(private val armazem: Armazem, private val agora: () -> Long = System::currentTimeMillis) {
+    @kotlinx.serialization.Serializable
+    private data class Entrada(val t: Long, val p: List<ProdutoExterno>)
+
+    private val json = Json { ignoreUnknownKeys = true }
+
+    class Resultado(val produtos: List<ProdutoExterno>, val recente: Boolean)
+
+    fun ler(consulta: String): Resultado? {
+        val texto = armazem.ler(PREFIXO + consulta) ?: return null
+        val e = runCatching { json.decodeFromString<Entrada>(texto) }.getOrNull() ?: return null
+        return Resultado(e.p, recente = agora() - e.t < VALIDADE_MS)
+    }
+
+    fun guardar(consulta: String, produtos: List<ProdutoExterno>) {
+        armazem.gravar(PREFIXO + consulta, json.encodeToString(Entrada.serializer(), Entrada(agora(), produtos)))
+        // Guarda só as últimas buscas, para não crescer sem limite.
+        val todas = armazem.chaves().filter { it.startsWith(PREFIXO) }
+        if (todas.size > MAXIMO) {
+            todas.map { it to (armazem.ler(it)?.let { t -> runCatching { json.decodeFromString<Entrada>(t).t }.getOrNull() } ?: 0L) }
+                .sortedBy { it.second }
+                .take(todas.size - MAXIMO)
+                .forEach { armazem.remover(it.first) }
+        }
+    }
+
+    companion object {
+        const val VALIDADE_MS = 7L * 24 * 60 * 60 * 1000
+        const val MAXIMO = 60
+        private const val PREFIXO = "q:"
     }
 }

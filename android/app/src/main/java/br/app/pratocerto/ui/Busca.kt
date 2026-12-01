@@ -252,12 +252,14 @@ fun TelaBusca(
                         }
                     }
                     externo.erro != null -> item("erroExterno") {
-                        Text(
-                            externo.erro,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-                        )
+                        Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+                            Text(
+                                externo.erro,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            TextButton(onClick = { onBuscarExterno(consulta) }) { Text("Tentar de novo") }
+                        }
                     }
                     externo.produtos.isEmpty() -> item("nadaExterno") {
                         Text(
@@ -267,8 +269,19 @@ fun TelaBusca(
                             modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
                         )
                     }
-                    else -> items(externo.produtos.size, key = { "p$it" }) { i ->
-                        val p = externo.produtos[i]
+                    else -> items(externo.produtos.size + 1, key = { "p$it" }) { i ->
+                        if (i == 0) {
+                            if (externo.nota != null) {
+                                Text(
+                                    externo.nota,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
+                                )
+                            }
+                            return@items
+                        }
+                        val p = externo.produtos[i - 1]
                         Row(
                             Modifier.fillMaxWidth().clickable { onEscolherProduto(p) }.padding(horizontal = 20.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,

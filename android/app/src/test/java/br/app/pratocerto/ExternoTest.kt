@@ -55,4 +55,38 @@ class ExternoTest {
         // Trocar a lista não duplica o anterior.
         assertTrue(comProprio.comProprios(emptyList()).buscar("croissant").isEmpty())
     }
+
+    private class Mapa : br.app.pratocerto.api.Armazem {
+        val m = LinkedHashMap<String, String>()
+        override fun ler(chave: String) = m[chave]
+        override fun gravar(chave: String, valor: String) { m[chave] = valor }
+        override fun chaves(): Set<String> = m.keys
+        override fun remover(chave: String) { m.remove(chave) }
+    }
+
+    @Test
+    fun cacheLembraBuscasEExpira() {
+        var agora = 1_000_000L
+        val cache = br.app.pratocerto.api.CacheExterno(Mapa(), { agora })
+        val p = ProdutoExterno(nome = "Lasanha", marca = "Sadia", kcal = 146.0)
+        assertNull(cache.ler("lasanha"))
+        cache.guardar("lasanha", listOf(p))
+        assertTrue(cache.ler("lasanha")!!.recente)
+        assertEquals("Lasanha (Sadia)", cache.ler("lasanha")!!.produtos.single().titulo)
+        // Passou uma semana: ainda serve se o site estiver fora, mas não é mais "recente".
+        agora += br.app.pratocerto.api.CacheExterno.VALIDADE_MS + 1
+        val velho = cache.ler("lasanha")!!
+        assertTrue(!velho.recente && velho.produtos.size == 1)
+    }
+
+    @Test
+    fun cacheGuardaSoAsUltimasBuscas() {
+        var agora = 1L
+        val mapa = Mapa()
+        val cache = br.app.pratocerto.api.CacheExterno(mapa, { agora++ })
+        repeat(br.app.pratocerto.api.CacheExterno.MAXIMO + 5) { cache.guardar("busca$it", listOf(ProdutoExterno(nome = "x", kcal = 1.0))) }
+        assertEquals(br.app.pratocerto.api.CacheExterno.MAXIMO, mapa.m.size)
+        assertNull(cache.ler("busca0"))
+        assertTrue(cache.ler("busca${br.app.pratocerto.api.CacheExterno.MAXIMO + 4}") != null)
+    }
 }

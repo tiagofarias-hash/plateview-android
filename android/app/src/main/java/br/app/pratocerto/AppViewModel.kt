@@ -67,6 +67,8 @@ data class EstadoExterno(
     val carregando: Boolean = false,
     val produtos: List<br.app.pratocerto.api.ProdutoExterno> = emptyList(),
     val erro: String? = null,
+    /** Aviso quando a lista veio da memória do app (sem internet ou site fora do ar). */
+    val nota: String? = null,
 )
 
 val REFEICOES = listOf("Café da manhã", "Almoço", "Lanche", "Jantar", "Lanche da noite")
@@ -84,6 +86,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val dao = BancoApp.obter(app).diario()
     private val api = ApiAnalise(BuildConfig.API_URL)
     private val apiExterno = br.app.pratocerto.api.ApiExterno()
+    private val cacheExterno = br.app.pratocerto.api.CacheExterno(object : br.app.pratocerto.api.Armazem {
+        private val p = app.getSharedPreferences("cache_externo", Context.MODE_PRIVATE)
+        override fun ler(chave: String) = p.getString(chave, null)
+        override fun gravar(chave: String, valor: String) = p.edit().putString(chave, valor).apply()
+        override fun chaves(): Set<String> = p.all.keys
+        override fun remover(chave: String) = p.edit().remove(chave).apply()
+    })
     val cobranca = Cobranca(app, api, viewModelScope)
     val assinatura: StateFlow<EstadoAssinatura> = cobranca.estado
     val precos: StateFlow<Precos> = cobranca.precos
@@ -264,23 +273,37 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Procura o texto em produtos de marca. Só se chama depois que a TACO não achou (ou a pessoa pediu). */
     fun buscarExternos(texto: String) {
-        val t = texto.trim()
+        val t = texto.trim().lowercase()
         if (t.length < 3) return
         val atual = _externo.value
         if (atual.consulta == t && (atual.carregando || atual.erro == null)) return
+        val guardado = cacheExterno.ler(t)
+        // Já consultou isso há pouco: usa a memória do app, sem ir ao site.
+        if (guardado != null && guardado.recente) {
+            jobExterno?.cancel()
+            _externo.value = EstadoExterno(t, produtos = guardado.produtos)
+            return
+        }
         jobExterno?.cancel()
         jobExterno = viewModelScope.launch {
             _externo.value = EstadoExterno(t, carregando = true)
             _externo.value = try {
-                EstadoExterno(t, produtos = apiExterno.buscar(t))
+                val r = apiExterno.buscar(t)
+                if (r.isNotEmpty()) cacheExterno.guardar(t, r)
+                EstadoExterno(t, produtos = r)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
-            } catch (e: br.app.pratocerto.api.ErroExterno) {
-                EstadoExterno(t, erro = e.message)
-            } catch (e: java.io.IOException) {
-                EstadoExterno(t, erro = "Não consegui falar com o Open Food Facts (${e.javaClass.simpleName}). Confira a internet ou tente de novo.")
             } catch (e: Exception) {
-                EstadoExterno(t, erro = "Resposta inesperada do Open Food Facts (${e.javaClass.simpleName}). Tente de novo mais tarde.")
+                val motivo = when (e) {
+                    is br.app.pratocerto.api.ErroExterno -> e.message.orEmpty()
+                    is java.io.IOException -> "O Open Food Facts não respondeu a tempo (${e.javaClass.simpleName})."
+                    else -> "Resposta inesperada do Open Food Facts (${e.javaClass.simpleName})."
+                }
+                if (guardado != null && guardado.produtos.isNotEmpty()) {
+                    EstadoExterno(t, produtos = guardado.produtos, nota = "$motivo Mostrando o que você já tinha consultado.")
+                } else {
+                    EstadoExterno(t, erro = "$motivo Toque em tentar de novo ou crie o alimento.")
+                }
             }
         }
     }
@@ -313,6 +336,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             _ocupadoProduto.value = true
             try {
+                // Produto já consultado antes: está salvo no celular, não precisa de internet.
+                val salvo = dao.proprioPorCodigo(codigo.filter { it.isDigit() })
+                if (salvo != null) {
+                    onPronto(salvo.paraAlimento(), salvo.porcaoG)
+                    return@launch
+                }
                 val p = apiExterno.porCodigo(codigo)
                 if (p == null) {
                     _avisoBusca.value = "Não achamos o código $codigo no Open Food Facts. Fotografe a tabela nutricional ou crie o alimento."
