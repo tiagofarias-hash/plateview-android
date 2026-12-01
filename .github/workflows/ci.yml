@@ -39,6 +39,7 @@ jobs:
       - name: Testes e APK de teste
         env:
           API_URL: https://pratocerto-api.pratocerto-tiago.workers.dev
+          CHAVE_TESTE: ${{ secrets.CHAVE_TESTE }}
         run: ./gradlew --no-daemon testDebugUnitTest assembleDebug
       - uses: actions/upload-artifact@v4
         with:

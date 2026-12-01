@@ -8,6 +8,8 @@ export interface Env {
   /** JSON da conta de serviço do Google Cloud com acesso ao app no Play Console (segredo). */
   PLAY_CONTA_SERVICO: string;
   PLAY_PACOTE: string;
+  /** Opcional: chave de teste que libera a análise sem assinatura real. Não definir em produção. */
+  CHAVE_TESTE?: string;
   LIMITE_DIARIO: string;
   USO: KVNamespace;
 }
@@ -108,9 +110,13 @@ export function consultaComCache(env: Env, buscar: (token: string) => Promise<As
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const cliente = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
-    const conta = JSON.parse(env.PLAY_CONTA_SERVICO) as ContaServico;
+    const chaveTeste = env.CHAVE_TESTE && env.CHAVE_TESTE.length > 10 ? env.CHAVE_TESTE : null;
     return tratar(req, env, {
       consultarAssinatura: consultaComCache(env, async (token) => {
+        if (chaveTeste && token === chaveTeste) {
+          return { estado: "ativa", temAcesso: true, expiraEm: null, plano: "teste" };
+        }
+        const conta = JSON.parse(env.PLAY_CONTA_SERVICO) as ContaServico;
         const compra = await buscarCompra(env.PLAY_PACOTE, token, conta);
         return interpretar(compra ?? {});
       }),

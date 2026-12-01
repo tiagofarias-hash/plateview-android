@@ -79,6 +79,8 @@ class Cobranca(
 
     /** Comprovante salvo, enviado ao servidor junto com cada foto. */
     val comprovante: String? get() = prefs.getString("comprovante", null)
+        // Só no APK de teste: chave combinada com o servidor para analisar fotos sem assinatura real.
+        ?: br.app.pratocerto.BuildConfig.CHAVE_TESTE.takeIf { br.app.pratocerto.BuildConfig.DEBUG && it.length > 10 }
 
     fun atualizar() = escopo.launch {
         if (!conectar()) {
