@@ -347,8 +347,9 @@ private fun CartaoRefeicao(
 }
 
 /**
- * Barra dividida mostrando de onde vêm as calorias da refeição
- * (proteína e carboidrato 4 kcal/g, gordura 9 kcal/g), com as porcentagens embaixo.
+ * Barra dividida em 4 cores: proteína e carboidrato (4 kcal/g), gordura (9 kcal/g) e fibra.
+ * As porcentagens mostram de onde vêm as calorias; a fibra quase não tem calorias, então ganha
+ * um trecho mínimo só para aparecer na barra e é descrita em gramas.
  */
 @Composable
 fun ProporcaoMacros(n: Nutrientes, modifier: Modifier = Modifier) {
@@ -362,8 +363,13 @@ fun ProporcaoMacros(n: Nutrientes, modifier: Modifier = Modifier) {
     val pct = partes.map { (it.second / soma * 100).roundToInt() }
     Column(modifier) {
         Row(Modifier.fillMaxWidth().height(8.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            partes.forEachIndexed { i, (_, kcal, cor) ->
+            partes.forEach { (_, kcal, cor) ->
                 if (kcal > 0) Box(Modifier.weight(kcal.toFloat()).fillMaxHeight().clip(CircleShape).background(cor))
+            }
+            // Fibra: pelo menos 8% da barra, para a quarta cor sempre aparecer.
+            if (n.fibraG > 0) {
+                val peso = maxOf(n.fibraG * 4, soma * 0.08)
+                Box(Modifier.weight(peso.toFloat()).fillMaxHeight().clip(CircleShape).background(Paleta.Fibra))
             }
         }
         Spacer(Modifier.height(6.dp))
