@@ -43,7 +43,6 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.outlined.CameraAlt
@@ -135,13 +134,14 @@ fun TelaBusca(
                 modifier = Modifier.weight(1f).focusRequester(foco),
             )
         }
+        // Os três atalhos sempre visíveis, lado a lado (antes a lista rolava e "Criar alimento" ficava escondido).
         Row(
-            Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 10.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            AcaoBusca(Icons.Outlined.QrCodeScanner, "Código de barras", onLerCodigo)
-            AcaoBusca(Icons.Outlined.CameraAlt, "Foto da tabela", onFotoRotulo)
-            AcaoBusca(Icons.Outlined.EditNote, "Criar alimento") { criando = true }
+            AcaoBusca(Icons.Outlined.QrCodeScanner, "Código\nde barras", Modifier.weight(1f), onLerCodigo)
+            AcaoBusca(Icons.Outlined.CameraAlt, "Foto da\ntabela", Modifier.weight(1f), onFotoRotulo)
+            AcaoBusca(Icons.Outlined.EditNote, "Criar\nalimento", Modifier.weight(1f)) { criando = true }
         }
         if (ocupado) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 20.dp))
         if (aviso != null) {
@@ -317,27 +317,59 @@ fun TelaBusca(
                     }
                 }
             }
+            if (!externo.carregando && (consultado || resultados.isNotEmpty())) {
+                item("criar") {
+                    Row(
+                        Modifier.padding(horizontal = 20.dp, vertical = 16.dp).fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(MaterialTheme.colorScheme.primaryContainer)
+                            .clickable { criando = true }
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.Outlined.Add, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                        Column(Modifier.padding(start = 12.dp).weight(1f)) {
+                            Text(
+                                "Não achou? Criar \"$consulta\"",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            )
+                            Text(
+                                "Coloque as calorias da embalagem ou da receita e ele fica salvo para as próximas vezes.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun AcaoBusca(icone: androidx.compose.ui.graphics.vector.ImageVector, texto: String, onClick: () -> Unit) {
-    Row(
-        Modifier
-            .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(50))
+private fun AcaoBusca(
+    icone: androidx.compose.ui.graphics.vector.ImageVector,
+    texto: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Column(
+        modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.secondaryContainer)
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 9.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(vertical = 10.dp, horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(icone, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
+        Icon(icone, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
         Text(
             texto,
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSecondaryContainer,
-            modifier = Modifier.padding(start = 8.dp),
-            maxLines = 1,
-            softWrap = false,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier.padding(top = 4.dp),
+            maxLines = 2,
         )
     }
 }
