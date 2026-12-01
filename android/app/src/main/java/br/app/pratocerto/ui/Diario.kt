@@ -390,6 +390,27 @@ fun ProporcaoMacros(n: Nutrientes, modifier: Modifier = Modifier) {
 }
 
 @Composable
+private fun BarraAcoes(onCamera: () -> Unit, onGaleria: () -> Unit, onBuscar: () -> Unit, modifier: Modifier = Modifier) {
+    Box(
+        modifier.fillMaxWidth()
+            .background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(Color.Transparent, MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.background),
+                ),
+            )
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .padding(start = 20.dp, end = 20.dp, top = 28.dp, bottom = 16.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            BotaoCamera(onCamera, Modifier.weight(1f))
+            BotaoRedondo(Icons.Outlined.PhotoLibrary, "Escolher da galeria", onGaleria)
+            BotaoRedondo(Icons.Outlined.Search, "Buscar alimento", onBuscar)
+        }
+    }
+}
+
+
+@Composable
 fun BotaoCamera(onClick: () -> Unit, modifier: Modifier = Modifier, texto: String = "Fotografar prato", icone: Boolean = true) {
     Row(
         modifier
