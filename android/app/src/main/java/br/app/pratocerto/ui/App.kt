@@ -71,6 +71,7 @@ fun PratoCertoApp(vm: AppViewModel) {
     val perfil by vm.perfil.collectAsStateWithLifecycle()
     val maisUsados by vm.maisUsados.collectAsStateWithLifecycle()
     val combos by vm.combos.collectAsStateWithLifecycle()
+    val celebracao by vm.celebracao.collectAsStateWithLifecycle()
     val aguaMl by vm.aguaDoDia.collectAsStateWithLifecycle()
     val metaAguaMl by vm.metaAguaMl.collectAsStateWithLifecycle()
     val progresso by vm.progresso.collectAsStateWithLifecycle()
@@ -127,6 +128,12 @@ fun PratoCertoApp(vm: AppViewModel) {
             onUsarManual = { vm.definirMeta(it); editarMeta = false },
             onFechar = { editarMeta = false },
         )
+        return
+    }
+
+    // Parabéns por conquista nova ou nível novo: ocupa a tela até a pessoa tocar em Continuar.
+    celebracao?.let { c ->
+        TelaCelebracao(c, onContinuar = vm::dispensarCelebracao)
         return
     }
 

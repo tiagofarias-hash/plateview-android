@@ -169,11 +169,60 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         definirMeta(p.metaKcal)
     }
 
+    /** Fila de telas de parabéns (conquistas novas e subidas de nível). */
+    private val _celebracoes = MutableStateFlow<List<br.app.pratocerto.dados.Celebracao>>(emptyList())
+    val celebracao: StateFlow<br.app.pratocerto.dados.Celebracao?> = _celebracoes.map { it.firstOrNull() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    fun dispensarCelebracao() {
+        _celebracoes.update { it.drop(1) }
+    }
+
+    /** Até este instante, mudanças grandes no diário (exemplo, restauração) não geram parabéns. */
+    private var silenciarAte = 0L
+
+    private fun silenciarCelebracoes() {
+        silenciarAte = System.currentTimeMillis() + 4_000
+    }
+
+    private fun verificarCelebracoes(p: br.app.pratocerto.dados.Progresso) {
+        val desbloqueadas = p.conquistas.filter { it.desbloqueada }.map { it.id }.toSet()
+        val vistas = prefs.getStringSet("conquistas_vistas", null)
+        val nivelVisto = prefs.getInt("nivel_visto", -1)
+        fun guardar() {
+            prefs.edit()
+                .putStringSet("conquistas_vistas", (vistas.orEmpty() + desbloqueadas).toSet())
+                .putInt("nivel_visto", maxOf(nivelVisto, p.nivel.ordinal))
+                .apply()
+        }
+        // Primeira conferência ou mudança em massa: só anota o que já existe, sem comemorar.
+        if (vistas == null || nivelVisto < 0 || System.currentTimeMillis() < silenciarAte) {
+            guardar()
+            return
+        }
+        val lista = buildList {
+            p.conquistas.filter { it.desbloqueada && it.id !in vistas }.forEach {
+                add(br.app.pratocerto.dados.Celebracao(it.emoji, "Conquista desbloqueada!", it.titulo, it.descricao, it.mensagem))
+            }
+            if (p.nivel.ordinal > nivelVisto) {
+                add(
+                    br.app.pratocerto.dados.Celebracao(
+                        p.nivel.emoji, "Você subiu de nível!", "Nível ${p.nivel.ordinal + 1} · ${p.nivel.rotulo}",
+                        "${p.pontos} pontos", br.app.pratocerto.dados.Mensagens.nivel(p.nivel),
+                    ),
+                )
+            }
+        }
+        if (lista.isNotEmpty()) _celebracoes.update { it + lista }
+        guardar()
+    }
+
     private val _revisao = MutableStateFlow<Revisao?>(null)
     val revisao: StateFlow<Revisao?> = _revisao.asStateFlow()
 
     init {
         cobranca.atualizar()
+        viewModelScope.launch { progresso.collect { it?.let(::verificarCelebracoes) } }
         // Na primeira vez que a pessoa abre o app, mostra a oferta dos 7 dias grátis (uma vez só).
         viewModelScope.launch {
             assinatura.collect { e ->
@@ -206,6 +255,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun carregarExemplo() {
         val tabela = _taco.value ?: return
         viewModelScope.launch {
+            silenciarCelebracoes()
             dao.apagarTudo()
             dao.apagarCombos()
             dao.apagarAguas()
@@ -348,6 +398,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     ctx.contentResolver.openInputStream(origem)!!.use { it.readBytes().toString(Charsets.UTF_8) }
                 }
                 val b = br.app.pratocerto.dados.ArquivoBackup.deTexto(texto)
+                silenciarCelebracoes()
                 dao.apagarTudo()
                 dao.apagarCombos()
                 dao.apagarAguas()

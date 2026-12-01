@@ -22,6 +22,9 @@ import br.app.pratocerto.ui.TelaRevisao
 import br.app.pratocerto.ui.TemaPratoCerto
 import br.app.pratocerto.ui.TelaConta
 import br.app.pratocerto.ui.TelaMeta
+import br.app.pratocerto.ui.TelaCelebracao
+import br.app.pratocerto.dados.Celebracao
+import br.app.pratocerto.dados.Mensagens
 import br.app.pratocerto.ui.TelaInfoNutricional
 import br.app.pratocerto.dados.AlimentoFrequente
 import br.app.pratocerto.dados.Perfil
@@ -211,5 +214,18 @@ class CapturasTest {
     }
     @Test fun infoNutricionalEscuro() = captura(true) {
         TelaInfoNutricional(dia = hoje, hoje = hoje, itens = itensDia, taco = taco, metaKcal = 2000, perfil = null, onFechar = {})
+    }
+
+    @Test fun parabensConquista() = captura(false) {
+        TelaCelebracao(
+            Celebracao("🏅", "Conquista desbloqueada!", "Semana perfeita", "7 dias seguidos registrando", Mensagens.conquista("seq7")),
+            onContinuar = {},
+        )
+    }
+    @Test fun parabensNivel() = captura(true) {
+        TelaCelebracao(
+            Celebracao("🌿", "Você subiu de nível!", "Nível 2 · Broto", "210 pontos", Mensagens.nivel(br.app.pratocerto.dados.Nivel.BROTO)),
+            onContinuar = {},
+        )
     }
 }
