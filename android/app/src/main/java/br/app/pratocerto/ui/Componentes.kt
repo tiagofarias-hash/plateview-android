@@ -128,12 +128,12 @@ fun MacroComBarra(nome: String, valor: Double, meta: Double, cor: Color, modifie
 fun MacrosCompactos(n: Nutrientes, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            MacroPonto("P", n.proteinaG, Paleta.Proteina)
-            MacroPonto("C", n.carboidratoG, Paleta.Carboidrato)
+            MacroPonto("Prot", n.proteinaG, Paleta.Proteina)
+            MacroPonto("Carb", n.carboidratoG, Paleta.Carboidrato)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            MacroPonto("G", n.gorduraG, Paleta.Gordura)
-            MacroPonto("F", n.fibraG, Paleta.Fibra)
+            MacroPonto("Gord", n.gorduraG, Paleta.Gordura)
+            MacroPonto("Fibra", n.fibraG, Paleta.Fibra)
         }
     }
 }

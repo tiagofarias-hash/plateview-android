@@ -126,17 +126,25 @@ fun TelaDiario(
                 }
             }
             item { CartaoResumo(total, meta, metas, onEditarMeta, onInfoNutricional) }
-            item { CartaoAgua(aguaMl, metaAguaMl, onAgua, onDesfazerAgua) }
             if (itens.isEmpty()) {
                 item { EstadoVazio(dia == hoje) }
             }
             item {
-                Text("Refeições", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 4.dp))
+                Column(Modifier.padding(top = 4.dp)) {
+                    Text("Refeições", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Toque no + para registrar. Toque na refeição para corrigir.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
             REFEICOES.forEach { refeicao ->
                 val daRefeicao = itens.filter { it.refeicao == refeicao }
                 item(key = refeicao) { CartaoRefeicao(refeicao, daRefeicao, onApagar, onEditar = { onEditarRefeicao(refeicao, daRefeicao) }) { onAdicionarEm(refeicao) } }
             }
+            // A água vem depois das refeições: o principal do app aparece primeiro.
+            item { CartaoAgua(aguaMl, metaAguaMl, onAgua, onDesfazerAgua) }
         }
         BarraAcoes(onCamera, onGaleria, onBuscar, Modifier.align(Alignment.BottomCenter))
     }
@@ -265,6 +273,25 @@ private fun EstadoVazio(ehHoje: Boolean) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
+        if (ehHoje) {
+            Spacer(Modifier.height(14.dp))
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                PassoComoUsar("1", "Toque em \"Fotografar prato\" lá embaixo (ou em Buscar, para digitar o alimento).")
+                PassoComoUsar("2", "Confira o que o app achou: ajuste as quantidades no + e −, ou toque no nome para trocar.")
+                PassoComoUsar("3", "Toque em \"Salvar no diário\". Pronto! Errou? Toque na refeição para corrigir.")
+            }
+        }
+    }
+}
+
+@Composable
+private fun PassoComoUsar(numero: String, texto: String) {
+    Row(verticalAlignment = Alignment.Top) {
+        Box(
+            Modifier.size(24.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
+            contentAlignment = Alignment.Center,
+        ) { Text(numero, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimary) }
+        Text(texto, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 10.dp))
     }
 }
 
@@ -433,12 +460,21 @@ private fun BarraAcoes(onCamera: () -> Unit, onGaleria: () -> Unit, onBuscar: ()
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             BotaoCamera(onCamera, Modifier.weight(1f))
-            BotaoRedondo(Icons.Outlined.PhotoLibrary, "Escolher da galeria", onGaleria)
-            BotaoRedondo(Icons.Outlined.Search, "Buscar alimento", onBuscar)
+            BotaoComNome(Icons.Outlined.PhotoLibrary, "Galeria", onGaleria)
+            BotaoComNome(Icons.Outlined.Search, "Buscar", onBuscar)
         }
     }
 }
 
+
+/** Botão redondo com o nome embaixo: ícone sozinho confunde quem está começando. */
+@Composable
+private fun BotaoComNome(icone: androidx.compose.ui.graphics.vector.ImageVector, nome: String, onClick: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        BotaoRedondo(icone, nome, onClick)
+        Text(nome, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
 
 @Composable
 fun BotaoCamera(onClick: () -> Unit, modifier: Modifier = Modifier, texto: String = "Fotografar prato", icone: Boolean = true) {

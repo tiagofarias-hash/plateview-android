@@ -785,6 +785,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { dao.apagar(item) }
     }
 
+    /** Desfaz um apagar (o item volta igual, com o mesmo id). */
+    fun desfazerApagar(item: ItemDiario) {
+        viewModelScope.launch { dao.inserir(listOf(item)) }
+    }
+
     private val calibracao by lazy { getApplication<Application>().getSharedPreferences("calibracao", Context.MODE_PRIVATE) }
     private val comunidade by lazy { getApplication<Application>().getSharedPreferences("comunidade", Context.MODE_PRIVATE) }
     private val jsonComunidade = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }

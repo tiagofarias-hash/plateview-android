@@ -90,6 +90,19 @@ fun TelaRevisao(
     onNomeCombo: (String) -> Unit = {},
 ) {
     val edicaoCombo = r.combo
+    // Voltar com alimentos na tela pergunta antes, para não perder o que a pessoa montou.
+    var confirmarSaida by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    val sair: () -> Unit = { if (r.itens.isNotEmpty() && !r.carregando) confirmarSaida = true else onCancelar() }
+    androidx.activity.compose.BackHandler(onBack = sair)
+    if (confirmarSaida) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { confirmarSaida = false },
+            title = { Text("Sair sem salvar?") },
+            text = { Text(if (r.editandoIds != null) "As alterações desta refeição não serão salvas." else "Os alimentos desta tela não vão para o diário.") },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { confirmarSaida = false; onCancelar() }) { Text("Sair") } },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { confirmarSaida = false }) { Text("Continuar") } },
+        )
+    }
     var nomeCombo by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         LazyColumn(
@@ -99,7 +112,7 @@ fun TelaRevisao(
         ) {
             item {
                 Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onCancelar) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Voltar") }
+                    IconButton(onClick = sair) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Voltar") }
                     Text(
                         when {
                             edicaoCombo == null && r.editandoIds != null -> "Editar ${r.refeicao.lowercase()}"
@@ -271,8 +284,13 @@ private fun Aviso(texto: String, erro: Boolean) {
 }
 
 @Composable
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 private fun SeletorRefeicao(atual: String, onEscolher: (String) -> Unit) {
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    // Todas as refeições visíveis, quebrando linha (antes "Lanche" ficava cortado e escondia as outras).
+    androidx.compose.foundation.layout.FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         REFEICOES.forEach { refeicao ->
             val sel = refeicao == atual
             Row(

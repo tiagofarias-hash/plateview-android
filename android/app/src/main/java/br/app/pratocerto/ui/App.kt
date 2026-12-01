@@ -47,6 +47,7 @@ import br.app.pratocerto.assinatura.Cobranca
 import br.app.pratocerto.dados.ordenarPorUso
 import br.app.pratocerto.assinatura.TipoAssinatura
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
@@ -63,6 +64,8 @@ fun PratoCertoApp(vm: AppViewModel) {
     val itens by vm.itensDoDia.collectAsStateWithLifecycle()
     val meta by vm.meta.collectAsStateWithLifecycle()
     val ajudarFotos by vm.ajudarFotos.collectAsStateWithLifecycle()
+    val avisos = remember { androidx.compose.material3.SnackbarHostState() }
+    val escopoAvisos = androidx.compose.runtime.rememberCoroutineScope()
     val tema by vm.tema.collectAsStateWithLifecycle()
     val dia by vm.dia.collectAsStateWithLifecycle()
     val assinatura by vm.assinatura.collectAsStateWithLifecycle()
@@ -286,7 +289,15 @@ fun PratoCertoApp(vm: AppViewModel) {
             r = r,
             foto = foto,
             onCancelar = vm::cancelarRevisao,
-            onSalvar = vm::salvar,
+            onSalvar = {
+                val aviso = when {
+                    r.combo != null -> "Combo salvo ✓"
+                    r.editandoIds != null -> "Alterações salvas ✓"
+                    else -> "Salvo no ${r.refeicao.lowercase()} ✓"
+                }
+                vm.salvar()
+                android.widget.Toast.makeText(ctx, aviso, android.widget.Toast.LENGTH_SHORT).show()
+            },
             onRefeicao = vm::escolherRefeicao,
             onGramas = vm::mudarGramas,
             onRemover = vm::remover,
@@ -302,6 +313,7 @@ fun PratoCertoApp(vm: AppViewModel) {
 
     if (aba != Aba.HOJE) BackHandler { aba = Aba.HOJE }
     Scaffold(
+        snackbarHost = { androidx.compose.material3.SnackbarHost(avisos) },
         bottomBar = {
             NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
                 Aba.entries.forEach { a ->
@@ -344,7 +356,15 @@ fun PratoCertoApp(vm: AppViewModel) {
                         onDiaAnterior = { vm.mudarDia(-1) },
                         onProximoDia = { vm.mudarDia(1) },
                         onEditarMeta = { editarMeta = true },
-                        onApagar = vm::apagar,
+                        onApagar = { item ->
+                            vm.apagar(item)
+                            // Apagou sem querer? Dá para desfazer por alguns segundos.
+                            escopoAvisos.launch {
+                                avisos.currentSnackbarData?.dismiss()
+                                val resultado = avisos.showSnackbar("${item.nome} apagado", actionLabel = "Desfazer", duration = androidx.compose.material3.SnackbarDuration.Short)
+                                if (resultado == androidx.compose.material3.SnackbarResult.ActionPerformed) vm.desfazerApagar(item)
+                            }
+                        },
                         onCamera = { vm.escolherRefeicaoParaAdicionar(null); abrirCamera() },
                         onGaleria = { vm.escolherRefeicaoParaAdicionar(null); abrirGaleria() },
                         onBuscar = { vm.escolherRefeicaoParaAdicionar(null); abrirBusca() },

@@ -74,7 +74,7 @@ fun TelaMeta(
                 Text("Bem-vindo 👋", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                 Text("Vamos começar pela sua meta", style = MaterialTheme.typography.headlineMedium)
                 Text(
-                    "Preencha seus dados para calcular seu gasto basal e a meta de calorias, ou digite a meta que você já tem.",
+                    "Preencha seus dados e o app calcula quantas calorias você deve comer por dia. Se já tem uma meta (de nutricionista, por exemplo), é só digitar.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 6.dp),
@@ -91,7 +91,7 @@ fun TelaMeta(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Opcoes(
-                listOf("Calcular meu gasto basal", "Digitar as calorias"),
+                listOf("Calcular para mim", "Já tenho minha meta"),
                 selecionado = if (calcular) 0 else 1,
                 onEscolher = { calcular = it == 0 },
             )
@@ -146,7 +146,7 @@ private fun FormularioPerfil(inicial: Perfil, onUsar: (Perfil) -> Unit) {
                 Text("${perfil.metaKcal.br()} kcal", style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ResultadoPequeno("${perfil.tmb.br()} kcal", "Metabolismo basal (TMB)", Modifier.weight(1f))
+                    ResultadoPequeno("${perfil.tmb.br()} kcal", "Gasto parado (em repouso)", Modifier.weight(1f))
                     ResultadoPequeno("${perfil.gastoTotal.br()} kcal", "Gasto total com treino", Modifier.weight(1f))
                 }
                 Spacer(Modifier.height(12.dp))
