@@ -59,7 +59,11 @@ class Taco(val alimentos: List<Alimento>) {
         val palavras = q.trim().split(" ").filter { it.isNotBlank() }
         if (palavras.isEmpty()) return emptyList()
         // Cada palavra vale ela mesma ou um sinônimo (ex.: bolacha = biscoito, aipim = mandioca).
-        val opcoes = palavras.map { listOf(it) + (SINONIMOS[it] ?: emptyList()) }
+        // Também ignora o gênero no fim da palavra (cozido = cozida, frito = frita).
+        val opcoes = palavras.map { p ->
+            val raiz = if (p.length > 4 && (p.last() == 'o' || p.last() == 'a')) p.dropLast(1) else p
+            listOf(raiz) + (SINONIMOS[p] ?: emptyList())
+        }
         return alimentos.indices
             .filter { i -> opcoes.all { ops -> ops.any { nomesNormalizados[i].contains(it) } } }
             .sortedWith(compareBy({ !nomesNormalizados[it].startsWith(palavras[0]) }, { alimentos[it].nome.length }))
