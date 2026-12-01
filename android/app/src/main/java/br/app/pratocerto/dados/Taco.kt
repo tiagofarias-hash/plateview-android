@@ -30,7 +30,7 @@ fun ehLiquido(nome: String, categoria: String): Boolean {
     val n = Taco.normalizar(nome)
     if (categoria.startsWith("Bebidas")) return true
     if (Regex("(^| )(po|condensado|creme|ninho em po)( |$)").containsMatchIn(n)) return false
-    return Regex("^(leite|suco|agua|cafe|cha|refrigerante|cerveja|vinho|bebida|achocolatado liquido|caldo de cana|vitamina|energetico|isotonico|kefir)( |$)").containsMatchIn(n) ||
+    return Regex("^(leite|suco|agua|cafe|cha|refrigerante|cerveja|vinho|bebida|achocolatado liquido|caldo de cana|vitamina|cappuccino|pingado|chimarrao|energetico|isotonico|kefir)( |$)").containsMatchIn(n) ||
         n.contains(" uht") || n.contains(" suco") || n.contains("bebida vegetal") || n.contains("agua de coco")
 }
 
@@ -116,7 +116,7 @@ class Taco(val alimentos: List<Alimento>) {
             "pao de agua" to "pao frances", "pao de sal" to "pao frances", "pao careca" to "pao frances",
             "cacetinho" to "pao frances", "cacete" to "pao frances", "carioquinha" to "pao frances",
             "pao de forma" to "forma", "pao bisnaguinha" to "pao leite", "bisnaguinha" to "pao leite",
-            "carne seca" to "charque", "carne de sol" to "carne sol", "cachorro quente" to "hot dog",
+            "carne seca" to "charque", "carne de sol" to "carne sol", "cachorro quente" to "hot dog", "cafe com leite" to "cafe com leite", "cafe puro" to "cafe preto", "cafe sem acucar" to "cafe preto sem",
             "pao doce" to "pao doce", "massinha" to "pao doce", "pao de batata" to "pao leite",
             "acai na tigela" to "acai", "peito de peru" to "peru", "refri" to "refrigerante", "gelado" to "picole",
         )
@@ -128,7 +128,13 @@ class Taco(val alimentos: List<Alimento>) {
             "salgadinho" to listOf("salgado"), "rapadura" to listOf("rapadura"), "geladinho" to listOf("picole"),
             "sacole" to listOf("picole"), "chopp" to listOf("cerveja"), "chope" to listOf("cerveja"),
             "mamao" to listOf("papaia"), "gelatina" to listOf("gelatina"), "tomate" to listOf("tomate"),
-            "yogurte" to listOf("iogurte"), "mussarela" to listOf("mozarela"), "mucarela" to listOf("mozarela"),
+            "yogurte" to listOf("iogurte"),
+            // Cafés: nomes de padaria e regionais.
+            "cafezinho" to listOf("cafe preto"), "expresso" to listOf("cafe preto"), "espresso" to listOf("cafe preto"),
+            "coado" to listOf("cafe preto"),
+            "pingo" to listOf("pingado"), "media" to listOf("cafe com leite"), "mistao" to listOf("cafe com leite"),
+            "capuccino" to listOf("cappuccino"), "capuchino" to listOf("cappuccino"), "cappucino" to listOf("cappuccino"),
+            "mate" to listOf("chimarrao"), "chimarrao" to listOf("chimarrao"), "mussarela" to listOf("mozarela"), "mucarela" to listOf("mozarela"),
             "muzarela" to listOf("mozarela"), "mozzarela" to listOf("mozarela"), "mozzarella" to listOf("mozarela"),
             "mussarella" to listOf("mozarela"), "catchup" to listOf("ketchup"), "nescau" to listOf("achocolatado"),
             "ovomaltine" to listOf("achocolatado"), "linguica" to listOf("linguica"), "yogurt" to listOf("iogurte"), "creme" to listOf("creme"),

@@ -64,6 +64,14 @@ object Extras {
         a(1142, "Leite integral, sem lactose", 61.0, 3.1, 4.6, 3.2, 0.0, "Laticínios"),
         a(1143, "Leite semidesnatado, sem lactose", 46.0, 3.1, 4.7, 1.6, 0.0, "Laticínios"),
         a(1144, "Leite desnatado, sem lactose", 34.0, 3.2, 4.8, 0.2, 0.0, "Laticínios"),
+        // Cafés e bebidas quentes, por 100 ml, valores típicos (xícara de café com ~1 colher de chá de açúcar = "com açúcar").
+        a(1150, "Café preto, coado, sem açúcar", 2.0, 0.1, 0.3, 0.0, 0.0, "Bebidas"),
+        a(1151, "Café preto, coado, com açúcar", 42.0, 0.1, 10.3, 0.0, 0.0, "Bebidas"),
+        a(1152, "Café com leite, sem açúcar", 32.0, 1.6, 2.5, 1.6, 0.0, "Bebidas"),
+        a(1153, "Café com leite, com açúcar", 52.0, 1.6, 7.5, 1.6, 0.0, "Bebidas"),
+        a(1154, "Pingado (café com pingo de leite), sem açúcar", 14.0, 0.7, 1.3, 0.6, 0.0, "Bebidas"),
+        a(1155, "Cappuccino, preparado", 55.0, 1.5, 9.0, 1.5, 0.0, "Bebidas"),
+        a(1156, "Chimarrão, erva-mate", 1.0, 0.0, 0.2, 0.0, 0.0, "Bebidas"),
         a(LEITE_INTEGRAL_UHT, "Leite de vaca integral, UHT", 61.0, 3.1, 4.6, 3.2, 0.0, "Laticínios"),
         a(LEITE_DESNATADO_UHT, "Leite de vaca desnatado, UHT", 35.0, 3.4, 4.9, 0.2, 0.0, "Laticínios"),
     )
