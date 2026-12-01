@@ -100,6 +100,10 @@ interface DiarioDao {
     )
     fun maisUsados(): Flow<List<AlimentoFrequente>>
 
+    /** Base do jogo: o que foi registrado, por dia e refeição. */
+    @Query("SELECT data, refeicao, SUM(kcal) AS kcal, SUM(fibraG) AS fibraG FROM itens_diario GROUP BY data, refeicao")
+    fun linhasPorRefeicao(): Flow<List<LinhaRefeicao>>
+
     @Query("SELECT * FROM combos ORDER BY id DESC")
     fun combos(): Flow<List<Combo>>
 

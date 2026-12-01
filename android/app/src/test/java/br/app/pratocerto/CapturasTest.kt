@@ -151,9 +151,17 @@ class CapturasTest {
         org.junit.Assert.assertTrue(itens.all { it.gramas > 0 && (it.kcal > 0 || it.tacoId == Extras.CREATINA) })
     }
 
+    private val progressoExemplo by lazy {
+        val linhas = Exemplo.semana(taco, hoje).groupBy { it.data to it.refeicao }.map { (k, itens) ->
+            br.app.pratocerto.dados.LinhaRefeicao(k.first, k.second, itens.sumOf { it.kcal }, itens.sumOf { it.fibraG })
+        }
+        br.app.pratocerto.dados.Jogo.calcular(linhas, hoje, 2000, 2)
+    }
+
     @Composable
     private fun Historico(vazio: Boolean = false) = TelaHistorico(
         dias = if (vazio) emptyList() else semana, meta = 2000, hoje = hoje, onAbrirDia = {},
+        progresso = if (vazio) null else progressoExemplo,
     )
 
     @Composable

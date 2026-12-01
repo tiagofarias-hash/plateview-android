@@ -108,6 +108,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val _meta = MutableStateFlow(prefs.getInt("meta_kcal", 2000))
     val meta: StateFlow<Int> = _meta.asStateFlow()
 
+    /** Pontos, nível, sequência e conquistas (calculados no celular). */
+    val progresso: StateFlow<br.app.pratocerto.dados.Progresso?> =
+        kotlinx.coroutines.flow.combine(dao.linhasPorRefeicao(), dao.combos(), _meta) { linhas, combos, metaKcal ->
+            br.app.pratocerto.dados.Jogo.calcular(linhas, LocalDate.now(), metaKcal, combos.size)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+
     /** A meta é a primeira coisa que a pessoa define; enquanto não definir, o app mostra essa tela. */
     private val _metaDefinida = MutableStateFlow(prefs.getBoolean("meta_definida", false))
     val metaDefinida: StateFlow<Boolean> = _metaDefinida.asStateFlow()

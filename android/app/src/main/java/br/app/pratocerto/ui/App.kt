@@ -71,6 +71,7 @@ fun PratoCertoApp(vm: AppViewModel) {
     val perfil by vm.perfil.collectAsStateWithLifecycle()
     val maisUsados by vm.maisUsados.collectAsStateWithLifecycle()
     val combos by vm.combos.collectAsStateWithLifecycle()
+    val progresso by vm.progresso.collectAsStateWithLifecycle()
     val resumoDias by vm.resumoDias.collectAsStateWithLifecycle()
     val abrirLink = { link: String ->
         runCatching {
@@ -265,6 +266,7 @@ fun PratoCertoApp(vm: AppViewModel) {
                         onBuscar = { vm.escolherRefeicaoParaAdicionar(null); abrirBusca() },
                         onAdicionarEm = { adicionarEm = it },
                         onInfoNutricional = { infoAberta = true },
+                        progresso = progresso,
                         assinatura = assinatura,
                         onAbrirAssinatura = vm::abrirAssinatura,
                         onGerenciar = gerenciar,
@@ -274,6 +276,7 @@ fun PratoCertoApp(vm: AppViewModel) {
                     meta = meta,
                     hoje = LocalDate.now(),
                     onAbrirDia = { vm.irParaDia(it); aba = Aba.HOJE },
+                    progresso = progresso,
                 )
                 Aba.CONTA -> TelaConta(
                     assinatura = assinatura,

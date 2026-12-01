@@ -84,6 +84,7 @@ fun TelaDiario(
     onGerenciar: () -> Unit = {},
     onAdicionarEm: (String) -> Unit = {},
     onInfoNutricional: () -> Unit = {},
+    progresso: br.app.pratocerto.dados.Progresso? = null,
 ) {
     val total = itens.fold(Nutrientes()) { acc, i -> acc + i.nutrientes }
     val metas = MetasMacros.de(meta)
@@ -95,6 +96,7 @@ fun TelaDiario(
             modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars),
         ) {
             item { Cabecalho(dia, hoje, onDiaAnterior, onProximoDia) }
+            if (progresso != null && dia == hoje) item { FaixaSequencia(progresso) }
             avisoAssinatura(assinatura, hoje)?.let { aviso ->
                 item(key = "aviso") {
                     CartaoAviso(aviso, onClick = if (aviso.abreTelaAssinatura) onAbrirAssinatura else onGerenciar)

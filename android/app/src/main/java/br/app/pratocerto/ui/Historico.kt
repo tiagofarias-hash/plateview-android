@@ -58,6 +58,7 @@ fun TelaHistorico(
     meta: Int,
     hoje: LocalDate,
     onAbrirDia: (LocalDate) -> Unit,
+    progresso: br.app.pratocerto.dados.Progresso? = null,
 ) {
     val porData = dias.associateBy { it.dia }
     val semana = (6 downTo 0).map { hoje.minusDays(it.toLong()) }
@@ -74,6 +75,10 @@ fun TelaHistorico(
                 Text("Seu progresso", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                 Text("Histórico", style = MaterialTheme.typography.headlineMedium)
             }
+        }
+        if (progresso != null) {
+            item { CartaoNivel(progresso) }
+            item { GradeConquistas(progresso) }
         }
         if (dias.isEmpty()) {
             item { HistoricoVazio() }
