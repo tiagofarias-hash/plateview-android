@@ -47,6 +47,10 @@ private val NOMES_BRASILEIROS = mapOf(
     "Queijo, mozarela" to "Queijo mussarela",
     "Pão, trigo, francês" to "Pão francês",
     "Pão, trigo, forma, integral" to "Pão de forma integral",
+    "Arroz, tipo 1, cozido" to "Arroz branco cozido",
+    "Arroz, tipo 1, cru" to "Arroz branco cru",
+    "Arroz, tipo 2, cozido" to "Arroz branco tipo 2 cozido",
+    "Arroz, tipo 2, cru" to "Arroz branco tipo 2 cru",
 )
 
 @Serializable
@@ -79,7 +83,7 @@ fun Alimento.porcao(gramas: Double): Nutrientes {
 
 class Taco(val alimentos: List<Alimento>) {
     private val porId = alimentos.associateBy { it.id }
-    private val nomesNormalizados = alimentos.map { normalizar(it.nome) }
+    private val nomesNormalizados = alimentos.map { normalizar(it.nome + " " + it.nomeExibido) }
 
     fun porId(id: Int): Alimento? = porId[id] ?: SUBSTITUTOS[id]?.let { porId[it] }
 
@@ -147,6 +151,11 @@ class Taco(val alimentos: List<Alimento>) {
             "muzarela" to listOf("mozarela"), "mozzarela" to listOf("mozarela"), "mozzarella" to listOf("mozarela"),
             "mussarella" to listOf("mozarela"), "catchup" to listOf("ketchup"), "nescau" to listOf("achocolatado"),
             "ovomaltine" to listOf("achocolatado"), "linguica" to listOf("linguica"), "yogurt" to listOf("iogurte"), "creme" to listOf("creme"),
+            // Grãos e sementes: grafias comuns.
+            "psilio" to listOf("psyllium"), "psillium" to listOf("psyllium"), "psylium" to listOf("psyllium"),
+            "psilium" to listOf("psyllium"), "pisilio" to listOf("psyllium"), "quinua" to listOf("quinoa"),
+            "linhassa" to listOf("linhaca"), "amendoas" to listOf("amendoa"), "passas" to listOf("passa"),
+            "castanha do para" to listOf("castanha do brasil"), "colageno" to listOf("colageno"),
         )
 
         private val json = Json { ignoreUnknownKeys = true }
