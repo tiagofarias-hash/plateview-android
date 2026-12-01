@@ -147,7 +147,7 @@ class CapturasTest {
     @Test fun semanaDeExemploTemSeteDias() {
         val itens = Exemplo.semana(taco, hoje)
         org.junit.Assert.assertEquals(7, itens.map { it.data }.distinct().size)
-        org.junit.Assert.assertTrue(itens.all { it.kcal > 0 })
+        org.junit.Assert.assertTrue(itens.all { it.gramas > 0 && (it.kcal > 0 || it.tacoId == Extras.CREATINA) })
     }
 
     @Composable
