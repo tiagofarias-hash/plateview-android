@@ -126,10 +126,11 @@ fun MacroComBarra(nome: String, valor: Double, meta: Double, cor: Color, modifie
 /** Linha compacta de macros com bolinhas coloridas, usada nos cartões. */
 @Composable
 fun MacrosCompactos(n: Nutrientes, modifier: Modifier = Modifier) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         MacroPonto("P", n.proteinaG, Paleta.Proteina)
         MacroPonto("C", n.carboidratoG, Paleta.Carboidrato)
         MacroPonto("G", n.gorduraG, Paleta.Gordura)
+        MacroPonto("F", n.fibraG, Paleta.Fibra)
     }
 }
 
@@ -169,5 +170,6 @@ fun emojiDaRefeicao(refeicao: String) = when (refeicao) {
     "Café da manhã" -> "☕"
     "Almoço" -> "🍛"
     "Lanche" -> "🍎"
+    "Lanche da noite" -> "🥛"
     else -> "🌙"
 }

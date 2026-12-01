@@ -34,6 +34,35 @@ data class ItemDiario(
     val nutrientes get() = Nutrientes(kcal, proteinaG, carboidratoG, gorduraG, fibraG)
 }
 
+/** Um alimento que a pessoa usa muito, com a porção que ela costuma colocar. */
+data class AlimentoFrequente(
+    val tacoId: Int,
+    val nome: String,
+    val vezes: Int,
+    val gramas: Double,
+)
+
+/** Um alimento dentro de um combo. */
+@kotlinx.serialization.Serializable
+data class ItemCombo(val tacoId: Int, val nome: String, val gramas: Double)
+
+/** Combinação salva pela pessoa (ex.: whey + banana + creatina), para colocar de uma vez numa refeição. */
+@Entity(tableName = "combos")
+data class Combo(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val nome: String,
+    /** Lista de [ItemCombo] em JSON. */
+    val itensJson: String,
+) {
+    val itens: List<ItemCombo>
+        get() = runCatching { kotlinx.serialization.json.Json.decodeFromString<List<ItemCombo>>(itensJson) }.getOrDefault(emptyList())
+
+    companion object {
+        fun de(nome: String, itens: List<ItemCombo>) =
+            Combo(nome = nome, itensJson = kotlinx.serialization.json.Json.encodeToString(itens))
+    }
+}
+
 /** Totais de um dia, para o histórico. */
 data class ResumoDia(
     val data: String,
@@ -61,6 +90,26 @@ interface DiarioDao {
     @Query("DELETE FROM itens_diario")
     suspend fun apagarTudo()
 
+    /** Os mais usados, com a porção média arredondada para 5 g ("a quantidade que a pessoa costuma colocar"). */
+    @Query(
+        """SELECT tacoId, nome, COUNT(*) AS vezes, ROUND(AVG(gramas) / 5.0) * 5.0 AS gramas
+           FROM itens_diario WHERE tacoId IS NOT NULL
+           GROUP BY tacoId ORDER BY vezes DESC, MAX(criadoEm) DESC LIMIT 12""",
+    )
+    fun maisUsados(): Flow<List<AlimentoFrequente>>
+
+    @Query("SELECT * FROM combos ORDER BY id DESC")
+    fun combos(): Flow<List<Combo>>
+
+    @Insert
+    suspend fun inserirCombo(combo: Combo)
+
+    @Delete
+    suspend fun apagarCombo(combo: Combo)
+
+    @Query("DELETE FROM combos")
+    suspend fun apagarCombos()
+
     @Query("SELECT COUNT(*) FROM itens_diario")
     suspend fun contar(): Int
 
@@ -74,7 +123,14 @@ interface DiarioDao {
     suspend fun apagar(item: ItemDiario)
 }
 
-@Database(entities = [ItemDiario::class], version = 1, exportSchema = false)
+/** Versão 2: tabela de combos. O diário de quem já usa o app continua intacto. */
+private val MIGRACAO_1_2 = object : androidx.room.migration.Migration(1, 2) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `combos` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `nome` TEXT NOT NULL, `itensJson` TEXT NOT NULL)")
+    }
+}
+
+@Database(entities = [ItemDiario::class, Combo::class], version = 2, exportSchema = false)
 abstract class BancoApp : RoomDatabase() {
     abstract fun diario(): DiarioDao
 
@@ -83,6 +139,7 @@ abstract class BancoApp : RoomDatabase() {
 
         fun obter(ctx: Context): BancoApp = instancia ?: synchronized(this) {
             instancia ?: Room.databaseBuilder(ctx.applicationContext, BancoApp::class.java, "pratocerto.db")
+                .addMigrations(MIGRACAO_1_2)
                 .build().also { instancia = it }
         }
     }

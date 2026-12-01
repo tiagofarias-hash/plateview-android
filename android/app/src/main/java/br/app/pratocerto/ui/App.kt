@@ -67,6 +67,10 @@ fun PratoCertoApp(vm: AppViewModel) {
     val precos by vm.precos.collectAsStateWithLifecycle()
     val plano by vm.plano.collectAsStateWithLifecycle()
     val erroCompra by vm.erroCompra.collectAsStateWithLifecycle()
+    val metaDefinida by vm.metaDefinida.collectAsStateWithLifecycle()
+    val perfil by vm.perfil.collectAsStateWithLifecycle()
+    val maisUsados by vm.maisUsados.collectAsStateWithLifecycle()
+    val combos by vm.combos.collectAsStateWithLifecycle()
     val resumoDias by vm.resumoDias.collectAsStateWithLifecycle()
     val abrirLink = { link: String ->
         runCatching {
@@ -98,6 +102,20 @@ fun PratoCertoApp(vm: AppViewModel) {
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
         vm.restaurarCompra()
         onPauseOrDispose { }
+    }
+
+    // A meta é a primeira coisa: na primeira abertura (ou ao tocar na meta) abre esta tela.
+    if (!metaDefinida || editarMeta) {
+        if (editarMeta) BackHandler { editarMeta = false }
+        TelaMeta(
+            metaAtual = meta,
+            perfilSalvo = perfil,
+            primeiraVez = !metaDefinida,
+            onUsarPerfil = { vm.definirPerfil(it); editarMeta = false },
+            onUsarManual = { vm.definirMeta(it); editarMeta = false },
+            onFechar = { editarMeta = false },
+        )
+        return
     }
 
     if (mostrarAssinatura) {
@@ -137,6 +155,21 @@ fun PratoCertoApp(vm: AppViewModel) {
                 textoBusca = ""
             },
             onFechar = { busca = null },
+            taco = tabela,
+            // Ao trocar um alimento já escolhido, só a busca normal faz sentido.
+            maisUsados = if (alvoBusca == BUSCA_NOVO) maisUsados else emptyList(),
+            combos = if (alvoBusca == BUSCA_NOVO) combos else emptyList(),
+            onEscolherUsado = { u ->
+                tabela.porId(u.tacoId)?.let { vm.adicionar(it, u.gramas) }
+                busca = null
+                textoBusca = ""
+            },
+            onEscolherCombo = { c ->
+                vm.adicionarCombo(c)
+                busca = null
+                textoBusca = ""
+            },
+            onApagarCombo = vm::apagarCombo,
         )
         return
     }
@@ -159,6 +192,7 @@ fun PratoCertoApp(vm: AppViewModel) {
             onRemover = vm::remover,
             onTrocar = { busca = it },
             onAdicionar = { busca = BUSCA_NOVO },
+            onSalvarCombo = vm::salvarComoCombo,
         )
         return
     }
@@ -250,27 +284,6 @@ fun PratoCertoApp(vm: AppViewModel) {
             abrirCamera = abrirCamera,
             abrirGaleria = abrirGaleria,
             abrirBusca = abrirBusca,
-        )
-    }
-
-    if (editarMeta) {
-        var texto by remember { mutableStateOf(meta.toString()) }
-        AlertDialog(
-            onDismissRequest = { editarMeta = false },
-            title = { Text("Meta diária de calorias") },
-            text = {
-                OutlinedTextField(
-                    value = texto,
-                    onValueChange = { texto = it.filter(Char::isDigit).take(4) },
-                    suffix = { Text("kcal") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { texto.toIntOrNull()?.let(vm::definirMeta); editarMeta = false }) { Text("Salvar") }
-            },
-            dismissButton = { TextButton(onClick = { editarMeta = false }) { Text("Cancelar") } },
         )
     }
 }

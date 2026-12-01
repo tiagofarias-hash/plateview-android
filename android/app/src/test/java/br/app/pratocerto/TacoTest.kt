@@ -42,6 +42,7 @@ class TacoTest {
         assertEquals("Almoço", refeicaoPeloHorario(12))
         assertEquals("Lanche", refeicaoPeloHorario(16))
         assertEquals("Jantar", refeicaoPeloHorario(20))
-        assertEquals("Jantar", refeicaoPeloHorario(2))
+        assertEquals("Lanche da noite", refeicaoPeloHorario(22))
+        assertEquals("Lanche da noite", refeicaoPeloHorario(2))
     }
 }

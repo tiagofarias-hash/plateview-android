@@ -82,7 +82,9 @@ fun TelaRevisao(
     onRemover: (Long) -> Unit,
     onTrocar: (Long) -> Unit,
     onAdicionar: () -> Unit,
+    onSalvarCombo: (String) -> Unit = {},
 ) {
+    var nomeCombo by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         LazyColumn(
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 150.dp),
@@ -116,6 +118,51 @@ fun TelaRevisao(
                 CartaoItem(item, onGramas = { onGramas(item.chave, it) }, onRemover = { onRemover(item.chave) }, onTrocar = { onTrocar(item.chave) })
             }
             item { BotaoAdicionar(onAdicionar) }
+            if (r.itens.count { it.alimento != null } >= 2) {
+                item {
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .clip(MaterialTheme.shapes.medium)
+                            .background(LocalCoresExtras.current.fundoSuave)
+                            .clickable { nomeCombo = "" }
+                            .padding(16.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("🥤", fontSize = 18.sp)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Salvar como combo", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
+        }
+        nomeCombo?.let { nome ->
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { nomeCombo = null },
+                title = { Text("Salvar como combo") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            "Guarda estes alimentos, com as porções, para colocar numa refeição com um toque.",
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        androidx.compose.material3.OutlinedTextField(
+                            value = nome,
+                            onValueChange = { nomeCombo = it.take(40) },
+                            label = { Text("Nome do combo") },
+                            placeholder = { Text("Ex.: Whey + banana + creatina") },
+                            singleLine = true,
+                        )
+                    }
+                },
+                confirmButton = {
+                    androidx.compose.material3.TextButton(
+                        onClick = { onSalvarCombo(nome); nomeCombo = null },
+                        enabled = nome.isNotBlank(),
+                    ) { Text("Salvar") }
+                },
+                dismissButton = { androidx.compose.material3.TextButton(onClick = { nomeCombo = null }) { Text("Cancelar") } },
+            )
         }
         if (!r.carregando) {
             BarraSalvar(r, onSalvar, Modifier.align(Alignment.BottomCenter))

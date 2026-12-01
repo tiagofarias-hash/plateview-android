@@ -16,6 +16,10 @@ import br.app.pratocerto.dados.Alimento
 import br.app.pratocerto.dados.BancoApp
 import br.app.pratocerto.dados.ItemDiario
 import br.app.pratocerto.dados.Nutrientes
+import br.app.pratocerto.dados.Objetivo
+import br.app.pratocerto.dados.Perfil
+import br.app.pratocerto.dados.Sexo
+import br.app.pratocerto.dados.Treino
 import br.app.pratocerto.dados.Taco
 import br.app.pratocerto.dados.porcao
 import kotlinx.coroutines.Dispatchers
@@ -54,13 +58,14 @@ data class Revisao(
     val total: Nutrientes get() = itens.fold(Nutrientes()) { acc, i -> acc + i.nutrientes }
 }
 
-val REFEICOES = listOf("Café da manhã", "Almoço", "Lanche", "Jantar")
+val REFEICOES = listOf("Café da manhã", "Almoço", "Lanche", "Jantar", "Lanche da noite")
 
 fun refeicaoPeloHorario(hora: Int = java.time.LocalTime.now().hour): String = when (hora) {
     in 4..10 -> "Café da manhã"
     in 11..14 -> "Almoço"
     in 15..17 -> "Lanche"
-    else -> "Jantar"
+    in 18..20 -> "Jantar"
+    else -> "Lanche da noite"
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -91,11 +96,47 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         .flatMapLatest { dao.doDia(it.toString()) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    val maisUsados: StateFlow<List<br.app.pratocerto.dados.AlimentoFrequente>> = dao.maisUsados()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val combos: StateFlow<List<br.app.pratocerto.dados.Combo>> = dao.combos()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     val resumoDias: StateFlow<List<br.app.pratocerto.dados.ResumoDia>> = dao.resumoDosDias()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val _meta = MutableStateFlow(prefs.getInt("meta_kcal", 2000))
     val meta: StateFlow<Int> = _meta.asStateFlow()
+
+    /** A meta é a primeira coisa que a pessoa define; enquanto não definir, o app mostra essa tela. */
+    private val _metaDefinida = MutableStateFlow(prefs.getBoolean("meta_definida", false))
+    val metaDefinida: StateFlow<Boolean> = _metaDefinida.asStateFlow()
+
+    private val _perfil = MutableStateFlow(lerPerfil())
+    val perfil: StateFlow<Perfil?> = _perfil.asStateFlow()
+
+    private fun lerPerfil(): Perfil? {
+        if (!prefs.contains("perfil_peso")) return null
+        return Perfil(
+            sexo = runCatching { Sexo.valueOf(prefs.getString("perfil_sexo", "") ?: "") }.getOrDefault(Sexo.MASCULINO),
+            idade = prefs.getInt("perfil_idade", 30),
+            pesoKg = prefs.getFloat("perfil_peso", 70f).toDouble(),
+            alturaCm = prefs.getInt("perfil_altura", 170),
+            treino = runCatching { Treino.valueOf(prefs.getString("perfil_treino", "") ?: "") }.getOrDefault(Treino.POUCO),
+            objetivo = runCatching { Objetivo.valueOf(prefs.getString("perfil_objetivo", "") ?: "") }.getOrDefault(Objetivo.MANTER),
+        )
+    }
+
+    /** Meta calculada pelo perfil (Mifflin-St Jeor). */
+    fun definirPerfil(p: Perfil) {
+        prefs.edit()
+            .putString("perfil_sexo", p.sexo.name).putInt("perfil_idade", p.idade)
+            .putFloat("perfil_peso", p.pesoKg.toFloat()).putInt("perfil_altura", p.alturaCm)
+            .putString("perfil_treino", p.treino.name).putString("perfil_objetivo", p.objetivo.name)
+            .apply()
+        _perfil.value = p
+        definirMeta(p.metaKcal)
+    }
 
     private val _revisao = MutableStateFlow<Revisao?>(null)
     val revisao: StateFlow<Revisao?> = _revisao.asStateFlow()
@@ -135,7 +176,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val tabela = _taco.value ?: return
         viewModelScope.launch {
             dao.apagarTudo()
+            dao.apagarCombos()
             dao.inserir(br.app.pratocerto.dados.Exemplo.semana(tabela))
+            br.app.pratocerto.dados.Exemplo.combos().forEach { dao.inserirCombo(it) }
         }
     }
 
@@ -164,8 +207,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun definirMeta(kcal: Int) {
         val valor = kcal.coerceIn(800, 6000)
-        prefs.edit().putInt("meta_kcal", valor).apply()
+        prefs.edit().putInt("meta_kcal", valor).putBoolean("meta_definida", true).apply()
         _meta.value = valor
+        _metaDefinida.value = true
     }
 
     /** Refeição escolhida pelo + do diário; null = decide pelo horário. */
@@ -214,6 +258,28 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun adicionar(alimento: Alimento, gramas: Double = 100.0) = _revisao.update {
         (it ?: Revisao()).copy(itens = (it?.itens ?: emptyList()) + ItemRevisao(proximaChave++, alimento, nomeCurto(alimento), gramas))
+    }
+
+    /** Coloca todos os alimentos de um combo na refeição, já nas porções salvas. */
+    fun adicionarCombo(combo: br.app.pratocerto.dados.Combo) {
+        val tabela = _taco.value ?: return
+        val novos = combo.itens.mapNotNull { i ->
+            tabela.porId(i.tacoId)?.let { ItemRevisao(proximaChave++, it, i.nome, i.gramas) }
+        }
+        _revisao.update { (it ?: Revisao(refeicao = refeicaoInicial())).let { r -> r.copy(itens = r.itens + novos) } }
+    }
+
+    /** Guarda os alimentos da refeição atual como um combo para usar de novo. */
+    fun salvarComoCombo(nome: String) {
+        val itens = _revisao.value?.itens.orEmpty()
+            .filter { it.alimento != null && it.gramas > 0 }
+            .map { br.app.pratocerto.dados.ItemCombo(it.alimento!!.id, it.nome, it.gramas) }
+        if (nome.isBlank() || itens.isEmpty()) return
+        viewModelScope.launch { dao.inserirCombo(br.app.pratocerto.dados.Combo.de(nome.trim().take(40), itens)) }
+    }
+
+    fun apagarCombo(combo: br.app.pratocerto.dados.Combo) {
+        viewModelScope.launch { dao.apagarCombo(combo) }
     }
 
     fun trocar(chave: Long, alimento: Alimento) = editar(chave) { it.copy(alimento = alimento, nome = nomeCurto(alimento)) }

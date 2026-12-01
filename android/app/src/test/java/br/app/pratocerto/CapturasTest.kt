@@ -21,8 +21,14 @@ import br.app.pratocerto.ui.TelaDiario
 import br.app.pratocerto.ui.TelaRevisao
 import br.app.pratocerto.ui.TemaPratoCerto
 import br.app.pratocerto.ui.TelaConta
+import br.app.pratocerto.ui.TelaMeta
+import br.app.pratocerto.dados.AlimentoFrequente
+import br.app.pratocerto.dados.Perfil
+import br.app.pratocerto.dados.Sexo
+import br.app.pratocerto.dados.Treino
 import br.app.pratocerto.ui.TelaHistorico
 import br.app.pratocerto.dados.Exemplo
+import br.app.pratocerto.dados.Extras
 import br.app.pratocerto.dados.ResumoDia
 import org.junit.Rule
 import org.junit.Test
@@ -164,4 +170,26 @@ class CapturasTest {
     @Test fun contaCancelada() = captura(false) { Conta(EstadoAssinatura(TipoAssinatura.CANCELADA, hoje.plusDays(15), plano = "anual")) }
     @Test fun contaPagamentoRecusado() = captura(false) { Conta(EstadoAssinatura(TipoAssinatura.PROBLEMA_PAGAMENTO, hoje.plusDays(6), plano = "mensal")) }
     @Test fun contaExpirada() = captura(false) { Conta(EstadoAssinatura(TipoAssinatura.EXPIRADA, hoje.minusDays(3), plano = "mensal")) }
+
+    @Test fun metaPrimeiraVez() = captura(false) {
+        TelaMeta(metaAtual = 2000, perfilSalvo = Perfil(Sexo.MASCULINO, 28, 82.0, 178, Treino.MODERADO), primeiraVez = true,
+            onUsarPerfil = {}, onUsarManual = {}, onFechar = {})
+    }
+    @Test fun metaEscuro() = captura(true) {
+        TelaMeta(metaAtual = 2400, perfilSalvo = Perfil(Sexo.FEMININO, 31, 63.5, 165, Treino.POUCO), onUsarPerfil = {}, onUsarManual = {}, onFechar = {})
+    }
+
+    @Test fun buscaComCombosEMaisUsados() = captura(false) {
+        TelaBusca(
+            texto = "", onTexto = {}, resultados = emptyList(), onEscolher = {}, onFechar = {}, focarAoAbrir = false, taco = taco,
+            maisUsados = listOf(
+                AlimentoFrequente(3, "Arroz branco", 9, 150.0),
+                AlimentoFrequente(561, "Feijão carioca", 9, 120.0),
+                AlimentoFrequente(410, "Peito de frango grelhado", 7, 120.0),
+                AlimentoFrequente(182, "Banana prata", 6, 100.0),
+                AlimentoFrequente(Extras.WHEY, "Whey protein", 5, 30.0),
+            ),
+            combos = Exemplo.combos().mapIndexed { i, c -> c.copy(id = i + 1L) },
+        )
+    }
 }

@@ -31,12 +31,26 @@ object Exemplo {
         listOf(P(448, "Iogurte natural", 170.0), P(239, "Morango", 100.0)),
         listOf(P(551, "Tapioca com manteiga", 90.0)),
     )
+    private val noturnos = listOf(
+        listOf(P(Extras.WHEY, "Whey protein", 30.0), P(182, "Banana prata", 100.0), P(Extras.CREATINA, "Creatina", 5.0)),
+        listOf(P(448, "Iogurte natural", 170.0), P(7, "Aveia em flocos", 20.0)),
+    )
     private val jantares = listOf(
         listOf(P(88, "Batata-doce cozida", 150.0), P(410, "Peito de frango grelhado", 120.0), P(100, "Brócolis", 80.0)),
         listOf(P(37, "Lasanha", 250.0), P(78, "Alface", 40.0)),
         listOf(P(490, "Omelete (ovo frito)", 100.0), P(463, "Queijo mozarela", 30.0), P(157, "Tomate", 60.0)),
         listOf(P(417, "Hambúrguer grelhado", 120.0), P(53, "Pão francês", 50.0), P(78, "Alface", 20.0), P(157, "Tomate", 30.0)),
         listOf(P(129, "Mandioca cozida", 150.0), P(328, "Carne de panela (acém)", 120.0)),
+    )
+
+    /** Combos de exemplo para o APK de teste. */
+    fun combos() = listOf(
+        Combo.de("Whey + banana + creatina", listOf(
+            ItemCombo(Extras.WHEY, "Whey protein", 30.0), ItemCombo(182, "Banana prata", 100.0), ItemCombo(Extras.CREATINA, "Creatina", 5.0),
+        )),
+        Combo.de("Pré-treino", listOf(
+            ItemCombo(53, "Pão francês", 50.0), ItemCombo(Extras.PASTA_AMENDOIM, "Pasta de amendoim", 20.0), ItemCombo(182, "Banana prata", 100.0),
+        )),
     )
 
     fun semana(taco: Taco, hoje: LocalDate = LocalDate.now()): List<ItemDiario> = (6 downTo 0).flatMap { atras ->
@@ -50,12 +64,13 @@ object Exemplo {
             if (n % 3 != 2) add("Lanche" to lanches[n % lanches.size] to 16)
             // Hoje ainda não jantou.
             if (atras > 0) add("Jantar" to jantares[n % jantares.size] to 20)
+            if (atras > 0 && n % 2 == 0) add("Lanche da noite" to noturnos[(n / 2) % noturnos.size] to 22)
         }
         refeicoes.flatMap { (refeicaoEItens, hora) ->
             val (refeicao, itens) = refeicaoEItens
             itens.mapIndexedNotNull { i, p ->
                 val a = taco.porId(p.tacoId) ?: return@mapIndexedNotNull null
-                val gramas = (p.gramas * fator / 5).roundToInt() * 5.0
+                val gramas = if (p.tacoId >= 1000) p.gramas else (p.gramas * fator / 5).roundToInt() * 5.0
                 val nut = a.porcao(gramas)
                 val quando = LocalDateTime.of(dia, java.time.LocalTime.of(hora, i))
                 ItemDiario(

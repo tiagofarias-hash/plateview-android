@@ -65,7 +65,7 @@ class Taco(val alimentos: List<Alimento>) {
     companion object {
         private val json = Json { ignoreUnknownKeys = true }
 
-        fun deJson(texto: String) = Taco(json.decodeFromString<ArquivoTaco>(texto).alimentos)
+        fun deJson(texto: String) = Taco(json.decodeFromString<ArquivoTaco>(texto).alimentos + Extras.todos)
 
         fun normalizar(s: String): String =
             Normalizer.normalize(s.lowercase(), Normalizer.Form.NFD)
