@@ -186,7 +186,7 @@ fun PratoCertoApp(vm: AppViewModel) {
             erro = erroCompra,
             onPlano = vm::escolherPlano,
             onAssinar = { (ctx as? android.app.Activity)?.let(vm::assinar) },
-            onRestaurar = vm::restaurarCompra,
+            onRestaurar = { vm.restaurarCompra { android.widget.Toast.makeText(ctx, it, android.widget.Toast.LENGTH_LONG).show() } },
             onGerenciar = gerenciar,
             onFechar = vm::fecharAssinatura,
         )
@@ -354,7 +354,7 @@ fun PratoCertoApp(vm: AppViewModel) {
                     meta = meta,
                     versao = br.app.pratocerto.BuildConfig.VERSION_NAME,
                     onAcaoAssinatura = { abreTela -> if (abreTela) vm.abrirAssinatura() else gerenciar() },
-                    onRestaurar = vm::restaurarCompra,
+                    onRestaurar = { vm.restaurarCompra { android.widget.Toast.makeText(ctx, it, android.widget.Toast.LENGTH_LONG).show() } },
                     onEditarMeta = { editarMeta = true },
                     onAjudaPagamento = { abrirLink(Cobranca.LINK_AJUDA_PAGAMENTO) },
                     onSuporte = { abrirLink(Cobranca.LINK_PAGINA_LOJA) },

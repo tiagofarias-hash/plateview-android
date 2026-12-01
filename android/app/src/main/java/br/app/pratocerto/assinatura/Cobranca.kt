@@ -82,15 +82,19 @@ class Cobranca(
         // Só no APK de teste: chave combinada com o servidor para analisar fotos sem assinatura real.
         ?: br.app.pratocerto.BuildConfig.CHAVE_TESTE.takeIf { br.app.pratocerto.BuildConfig.DEBUG && it.length > 10 }
 
-    fun atualizar() = escopo.launch {
+    fun atualizar() = escopo.launch { atualizarAgora() }
+
+    /** Consulta o Google Play (e o servidor) e atualiza o estado. Devolve false se o Google Play não respondeu. */
+    suspend fun atualizarAgora(): Boolean {
         if (!conectar()) {
             // Sem Google Play (ex.: emulador sem Play Store): usa só o que o servidor disser.
             atualizarPeloServidor(testeDisponivel = false)
-            return@launch
+            return false
         }
         carregarDetalhes()
         val compras = consultarCompras()
         processar(compras)
+        return true
     }
 
     fun assinar(atividade: Activity, plano: Plano) {

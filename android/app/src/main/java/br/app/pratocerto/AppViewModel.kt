@@ -488,7 +488,31 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun assinar(atividade: android.app.Activity) = cobranca.assinar(atividade, _plano.value)
 
-    fun restaurarCompra() = cobranca.atualizar()
+    /** Restaurar compra: procura a assinatura na conta Google do celular e avisa o resultado. */
+    fun restaurarCompra(aviso: (String) -> Unit) {
+        aviso("Procurando sua assinatura no Google Play…")
+        viewModelScope.launch {
+            val conectou = runCatching { cobranca.atualizarAgora() }.getOrDefault(false)
+            val e = cobranca.estado.value
+            val ate = e.expiraEm?.let { " até ${it.dayOfMonth.toString().padStart(2, '0')}/${it.monthValue.toString().padStart(2, '0')}" } ?: ""
+            aviso(
+                (if (BuildConfig.DEBUG) "(APK de teste, tudo liberado) " else "") + when (e.tipo) {
+                    TipoAssinatura.ATIVA, TipoAssinatura.TESTE, TipoAssinatura.CANCELADA ->
+                        "Assinatura encontrada! Tudo liberado$ate."
+                    TipoAssinatura.PROBLEMA_PAGAMENTO ->
+                        "Assinatura encontrada, mas o pagamento falhou. Atualize a forma de pagamento no Google Play."
+                    TipoAssinatura.PENDENTE -> "Sua compra ainda está sendo processada (ex.: boleto). Assim que compensar, tudo é liberado."
+                    TipoAssinatura.SUSPENSA, TipoAssinatura.PAUSADA, TipoAssinatura.EXPIRADA ->
+                        "Encontramos uma assinatura, mas ela não está ativa. Toque em Assinar para reativar."
+                    else -> if (!conectou) {
+                        "Não consegui falar com o Google Play. Confira a internet e se o Play Store está instalado e tente de novo."
+                    } else {
+                        "Não encontramos assinatura nesta conta Google. Confira se o Play Store está na mesma conta em que você assinou."
+                    }
+                },
+            )
+        }
+    }
 
     fun definirMeta(kcal: Int) {
         val valor = kcal.coerceIn(800, 6000)
