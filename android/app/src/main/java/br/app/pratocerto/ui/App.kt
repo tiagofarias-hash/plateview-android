@@ -65,6 +65,33 @@ fun PratoCertoApp(vm: AppViewModel) {
     val meta by vm.meta.collectAsStateWithLifecycle()
     val ajudarFotos by vm.ajudarFotos.collectAsStateWithLifecycle()
     val avisos = remember { androidx.compose.material3.SnackbarHostState() }
+    // Lembretes: ligar pede a permissão de notificação (Android 13+).
+    val prefsUi = remember { ctx.getSharedPreferences("config", android.content.Context.MODE_PRIVATE) }
+    var lembretes by remember { mutableStateOf(br.app.pratocerto.lembretes.Lembretes.ligados(ctx)) }
+    var conviteLembretes by remember { mutableStateOf(!lembretes && !prefsUi.getBoolean("convite_lembretes_visto", false)) }
+    val pedirNotificacao = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) {
+            br.app.pratocerto.lembretes.Lembretes.ligar(ctx, true)
+            lembretes = true
+            android.widget.Toast.makeText(ctx, "Lembretes ativados ✓", android.widget.Toast.LENGTH_SHORT).show()
+        } else {
+            android.widget.Toast.makeText(ctx, "Sem permissão de notificação, não dá para lembrar. Você pode liberar nas configurações do celular.", android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+    val mudarLembretes: (Boolean) -> Unit = { ligar ->
+        prefsUi.edit().putBoolean("convite_lembretes_visto", true).apply()
+        conviteLembretes = false
+        if (!ligar) {
+            br.app.pratocerto.lembretes.Lembretes.ligar(ctx, false)
+            lembretes = false
+        } else if (br.app.pratocerto.lembretes.Lembretes.podeNotificar(ctx)) {
+            br.app.pratocerto.lembretes.Lembretes.ligar(ctx, true)
+            lembretes = true
+            android.widget.Toast.makeText(ctx, "Lembretes ativados ✓", android.widget.Toast.LENGTH_SHORT).show()
+        } else if (android.os.Build.VERSION.SDK_INT >= 33) {
+            pedirNotificacao.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
     val escopoAvisos = androidx.compose.runtime.rememberCoroutineScope()
     val tema by vm.tema.collectAsStateWithLifecycle()
     val dia by vm.dia.collectAsStateWithLifecycle()
@@ -370,6 +397,12 @@ fun PratoCertoApp(vm: AppViewModel) {
                         onBuscar = { vm.escolherRefeicaoParaAdicionar(null); abrirBusca() },
                         onAdicionarEm = { adicionarEm = it },
                         onEditarRefeicao = vm::editarRefeicao,
+                        conviteLembretes = conviteLembretes,
+                        onAtivarLembretes = { mudarLembretes(true) },
+                        onDispensarLembretes = {
+                            prefsUi.edit().putBoolean("convite_lembretes_visto", true).apply()
+                            conviteLembretes = false
+                        },
                         onInfoNutricional = { infoAberta = true },
                         progresso = progresso,
                         aguaMl = aguaMl,
@@ -404,6 +437,8 @@ fun PratoCertoApp(vm: AppViewModel) {
                     onAjudarFotos = vm::mudarAjudarFotos,
                     tema = tema,
                     onTema = vm::mudarTema,
+                    lembretes = lembretes,
+                    onLembretes = mudarLembretes,
                 )
             }
         }

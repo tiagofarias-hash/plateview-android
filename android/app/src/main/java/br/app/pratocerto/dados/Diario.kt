@@ -209,6 +209,9 @@ interface DiarioDao {
     @Delete
     suspend fun apagar(item: ItemDiario)
 
+    @Query("SELECT COUNT(*) FROM itens_diario WHERE data = :data AND refeicao = :refeicao")
+    suspend fun contarRefeicao(data: String, refeicao: String): Int
+
     @Query("DELETE FROM itens_diario WHERE id IN (:ids)")
     suspend fun apagarIds(ids: List<Long>)
 }

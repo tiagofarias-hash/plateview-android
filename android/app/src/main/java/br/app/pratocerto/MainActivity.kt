@@ -20,6 +20,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Garante que os lembretes continuam agendados (ex.: depois de atualizar o app).
+        br.app.pratocerto.lembretes.Lembretes.agendarTodos(this)
         setContent {
             val tema by vm.tema.collectAsStateWithLifecycle()
             val escuro = when (tema) {

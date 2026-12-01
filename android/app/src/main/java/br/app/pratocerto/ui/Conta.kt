@@ -26,6 +26,7 @@ import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Science
@@ -151,6 +152,8 @@ fun TelaConta(
     onAjudarFotos: (Boolean) -> Unit = {},
     tema: String = "auto",
     onTema: (String) -> Unit = {},
+    lembretes: Boolean = false,
+    onLembretes: (Boolean) -> Unit = {},
 ) {
     var escolhendoTema by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     if (escolhendoTema) {
@@ -175,6 +178,27 @@ fun TelaConta(
             Linha(Icons.Outlined.Flag, "Meta diária", "${meta.br()} kcal", onEditarMeta)
             Divisor()
             Linha(Icons.Outlined.DarkMode, "Aparência", NOMES_TEMA[tema] ?: NOMES_TEMA.getValue("auto")) { escolhendoTema = true }
+            Divisor()
+            Row(
+                Modifier.fillMaxWidth().clickable { onLembretes(!lembretes) }.padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    Modifier.size(36.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Outlined.Notifications, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(20.dp))
+                }
+                Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
+                    Text("Lembretes das refeições", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        "Café 9h, almoço 13h, lanche 16h30 e jantar 20h30. Só avisa se você ainda não registrou.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                androidx.compose.material3.Switch(checked = lembretes, onCheckedChange = onLembretes)
+            }
         }
 
         Grupo("Ajuda") {

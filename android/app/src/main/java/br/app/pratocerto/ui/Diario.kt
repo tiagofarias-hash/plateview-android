@@ -86,6 +86,9 @@ fun TelaDiario(
     onGerenciar: () -> Unit = {},
     onAdicionarEm: (String) -> Unit = {},
     onEditarRefeicao: (String, List<ItemDiario>) -> Unit = { _, _ -> },
+    conviteLembretes: Boolean = false,
+    onAtivarLembretes: () -> Unit = {},
+    onDispensarLembretes: () -> Unit = {},
     onInfoNutricional: () -> Unit = {},
     progresso: br.app.pratocerto.dados.Progresso? = null,
     aguaMl: Int = 0,
@@ -128,6 +131,9 @@ fun TelaDiario(
             item { CartaoResumo(total, meta, metas, onEditarMeta, onInfoNutricional) }
             if (itens.isEmpty()) {
                 item { EstadoVazio(dia == hoje) }
+            }
+            if (conviteLembretes && dia == hoje && itens.isNotEmpty()) {
+                item(key = "conviteLembretes") { ConviteLembretes(onAtivarLembretes, onDispensarLembretes) }
             }
             item {
                 Column(Modifier.padding(top = 4.dp)) {
@@ -280,6 +286,25 @@ private fun EstadoVazio(ehHoje: Boolean) {
                 PassoComoUsar("2", "Confira o que o app achou: ajuste as quantidades no + e −, ou toque no nome para trocar.")
                 PassoComoUsar("3", "Toque em \"Salvar no diário\". Pronto! Errou? Toque na refeição para corrigir.")
             }
+        }
+    }
+}
+
+@Composable
+private fun ConviteLembretes(onAtivar: () -> Unit, onDispensar: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(LocalCoresExtras.current.fundoSuave).padding(16.dp),
+    ) {
+        Text("🔔 Quer que eu te lembre?", style = MaterialTheme.typography.titleSmall)
+        Text(
+            "Um aviso na hora do café, almoço, lanche e jantar, só quando você ainda não registrou. Ajuda a não esquecer.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            androidx.compose.material3.Button(onClick = onAtivar) { Text("Ativar lembretes") }
+            androidx.compose.material3.TextButton(onClick = onDispensar) { Text("Agora não") }
         }
     }
 }
