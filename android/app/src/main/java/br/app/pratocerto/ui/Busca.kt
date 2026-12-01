@@ -91,6 +91,7 @@ fun TelaBusca(
     onLerCodigo: () -> Unit = {},
     onFotoRotulo: () -> Unit = {},
     onCriarAlimento: (ProdutoExterno) -> Unit = {},
+    uso: Map<Int, Int> = emptyMap(),
     ocupado: Boolean = false,
     aviso: String? = null,
     onDispensarAviso: () -> Unit = {},
@@ -205,9 +206,9 @@ fun TelaBusca(
                     Column(Modifier.weight(1f)) {
                         Text(a.nome, style = MaterialTheme.typography.bodyLarge)
                         Text(
-                            a.categoria,
+                            a.categoria + (uso[a.id]?.let { " · ⭐ você usa muito ($it×)" } ?: ""),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (uso.containsKey(a.id)) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     Selo(

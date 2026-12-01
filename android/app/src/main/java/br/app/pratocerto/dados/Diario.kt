@@ -43,6 +43,9 @@ data class AlimentoFrequente(
     val gramas: Double,
 )
 
+/** Quantas vezes a pessoa registrou cada alimento (para sugerir primeiro o que ela mais usa). */
+data class UsoAlimento(val tacoId: Int, val vezes: Int)
+
 /** Um alimento dentro de um combo. */
 @kotlinx.serialization.Serializable
 data class ItemCombo(val tacoId: Int, val nome: String, val gramas: Double)
@@ -154,6 +157,9 @@ interface DiarioDao {
 
     @Query("DELETE FROM combos")
     suspend fun apagarCombos()
+
+    @Query("SELECT tacoId, COUNT(*) AS vezes FROM itens_diario WHERE tacoId IS NOT NULL GROUP BY tacoId")
+    fun usoPorAlimento(): Flow<List<UsoAlimento>>
 
     @Query("SELECT * FROM alimentos_proprios ORDER BY id")
     fun proprios(): Flow<List<AlimentoProprio>>

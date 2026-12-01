@@ -70,6 +70,7 @@ fun PratoCertoApp(vm: AppViewModel) {
     val metaDefinida by vm.metaDefinida.collectAsStateWithLifecycle()
     val perfil by vm.perfil.collectAsStateWithLifecycle()
     val maisUsados by vm.maisUsados.collectAsStateWithLifecycle()
+    val uso by vm.uso.collectAsStateWithLifecycle()
     val combos by vm.combos.collectAsStateWithLifecycle()
     val celebracao by vm.celebracao.collectAsStateWithLifecycle()
     val aguaMl by vm.aguaDoDia.collectAsStateWithLifecycle()
@@ -194,7 +195,9 @@ fun PratoCertoApp(vm: AppViewModel) {
         TelaBusca(
             texto = textoBusca,
             onTexto = { textoBusca = it },
-            resultados = remember(textoBusca, tabela) { tabela.buscar(textoBusca) },
+            // O que a pessoa já registrou (ex.: o leite da marca que ela sempre usa) vem primeiro.
+            resultados = remember(textoBusca, tabela, uso) { tabela.buscar(textoBusca).sortedByDescending { uso[it.id] ?: 0 } },
+            uso = uso,
             onEscolher = { alimento ->
                 if (alvoBusca == BUSCA_NOVO) vm.adicionar(alimento) else vm.trocar(alvoBusca, alimento)
                 busca = null

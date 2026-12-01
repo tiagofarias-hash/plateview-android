@@ -57,6 +57,11 @@ object Extras {
         a(1138, "Nozes", 654.0, 15.0, 14.0, 65.0, 6.7, "Oleaginosas"),
         a(1139, "Leite em pó integral, Ninho", 497.0, 26.0, 38.0, 27.0, 0.0, "Laticínios"),
         a(1140, "Peito de peru, fatiado", 103.0, 17.0, 2.0, 2.5, 0.0, "Carnes"),
+        // Leites: valores típicos de leite UHT por 100 ml. A marca muda pouco; para o valor exato do rótulo, busque a marca.
+        a(1141, "Leite semidesnatado, UHT", 46.0, 3.2, 4.7, 1.6, 0.0, "Laticínios"),
+        a(1142, "Leite integral, sem lactose", 61.0, 3.1, 4.6, 3.2, 0.0, "Laticínios"),
+        a(1143, "Leite semidesnatado, sem lactose", 46.0, 3.1, 4.7, 1.6, 0.0, "Laticínios"),
+        a(1144, "Leite desnatado, sem lactose", 34.0, 3.2, 4.8, 0.2, 0.0, "Laticínios"),
     )
 
     val todos = listOf(

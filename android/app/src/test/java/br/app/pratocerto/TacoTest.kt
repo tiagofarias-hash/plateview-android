@@ -14,7 +14,7 @@ class TacoTest {
     @Test
     fun carregaTodosOsAlimentos() {
         assertEquals(597, taco.alimentos.count { it.id < 1000 })
-        assertEquals(45, taco.alimentos.count { it.id >= 1000 }) // suplementos e comidas extras
+        assertEquals(49, taco.alimentos.count { it.id >= 1000 }) // suplementos e comidas extras
     }
 
     @Test
@@ -48,6 +48,15 @@ class TacoTest {
         }
         assertTrue(taco.buscar("peito de peru").any { it.nome.startsWith("Peru") })
         assertTrue(taco.buscar("linguiça calabresa").any { it.nome.startsWith("Linguiça calabresa") })
+    }
+
+    @Test
+    fun achaOsTiposDeLeite() {
+        for (tipo in listOf("semidesnatado", "desnatado", "integral", "sem lactose")) {
+            assertTrue(tipo, taco.buscar("leite $tipo").isNotEmpty())
+        }
+        assertTrue(taco.buscar("leite semidesnatado").any { it.nome == "Leite semidesnatado, UHT" })
+        assertTrue(taco.buscar("leite sem lactose").size >= 3)
     }
 
     @Test

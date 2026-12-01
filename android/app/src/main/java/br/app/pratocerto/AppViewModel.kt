@@ -120,6 +120,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val maisUsados: StateFlow<List<br.app.pratocerto.dados.AlimentoFrequente>> = dao.maisUsados()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    /** Quantas vezes cada alimento foi registrado: a busca mostra primeiro o que a pessoa já usa. */
+    val uso: StateFlow<Map<Int, Int>> = dao.usoPorAlimento().map { l -> l.associate { it.tacoId to it.vezes } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
     val combos: StateFlow<List<br.app.pratocerto.dados.Combo>> = dao.combos()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 

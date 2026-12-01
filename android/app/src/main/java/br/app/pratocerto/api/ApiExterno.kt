@@ -137,7 +137,7 @@ interface Armazem {
 }
 
 /**
- * Lembra o que já foi consultado no Open Food Facts: a mesma busca não vai ao site de novo por [VALIDADE_MS],
+ * Lembra o que já foi consultado no Open Food Facts: a mesma busca não vai ao site de novo por [VALIDADE_MS] (30 dias),
  * e, se o site estiver fora do ar ou o celular sem internet, mostra o que já tinha sido guardado.
  */
 class CacheExterno(private val armazem: Armazem, private val agora: () -> Long = System::currentTimeMillis) {
@@ -167,8 +167,8 @@ class CacheExterno(private val armazem: Armazem, private val agora: () -> Long =
     }
 
     companion object {
-        const val VALIDADE_MS = 7L * 24 * 60 * 60 * 1000
-        const val MAXIMO = 60
+        const val VALIDADE_MS = 30L * 24 * 60 * 60 * 1000
+        const val MAXIMO = 300
         private const val PREFIXO = "q:"
     }
 }
