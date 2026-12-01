@@ -62,6 +62,7 @@ fun PratoCertoApp(vm: AppViewModel) {
     val taco by vm.taco.collectAsStateWithLifecycle()
     val itens by vm.itensDoDia.collectAsStateWithLifecycle()
     val meta by vm.meta.collectAsStateWithLifecycle()
+    val ajudarFotos by vm.ajudarFotos.collectAsStateWithLifecycle()
     val dia by vm.dia.collectAsStateWithLifecycle()
     val assinatura by vm.assinatura.collectAsStateWithLifecycle()
     val mostrarAssinatura by vm.mostrarAssinatura.collectAsStateWithLifecycle()
@@ -358,6 +359,8 @@ fun PratoCertoApp(vm: AppViewModel) {
                     onSalvarBackup = { salvarBackup.launch("pratocerto-backup-${LocalDate.now()}.json") },
                     onRestaurarBackup = { escolherBackup.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
                     onDadosExemplo = if (br.app.pratocerto.BuildConfig.DEBUG) vm::carregarExemplo else null,
+                    ajudarFotos = ajudarFotos,
+                    onAjudarFotos = vm::mudarAjudarFotos,
                 )
             }
         }

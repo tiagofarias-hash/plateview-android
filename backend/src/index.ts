@@ -3,6 +3,9 @@ import { analisarFoto, ErroAnalise, type TipoImagem } from "./analise";
 import { consumirFoto, devolverFoto } from "./limite";
 import { lerRotulo, type Rotulo } from "./rotulo";
 import { buscarPorCodigo, buscarProdutos, type Buscador } from "./produtos";
+import { aplicarFatores, comunidadeD1, limparCorrecoes, type Comunidade } from "./comunidade";
+import { hojeBrasil } from "./limite";
+import type { Produto } from "./produtos";
 import { buscarCompra, interpretar, type Assinatura, type ContaServico } from "./play";
 
 export interface Env {
@@ -14,6 +17,8 @@ export interface Env {
   CHAVE_TESTE?: string;
   LIMITE_DIARIO: string;
   USO: KVNamespace;
+  /** Banco D1 com o que vem de todos os usuários (correções de peso e produtos escaneados). Opcional. */
+  BANCO?: D1Database;
 }
 
 const TIPOS: TipoImagem[] = ["image/jpeg", "image/png", "image/webp"];
@@ -42,6 +47,23 @@ export interface Dependencias {
   lerRotulo?: (imagem: string, tipo: TipoImagem) => Promise<Rotulo>;
   /** Como falar com o Open Food Facts; nos testes é trocado por um falso. */
   buscadorProdutos?: Buscador;
+  /** Aprendizado coletivo; sem ele, o servidor funciona igual, só não aprende. */
+  comunidade?: Comunidade;
+}
+
+/** Nunca deixa uma falha do aprendizado coletivo atrapalhar o pedido principal. */
+async function semFalhar<T>(f: () => Promise<T>, padrao: T): Promise<T> {
+  try {
+    return await f();
+  } catch (e) {
+    console.error("falha na comunidade", e instanceof Error ? e.message : "erro desconhecido");
+    return padrao;
+  }
+}
+
+function codigoValido(c: string | null | undefined): string | null {
+  const limpo = (c ?? "").replace(/\D/g, "");
+  return limpo.length >= 8 && limpo.length <= 14 ? limpo : null;
 }
 
 function comprovante(req: Request): string | null {
@@ -64,18 +86,66 @@ export async function tratar(req: Request, env: Env, deps: Dependencias): Promis
     const tk = comprovante(req);
     const ass = tk ? await deps.consultarAssinatura(tk) : null;
     if (!tk || !ass?.temAcesso) return json({ erro: "sem_assinatura", mensagem: "Assine para buscar produtos." }, 402);
-    try {
-      if (url.pathname === "/v1/produtos") {
-        const q = url.searchParams.get("q") ?? "";
-        if (q.trim().length < 3) return json({ erro: "consulta_curta" }, 400);
-        return json(await buscarProdutos(env.USO, q, deps.buscadorProdutos));
+    const com = deps.comunidade;
+    if (url.pathname === "/v1/produtos") {
+      const q = url.searchParams.get("q") ?? "";
+      if (q.trim().length < 3) return json({ erro: "consulta_curta" }, 400);
+      // Primeiro o que outros usuários já escanearam (mais usados antes), depois o Open Food Facts.
+      const daComunidade = com ? await semFalhar(() => com.buscar(q), [] as Produto[]) : [];
+      try {
+        const r = await buscarProdutos(env.USO, q, deps.buscadorProdutos);
+        const vistos = new Set(daComunidade.map((p) => p.codigo).filter(Boolean));
+        const produtos = [...daComunidade, ...r.produtos.filter((p) => !p.codigo || !vistos.has(p.codigo))];
+        return json({ produtos, fonte: daComunidade.length > 0 ? "comunidade" : r.fonte });
+      } catch (e) {
+        if (daComunidade.length > 0) return json({ produtos: daComunidade, fonte: "comunidade" });
+        console.error("falha em produtos", e instanceof Error ? e.message : "erro desconhecido");
+        return json({ erro: "fonte_indisponivel", mensagem: "O banco de produtos não respondeu agora. Tente de novo em instantes." }, 502);
       }
-      const r = await buscarPorCodigo(env.USO, url.searchParams.get("codigo") ?? "", deps.buscadorProdutos);
+    }
+    try {
+      const codigo = codigoValido(url.searchParams.get("codigo"));
+      const salvo = com && codigo ? await semFalhar(() => com.produto(codigo), null) : null;
+      // Lido por foto do rótulo: só existe aqui. Do Open Food Facts: o caminho normal confere de novo a cada 30 dias.
+      if (salvo && salvo.origem === "Foto do rótulo") {
+        if (com) await semFalhar(() => com.salvarProduto(salvo), undefined);
+        return json({ produto: salvo, fonte: "comunidade" });
+      }
+      let r;
+      try {
+        r = await buscarPorCodigo(env.USO, url.searchParams.get("codigo") ?? "", deps.buscadorProdutos);
+      } catch (e) {
+        if (salvo) return json({ produto: salvo, fonte: "comunidade" });
+        throw e;
+      }
+      if (r.produto && com) {
+        const p = r.produto;
+        await semFalhar(() => com.salvarProduto({ ...p, codigo: p.codigo ?? codigo }), undefined);
+      }
       return r.produto ? json(r) : json({ erro: "nao_encontrado" }, 404);
     } catch (e) {
       console.error("falha em produtos", e instanceof Error ? e.message : "erro desconhecido");
       return json({ erro: "fonte_indisponivel", mensagem: "O banco de produtos não respondeu agora. Tente de novo em instantes." }, 502);
     }
+  }
+
+  // Correções de peso das fotos, anônimas: alimento, peso que a foto disse e peso salvo. Uma vez por dia por usuário.
+  if (req.method === "POST" && url.pathname === "/v1/correcoes") {
+    const tk = comprovante(req);
+    const ass = tk ? await deps.consultarAssinatura(tk) : null;
+    if (!tk || !ass?.temAcesso) return json({ erro: "sem_assinatura" }, 402);
+    let corpo: { itens?: unknown };
+    try {
+      corpo = await req.json();
+    } catch {
+      return json({ erro: "corpo_invalido" }, 400);
+    }
+    const itens = limparCorrecoes(corpo.itens);
+    const com = deps.comunidade;
+    if (!com) return json({ ok: true, aceitos: 0 });
+    const usuario = await idDoComprovante(tk);
+    const aceito = await semFalhar(() => com.registrarCorrecoes(usuario, hojeBrasil(), itens), false);
+    return json({ ok: true, aceitos: aceito ? itens.length : 0 });
   }
 
   const ehRotulo = url.pathname === "/v1/rotulo";
@@ -116,9 +186,31 @@ export async function tratar(req: Request, env: Env, deps: Dependencias): Promis
     if (ehRotulo) {
       const rotulo = await deps.lerRotulo!(imagem, tipo);
       if (!rotulo.tem_tabela) await devolverFoto(env.USO, usuario);
+      // Rótulo de um produto que não estava cadastrado: fica para o próximo que escanear o mesmo código.
+      const codigo = codigoValido(url.searchParams.get("codigo"));
+      const com = deps.comunidade;
+      if (rotulo.tem_tabela && codigo && rotulo.nome && com) {
+        await semFalhar(
+          () =>
+            com.salvarProduto({
+              nome: rotulo.nome, marca: rotulo.marca, codigo, kcal: rotulo.kcal_100g, proteinaG: rotulo.proteina_100g,
+              carboidratoG: rotulo.carboidrato_100g, gorduraG: rotulo.gordura_100g, fibraG: rotulo.fibra_100g,
+              sodioMg: rotulo.sodio_mg_100g, porcaoG: rotulo.porcao_g || null, origem: "Foto do rótulo",
+              liquido: /\b(leite|suco|bebida|refrigerante|agua|água|iogurte liquido|ml)\b/i.test(rotulo.nome),
+            }),
+          undefined,
+        );
+      }
       return json({ ...rotulo, fotos_restantes_hoje: rotulo.tem_tabela ? restantes : restantes + 1 });
     }
     const resultado = await deps.analisarFoto(imagem, tipo);
+    // Ajuste coletivo: alimentos que muita gente corrige (ex.: a foto costuma exagerar a banana).
+    const com = deps.comunidade;
+    if (com) {
+      const ids = resultado.itens.map((i) => i.taco_id).filter((i): i is number => i != null);
+      const fatores = await semFalhar(() => com.fatores(ids), new Map<number, number>());
+      resultado.itens = aplicarFatores(resultado.itens, fatores);
+    }
     return json({ ...resultado, fotos_restantes_hoje: restantes });
   } catch (e) {
     await devolverFoto(env.USO, usuario);
@@ -155,6 +247,7 @@ export default {
       }),
       analisarFoto: (imagem, tipo) => analisarFoto(cliente, imagem, tipo),
       lerRotulo: (imagem, tipo) => lerRotulo(cliente, imagem, tipo),
+      comunidade: env.BANCO ? comunidadeD1(env.BANCO) : undefined,
     });
   },
 };

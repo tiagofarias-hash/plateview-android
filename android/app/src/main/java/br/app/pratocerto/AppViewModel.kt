@@ -37,6 +37,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
 import br.app.pratocerto.dados.Calibracao
 import java.time.LocalDate
 
@@ -285,7 +287,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     prefs.edit().putBoolean("viu_oferta", true).apply()
                     _mostrarAssinatura.value = true
                 }
-                if (e.temAcesso && e.tipo != TipoAssinatura.CARREGANDO) _mostrarAssinatura.value = false
+                if (e.temAcesso && e.tipo != TipoAssinatura.CARREGANDO) {
+                    _mostrarAssinatura.value = false
+                    enviarCorrecoesPendentes()
+                }
             }
         }
         viewModelScope.launch {
@@ -377,9 +382,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     onPronto(salvo.paraAlimento(), br.app.pratocerto.dados.porcaoDoProduto(salvo.nome, salvo.liquido, salvo.porcaoG))
                     return@launch
                 }
+                codigoSemCadastro = null
                 val p = api.produtoPorCodigo(cobranca.comprovante, codigo)
                 if (p == null) {
-                    _avisoBusca.value = "Não achamos o código $codigo no Open Food Facts. Fotografe a tabela nutricional ou crie o alimento."
+                    codigoSemCadastro = codigo.filter { it.isDigit() }
+                    _avisoBusca.value = "Ainda não temos o código $codigo. Toque em \"Foto da tabela\" e fotografe a tabela nutricional: o produto fica salvo para você e para todos que escanearem este código."
                 } else {
                     usarProduto(p, onPronto)
                 }
@@ -400,13 +407,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Último código de barras que ninguém tinha cadastrado: a foto da tabela seguinte fica ligada a ele. */
+    private var codigoSemCadastro: String? = null
+
     /** Foto da tabela nutricional: o servidor lê o rótulo e o app cria o alimento. */
     fun lerRotulo(ctx: Context, uri: Uri, onPronto: (Alimento, Double) -> Unit) {
         viewModelScope.launch {
             _ocupadoProduto.value = true
             try {
                 val imagem = withContext(Dispatchers.Default) { Fotos.paraJpegBase64(ctx, uri, 1600) }
-                val r = api.lerRotulo(cobranca.comprovante, imagem)
+                val codigo = codigoSemCadastro
+                codigoSemCadastro = null
+                val r = api.lerRotulo(cobranca.comprovante, imagem, codigo)
                 if (!r.tem_tabela) {
                     _avisoBusca.value = "Não consegui ler a tabela nutricional. Tente de novo com a tabela inteira, bem iluminada e de frente."
                 } else {
@@ -415,7 +427,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         br.app.pratocerto.api.ProdutoExterno(
                             nome = nome, marca = r.marca, kcal = r.kcal_100g, proteinaG = r.proteina_100g,
                             carboidratoG = r.carboidrato_100g, gorduraG = r.gordura_100g, fibraG = r.fibra_100g,
-                            sodioMg = r.sodio_mg_100g, porcaoG = r.porcao_g, origem = "Foto do rótulo",
+                            sodioMg = r.sodio_mg_100g, porcaoG = r.porcao_g, origem = "Foto do rótulo", codigo = codigo,
                         ),
                         onPronto,
                     )
@@ -653,6 +665,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             )
         }
         aprenderCalibracao(r.itens)
+        enviarCorrecoesPendentes()
         viewModelScope.launch {
             dao.inserir(itens)
             _revisao.value = null
@@ -663,20 +676,61 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { dao.apagar(item) }
     }
 
-    private val calibracao = app.getSharedPreferences("calibracao", Context.MODE_PRIVATE)
+    private val calibracao by lazy { getApplication<Application>().getSharedPreferences("calibracao", Context.MODE_PRIVATE) }
+    private val comunidade by lazy { getApplication<Application>().getSharedPreferences("comunidade", Context.MODE_PRIVATE) }
+    private val jsonComunidade = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+
+    /** Ajudar a melhorar as fotos: vem ligado; a pessoa pode desligar na Conta. */
+    private val _ajudarFotos by lazy { MutableStateFlow(prefs.getBoolean("ajudar_fotos", true)) }
+    val ajudarFotos: StateFlow<Boolean> by lazy { _ajudarFotos.asStateFlow() }
+
+    fun mudarAjudarFotos(ligado: Boolean) {
+        prefs.edit().putBoolean("ajudar_fotos", ligado).apply()
+        _ajudarFotos.value = ligado
+        if (!ligado) comunidade.edit().remove("pendentes").apply()
+    }
+
+    private fun pendentes(): List<br.app.pratocerto.api.CorrecaoPeso> =
+        comunidade.getString("pendentes", null)?.let {
+            runCatching { jsonComunidade.decodeFromString<List<br.app.pratocerto.api.CorrecaoPeso>>(it) }.getOrNull()
+        } ?: emptyList()
+
+    /** Manda as correções guardadas no máximo uma vez a cada 20 horas, num pedido só (quase não gasta servidor). */
+    private fun enviarCorrecoesPendentes() {
+        if (!_ajudarFotos.value) return
+        val lista = pendentes()
+        if (lista.isEmpty()) return
+        val agora = System.currentTimeMillis()
+        if (agora - comunidade.getLong("ultimo_envio", 0) < 20 * 60 * 60 * 1000L) return
+        val tk = cobranca.comprovante ?: return
+        viewModelScope.launch {
+            val aceitos = runCatching { api.enviarCorrecoes(tk, lista.take(30)) }.getOrNull() ?: return@launch
+            comunidade.edit().putLong("ultimo_envio", agora).apply()
+            // Se o servidor já recebeu deste celular hoje (aceitos = 0), guarda para a próxima vez.
+            if (aceitos > 0) {
+                comunidade.edit().putString("pendentes", jsonComunidade.encodeToString(pendentes().drop(lista.take(30).size))).apply()
+            }
+        }
+    }
 
     private fun fatorCalibracao(id: Int): Double = calibracao.getFloat("f$id", 1f).toDouble()
 
     /** Guarda o quanto a pessoa corrigiu o peso que a foto estimou, por alimento. */
     private fun aprenderCalibracao(itens: List<ItemRevisao>) {
         val editor = calibracao.edit()
+        val novas = mutableListOf<br.app.pratocerto.api.CorrecaoPeso>()
         for (i in itens) {
             val bruto = i.gramasFoto ?: continue
             val id = i.alimento?.id ?: continue
             if (id != i.idFoto || i.gramas <= 0) continue
             editor.putFloat("f$id", Calibracao.novoFator(fatorCalibracao(id), bruto, i.gramas).toFloat())
+            if (id < 100000) novas += br.app.pratocerto.api.CorrecaoPeso(id, bruto, i.gramas)
         }
         editor.apply()
+        if (_ajudarFotos.value && novas.isNotEmpty()) {
+            val todas = (pendentes() + novas).takeLast(100)
+            comunidade.edit().putString("pendentes", jsonComunidade.encodeToString(todas)).apply()
+        }
     }
 
     private fun editar(chave: Long, f: (ItemRevisao) -> ItemRevisao) =

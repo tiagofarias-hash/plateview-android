@@ -25,4 +25,13 @@ class CalibracaoTest {
         assertEquals(1.0, Calibracao.novoFator(1.0, 0.0, 50.0), 0.001)
         assertFalse(Calibracao.mudouBastante(1.02))
     }
+
+    @Test
+    fun correcaoVaiSoComAlimentoEPesos() {
+        val texto = kotlinx.serialization.json.Json.encodeToString(
+            br.app.pratocerto.api.CorrecaoPeso.serializer(),
+            br.app.pratocerto.api.CorrecaoPeso(182, 90.0, 41.0),
+        )
+        assertEquals("""{"taco_id":182,"bruto":90.0,"final":41.0}""", texto)
+    }
 }

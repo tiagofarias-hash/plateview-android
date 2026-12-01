@@ -24,6 +24,7 @@ import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Science
@@ -143,6 +144,8 @@ fun TelaConta(
     onDadosExemplo: (() -> Unit)? = null,
     onSalvarBackup: () -> Unit = {},
     onRestaurarBackup: () -> Unit = {},
+    ajudarFotos: Boolean = true,
+    onAjudarFotos: (Boolean) -> Unit = {},
 ) {
     val r = resumoConta(assinatura, hoje)
     Column(
@@ -183,6 +186,27 @@ fun TelaConta(
                 "O diário fica no aparelho (e no seu backup). As fotos são enviadas só para calcular os nutrientes e não ficam guardadas.",
                 null,
             )
+            Row(
+                Modifier.fillMaxWidth().clickable { onAjudarFotos(!ajudarFotos) }.padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    Modifier.size(36.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Outlined.Groups, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(20.dp))
+                }
+                Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
+                    Text("Ajudar a melhorar as fotos", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        "Quando você corrige um peso, enviamos só o alimento e os dois pesos, sem foto e sem nada que identifique você. " +
+                            "Isso deixa a estimativa melhor para todos.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                androidx.compose.material3.Switch(checked = ajudarFotos, onCheckedChange = onAjudarFotos)
+            }
         }
 
         if (onDadosExemplo != null) {

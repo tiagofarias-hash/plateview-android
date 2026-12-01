@@ -22,6 +22,20 @@ data class ItemAnalisado(
     val base: String = "",
 )
 
+/** Uma correção de peso: a foto disse [bruto] gramas e a pessoa salvou [pesoFinal]. Não leva nada que identifique a pessoa. */
+@Serializable
+data class CorrecaoPeso(
+    val taco_id: Int,
+    val bruto: Double,
+    @kotlinx.serialization.SerialName("final") val pesoFinal: Double,
+)
+
+@Serializable
+private data class PedidoCorrecoes(val itens: List<CorrecaoPeso>)
+
+@Serializable
+private data class RespostaCorrecoes(val ok: Boolean = false, val aceitos: Int = 0)
+
 @Serializable
 data class RespostaAnalise(
     val eh_comida: Boolean = true,
@@ -125,8 +139,32 @@ class ApiAnalise(private val baseUrl: String) {
     }
 
     /** Lê a tabela nutricional de uma embalagem fotografada. */
-    suspend fun lerRotulo(comprovante: String?, jpegBase64: String): RespostaRotulo =
-        enviarFoto("/v1/rotulo", comprovante, jpegBase64) { json.decodeFromString<RespostaRotulo>(it) }
+    /** Lê a tabela da embalagem. Com [codigo], o servidor guarda o produto para o próximo que escanear o mesmo código. */
+    suspend fun lerRotulo(comprovante: String?, jpegBase64: String, codigo: String? = null): RespostaRotulo =
+        enviarFoto("/v1/rotulo" + (codigo?.filter { it.isDigit() }?.takeIf { it.isNotEmpty() }?.let { "?codigo=$it" } ?: ""), comprovante, jpegBase64) {
+            json.decodeFromString<RespostaRotulo>(it)
+        }
+
+    /**
+     * Envia as correções de peso, anônimas (alimento, peso da foto, peso salvo), para melhorar a foto de todos.
+     * Devolve quantas o servidor aceitou, ou null se não deu para enviar agora.
+     */
+    suspend fun enviarCorrecoes(comprovante: String?, itens: List<CorrecaoPeso>): Int? = withContext(Dispatchers.IO) {
+        val corpo = json.encodeToString(PedidoCorrecoes(itens))
+        val req = Request.Builder()
+            .url("$baseUrl/v1/correcoes")
+            .header("X-Comprovante", comprovante.orEmpty())
+            .post(corpo.toRequestBody("application/json".toMediaType()))
+            .build()
+        try {
+            produtosHttp.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return@withContext null
+                runCatching { json.decodeFromString<RespostaCorrecoes>(resp.body?.string().orEmpty()).aceitos }.getOrNull()
+            }
+        } catch (e: IOException) {
+            null
+        }
+    }
 
     private suspend fun <T> enviarFoto(caminho: String, comprovante: String?, jpegBase64: String, ler: (String) -> T): T =
         withContext(Dispatchers.IO) {
