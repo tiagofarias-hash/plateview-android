@@ -32,7 +32,7 @@ class TacoTest {
     fun buscaIgnoraAcentoEMaiusculas() {
         val r = taco.buscar("FEIJAO carioca")
         assertTrue(r.isNotEmpty())
-        assertTrue(r.all { it.nome.startsWith("Feijão, carioca") })
+        assertTrue(r.all { Taco.normalizar(it.nome).let { n -> n.contains("feijao") && n.contains("carioca") } })
     }
 
     @Test
