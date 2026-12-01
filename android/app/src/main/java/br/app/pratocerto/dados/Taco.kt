@@ -53,16 +53,40 @@ class Taco(val alimentos: List<Alimento>) {
 
     /** Busca sem acento e sem diferenciar maiúsculas; todas as palavras digitadas precisam aparecer. */
     fun buscar(texto: String, limite: Int = 50): List<Alimento> {
-        val palavras = normalizar(texto).split(" ").filter { it.isNotBlank() }
+        var q = " " + normalizar(texto) + " "
+        // Nomes regionais com várias palavras viram o nome da tabela.
+        for ((apelido, nome) in FRASES) q = q.replace(" $apelido ", " $nome ")
+        val palavras = q.trim().split(" ").filter { it.isNotBlank() }
         if (palavras.isEmpty()) return emptyList()
+        // Cada palavra vale ela mesma ou um sinônimo (ex.: bolacha = biscoito, aipim = mandioca).
+        val opcoes = palavras.map { listOf(it) + (SINONIMOS[it] ?: emptyList()) }
         return alimentos.indices
-            .filter { i -> palavras.all { nomesNormalizados[i].contains(it) } }
+            .filter { i -> opcoes.all { ops -> ops.any { nomesNormalizados[i].contains(it) } } }
             .sortedWith(compareBy({ !nomesNormalizados[it].startsWith(palavras[0]) }, { alimentos[it].nome.length }))
             .take(limite)
             .map { alimentos[it] }
     }
 
     companion object {
+        private val FRASES = listOf(
+            "pao de agua" to "pao frances", "pao de sal" to "pao frances", "pao careca" to "pao frances",
+            "cacetinho" to "pao frances", "cacete" to "pao frances", "carioquinha" to "pao frances",
+            "pao de forma" to "forma", "pao bisnaguinha" to "pao leite", "bisnaguinha" to "pao leite",
+            "carne seca" to "charque", "carne de sol" to "carne sol", "cachorro quente" to "hot dog",
+            "pao doce" to "pao doce", "massinha" to "pao doce", "pao de batata" to "pao leite",
+            "acai na tigela" to "acai", "refri" to "refrigerante", "gelado" to "picole",
+        )
+        private val SINONIMOS = mapOf(
+            "bolacha" to listOf("biscoito"), "aipim" to listOf("mandioca"), "macaxeira" to listOf("mandioca"),
+            "jerimum" to listOf("abobora"), "mexerica" to listOf("tangerina"), "bergamota" to listOf("tangerina"),
+            "ponkan" to listOf("tangerina", "ponca"), "massa" to listOf("macarrao"), "macarronada" to listOf("macarrao"),
+            "jaba" to listOf("charque"), "visgo" to listOf("tapioca"), "goma" to listOf("tapioca"),
+            "salgadinho" to listOf("salgado"), "rapadura" to listOf("rapadura"), "geladinho" to listOf("picole"),
+            "sacole" to listOf("picole"), "chopp" to listOf("cerveja"), "chope" to listOf("cerveja"),
+            "mamao" to listOf("papaia"), "gelatina" to listOf("gelatina"), "tomate" to listOf("tomate"),
+            "yogurte" to listOf("iogurte"), "yogurt" to listOf("iogurte"), "creme" to listOf("creme"),
+        )
+
         private val json = Json { ignoreUnknownKeys = true }
 
         fun deJson(texto: String) = Taco(json.decodeFromString<ArquivoTaco>(texto).alimentos + Extras.todos)

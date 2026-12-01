@@ -14,7 +14,7 @@ class TacoTest {
     @Test
     fun carregaTodosOsAlimentos() {
         assertEquals(597, taco.alimentos.count { it.id < 1000 })
-        assertEquals(5, taco.alimentos.count { it.id >= 1000 }) // suplementos extras
+        assertEquals(36, taco.alimentos.count { it.id >= 1000 }) // suplementos e comidas extras
     }
 
     @Test
@@ -30,6 +30,19 @@ class TacoTest {
         val r = taco.buscar("FEIJAO carioca")
         assertTrue(r.isNotEmpty())
         assertTrue(r.all { it.nome.startsWith("Feijão, carioca") })
+    }
+
+    @Test
+    fun buscaEntendeNomesRegionais() {
+        assertTrue(taco.buscar("cacetinho").any { it.nome == "Pão, trigo, francês" })
+        assertTrue(taco.buscar("pão de água").any { it.nome == "Pão, trigo, francês" })
+        assertTrue(taco.buscar("massinha").any { it.nome == "Pão doce, massinha" })
+        assertTrue(taco.buscar("macaxeira").any { it.nome.startsWith("Mandioca") })
+        assertTrue(taco.buscar("aipim cozido").any { it.nome == "Mandioca, cozida" })
+        assertTrue(taco.buscar("bolacha").any { it.nome.startsWith("Biscoito") })
+        assertTrue(taco.buscar("carne seca").any { it.nome.contains("charque") })
+        assertTrue(taco.buscar("macarrão cozido").any { it.nome.startsWith("Macarrão, espaguete") })
+        assertTrue(taco.buscar("pizza").isNotEmpty())
     }
 
     @Test
