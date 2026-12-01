@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { analisarFoto, ErroAnalise, type TipoImagem } from "./analise";
 import { consumirFoto, devolverFoto } from "./limite";
 import { lerRotulo, type Rotulo } from "./rotulo";
+import { buscarPorCodigo, buscarProdutos, type Buscador } from "./produtos";
 import { buscarCompra, interpretar, type Assinatura, type ContaServico } from "./play";
 
 export interface Env {
@@ -39,6 +40,8 @@ export interface Dependencias {
   analisarFoto: (imagem: string, tipo: TipoImagem) => ReturnType<typeof analisarFoto>;
   /** Lê a tabela nutricional de uma embalagem (foto do rótulo). */
   lerRotulo?: (imagem: string, tipo: TipoImagem) => Promise<Rotulo>;
+  /** Como falar com o Open Food Facts; nos testes é trocado por um falso. */
+  buscadorProdutos?: Buscador;
 }
 
 function comprovante(req: Request): string | null {
@@ -54,6 +57,25 @@ export async function tratar(req: Request, env: Env, deps: Dependencias): Promis
     const token = comprovante(req);
     if (!token) return json({ estado: "sem_assinatura", temAcesso: false, expiraEm: null, plano: null });
     return json(await deps.consultarAssinatura(token));
+  }
+
+  // Produtos de marca: o servidor consulta o Open Food Facts e guarda por 30 dias para todos.
+  if (req.method === "GET" && (url.pathname === "/v1/produtos" || url.pathname === "/v1/produto")) {
+    const tk = comprovante(req);
+    const ass = tk ? await deps.consultarAssinatura(tk) : null;
+    if (!tk || !ass?.temAcesso) return json({ erro: "sem_assinatura", mensagem: "Assine para buscar produtos." }, 402);
+    try {
+      if (url.pathname === "/v1/produtos") {
+        const q = url.searchParams.get("q") ?? "";
+        if (q.trim().length < 3) return json({ erro: "consulta_curta" }, 400);
+        return json(await buscarProdutos(env.USO, q, deps.buscadorProdutos));
+      }
+      const r = await buscarPorCodigo(env.USO, url.searchParams.get("codigo") ?? "", deps.buscadorProdutos);
+      return r.produto ? json(r) : json({ erro: "nao_encontrado" }, 404);
+    } catch (e) {
+      console.error("falha em produtos", e instanceof Error ? e.message : "erro desconhecido");
+      return json({ erro: "fonte_indisponivel", mensagem: "O banco de produtos não respondeu agora. Tente de novo em instantes." }, 502);
+    }
   }
 
   const ehRotulo = url.pathname === "/v1/rotulo";

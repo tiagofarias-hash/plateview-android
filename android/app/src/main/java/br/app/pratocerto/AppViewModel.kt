@@ -85,7 +85,6 @@ fun refeicaoPeloHorario(hora: Int = java.time.LocalTime.now().hour): String = wh
 class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val dao = BancoApp.obter(app).diario()
     private val api = ApiAnalise(BuildConfig.API_URL)
-    private val apiExterno = br.app.pratocerto.api.ApiExterno()
     private val cacheExterno = br.app.pratocerto.api.CacheExterno(object : br.app.pratocerto.api.Armazem {
         private val p = app.getSharedPreferences("cache_externo", Context.MODE_PRIVATE)
         override fun ler(chave: String) = p.getString(chave, null)
@@ -292,16 +291,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         jobExterno = viewModelScope.launch {
             _externo.value = EstadoExterno(t, carregando = true)
             _externo.value = try {
-                val r = apiExterno.buscar(t)
+                val r = api.buscarProdutos(cobranca.comprovante, t)
                 if (r.isNotEmpty()) cacheExterno.guardar(t, r)
                 EstadoExterno(t, produtos = r)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
                 val motivo = when (e) {
-                    is br.app.pratocerto.api.ErroExterno -> e.message.orEmpty()
-                    is java.io.IOException -> "O Open Food Facts não respondeu a tempo (${e.javaClass.simpleName})."
-                    else -> "Resposta inesperada do Open Food Facts (${e.javaClass.simpleName})."
+                    is ErroApi -> e.message.orEmpty()
+                    else -> "Resposta inesperada do servidor (${e.javaClass.simpleName})."
                 }
                 if (guardado != null && guardado.produtos.isNotEmpty()) {
                     EstadoExterno(t, produtos = guardado.produtos, nota = "$motivo Mostrando o que você já tinha consultado.")
@@ -346,7 +344,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     onPronto(salvo.paraAlimento(), salvo.porcaoG)
                     return@launch
                 }
-                val p = apiExterno.porCodigo(codigo)
+                val p = api.produtoPorCodigo(cobranca.comprovante, codigo)
                 if (p == null) {
                     _avisoBusca.value = "Não achamos o código $codigo no Open Food Facts. Fotografe a tabela nutricional ou crie o alimento."
                 } else {
@@ -354,10 +352,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
-            } catch (e: br.app.pratocerto.api.ErroExterno) {
-                _avisoBusca.value = e.message
+            } catch (e: ErroApi) {
+                if (e.semAssinatura) {
+                    cobranca.atualizar()
+                    _mostrarAssinatura.value = true
+                } else {
+                    _avisoBusca.value = e.message
+                }
             } catch (e: Exception) {
-                _avisoBusca.value = "Não consegui consultar o código de barras (${e.javaClass.simpleName}). Confira a internet e tente de novo."
+                _avisoBusca.value = "Não consegui consultar o código de barras (${e.javaClass.simpleName}). Tente de novo."
             } finally {
                 _ocupadoProduto.value = false
             }

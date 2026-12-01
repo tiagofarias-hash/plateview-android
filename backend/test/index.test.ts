@@ -192,3 +192,69 @@ describe("rótulo", () => {
     expect(await r.json()).toMatchObject({ tem_tabela: false, fotos_restantes_hoje: 2 });
   });
 });
+
+import { produtosDaBusca, produtoDoCodigo, buscarProdutos, buscarPorCodigo } from "../src/produtos";
+
+describe("produtos de marca", () => {
+  const busca = {
+    products: [
+      { code: "789", product_name: "Lasanha bolonhesa", brands: "Sadia,Perdigão", serving_quantity: "300", serving_size: "300 g",
+        nutriments: { "energy-kcal_100g": 146, proteins_100g: 6.2, carbohydrates_100g: 17.5, fat_100g: 5.4, sodium_100g: 0.35 } },
+      { code: "1", product_name: "Sem calorias", nutriments: {} },
+      { code: "3", product_name: "Suco de uva", serving_size: "200 ml", nutriments: { energy_100g: 251, "proteins_100g": "0,5" } },
+    ],
+  };
+
+  it("lê produtos, ignora os sem calorias e reconhece bebida", () => {
+    const r = produtosDaBusca(busca);
+    expect(r.map((p) => p.nome)).toEqual(["Lasanha bolonhesa", "Suco de uva"]);
+    expect(r[0]).toMatchObject({ marca: "Sadia", kcal: 146, sodioMg: 350, porcaoG: 300, liquido: false });
+    expect(r[1]).toMatchObject({ liquido: true, proteinaG: 0.5 });
+    expect(r[1].kcal).toBeCloseTo(60, 0);
+  });
+
+  it("lê também o formato da busca nova (hits) e produto por código", () => {
+    expect(produtosDaBusca({ hits: busca.products }).length).toBe(2);
+    expect(produtoDoCodigo({ status: 0 })).toBeNull();
+    expect(produtoDoCodigo({ status: 1, product: busca.products[0] })?.nome).toBe("Lasanha bolonhesa");
+  });
+
+  it("guarda a busca na memória e só vai ao site uma vez", async () => {
+    const kv = kvFalso();
+    let idas = 0;
+    const falso = async () => { idas++; return busca; };
+    const a = await buscarProdutos(kv as never, "Lasanha  Sadia", falso);
+    const b = await buscarProdutos(kv as never, "lasanha sadia", falso);
+    expect(a.fonte).toBe("openfoodfacts");
+    expect(b.fonte).toBe("memoria");
+    expect(idas).toBe(1);
+  });
+
+  it("tenta o segundo endereço se o primeiro falhar, e não guarda lista vazia", async () => {
+    const kv = kvFalso();
+    let n = 0;
+    const falso = async () => { if (n++ === 0) throw new Error("fora do ar"); return { hits: [] }; };
+    const r = await buscarProdutos(kv as never, "nada", falso);
+    expect(r.produtos).toEqual([]);
+    expect(n).toBe(2);
+    expect(kv.m.size).toBe(0);
+  });
+
+  it("rotas exigem assinatura e devolvem 502 se o site cair", async () => {
+    const req = (caminho: string, comp = "comprovante-ativo") =>
+      new Request(`https://api${caminho}`, { headers: { "x-comprovante": comp } });
+    const e = env();
+    expect((await tratar(req("/v1/produtos?q=leite", "comprovante-suspenso"), e, deps())).status).toBe(402);
+    expect((await tratar(req("/v1/produtos?q=le"), e, deps())).status).toBe(400);
+    const ok = await tratar(req("/v1/produtos?q=lasanha"), e, deps({ buscadorProdutos: async () => busca }));
+    expect(ok.status).toBe(200);
+    expect(((await ok.json()) as { produtos: unknown[] }).produtos.length).toBe(2);
+    const fora = await tratar(req("/v1/produtos?q=outro"), e, deps({ buscadorProdutos: async () => { throw new Error("x"); } }));
+    expect(fora.status).toBe(502);
+    const cod = await tratar(req("/v1/produto?codigo=7891234567890"), e, deps({ buscadorProdutos: async () => ({ status: 1, product: busca.products[0] }) }));
+    expect(cod.status).toBe(200);
+    const sem = await tratar(req("/v1/produto?codigo=7891234567891"), e, deps({ buscadorProdutos: async () => ({ status: 0 }) }));
+    expect(sem.status).toBe(404);
+    expect((await buscarPorCodigo(kvFalso() as never, "123", async () => busca)).produto).toBeNull();
+  });
+});

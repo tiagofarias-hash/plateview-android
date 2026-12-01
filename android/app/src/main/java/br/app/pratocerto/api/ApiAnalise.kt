@@ -51,13 +51,19 @@ data class RespostaAssinatura(
 )
 
 @Serializable
+private data class RespostaProdutos(val produtos: List<ProdutoExterno> = emptyList())
+
+@Serializable
+private data class RespostaProduto(val produto: ProdutoExterno? = null)
+
+@Serializable
 private data class PedidoAnalise(val imagem_base64: String, val tipo: String)
 
 @Serializable
 private data class RespostaErro(val erro: String = "", val mensagem: String? = null)
 
 /** Erro com mensagem pronta para mostrar ao usuário. */
-class ErroApi(mensagem: String, val semAssinatura: Boolean = false) : Exception(mensagem)
+class ErroApi(mensagem: String, val semAssinatura: Boolean = false, val naoEncontrado: Boolean = false) : Exception(mensagem)
 
 class ApiAnalise(private val baseUrl: String) {
     private val json = Json { ignoreUnknownKeys = true }
@@ -65,6 +71,9 @@ class ApiAnalise(private val baseUrl: String) {
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
         .build()
+
+    // Busca de produtos: o servidor já tem tempo limite próprio (8 s por fonte); aqui desiste em 12 s.
+    private val produtosHttp = http.newBuilder().callTimeout(12, TimeUnit.SECONDS).build()
 
     suspend fun consultarAssinatura(comprovante: String): RespostaAssinatura = withContext(Dispatchers.IO) {
         val req = Request.Builder()
@@ -80,6 +89,38 @@ class ApiAnalise(private val baseUrl: String) {
 
     suspend fun analisar(comprovante: String?, jpegBase64: String): RespostaAnalise =
         enviarFoto("/v1/analisar", comprovante, jpegBase64) { json.decodeFromString<RespostaAnalise>(it) }
+
+    /** Produtos de marca: o servidor consulta o Open Food Facts e guarda o resultado para todos. */
+    suspend fun buscarProdutos(comprovante: String?, texto: String): List<ProdutoExterno> =
+        pegar("/v1/produtos?q=${java.net.URLEncoder.encode(texto, "UTF-8")}", comprovante) {
+            json.decodeFromString<RespostaProdutos>(it).produtos
+        }
+
+    /** Produto pelo código de barras; null se ninguém cadastrou. */
+    suspend fun produtoPorCodigo(comprovante: String?, codigo: String): ProdutoExterno? =
+        try {
+            pegar("/v1/produto?codigo=${codigo.filter { it.isDigit() }}", comprovante) { json.decodeFromString<RespostaProduto>(it).produto }
+        } catch (e: ErroApi) {
+            if (e.naoEncontrado) null else throw e
+        }
+
+    private suspend fun <T> pegar(caminho: String, comprovante: String?, ler: (String) -> T): T = withContext(Dispatchers.IO) {
+        val req = Request.Builder().url("$baseUrl$caminho").header("X-Comprovante", comprovante.orEmpty()).get().build()
+        try {
+            produtosHttp.newCall(req).execute().use { resp ->
+                val texto = resp.body?.string().orEmpty()
+                if (resp.isSuccessful) return@withContext ler(texto)
+                val erro = runCatching { json.decodeFromString<RespostaErro>(texto) }.getOrNull()
+                throw ErroApi(
+                    erro?.mensagem ?: "O servidor respondeu com erro ${resp.code}.",
+                    semAssinatura = resp.code == 402,
+                    naoEncontrado = resp.code == 404,
+                )
+            }
+        } catch (e: IOException) {
+            throw ErroApi("Sem conexão com o servidor. Confira a internet e tente de novo.")
+        }
+    }
 
     /** Lê a tabela nutricional de uma embalagem fotografada. */
     suspend fun lerRotulo(comprovante: String?, jpegBase64: String): RespostaRotulo =
