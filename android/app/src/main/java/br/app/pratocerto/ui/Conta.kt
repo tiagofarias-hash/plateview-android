@@ -24,6 +24,7 @@ import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Refresh
@@ -36,6 +37,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -146,7 +149,13 @@ fun TelaConta(
     onRestaurarBackup: () -> Unit = {},
     ajudarFotos: Boolean = true,
     onAjudarFotos: (Boolean) -> Unit = {},
+    tema: String = "auto",
+    onTema: (String) -> Unit = {},
 ) {
+    var escolhendoTema by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    if (escolhendoTema) {
+        DialogTema(tema, onEscolher = { onTema(it); escolhendoTema = false }, onFechar = { escolhendoTema = false })
+    }
     val r = resumoConta(assinatura, hoje)
     Column(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
@@ -164,6 +173,8 @@ fun TelaConta(
 
         Grupo("Preferências") {
             Linha(Icons.Outlined.Flag, "Meta diária", "${meta.br()} kcal", onEditarMeta)
+            Divisor()
+            Linha(Icons.Outlined.DarkMode, "Aparência", NOMES_TEMA[tema] ?: NOMES_TEMA.getValue("auto")) { escolhendoTema = true }
         }
 
         Grupo("Ajuda") {
@@ -307,4 +318,32 @@ private fun Linha(icone: ImageVector, titulo: String, detalhe: String, onClick: 
         }
         if (onClick != null) Icon(Icons.Outlined.ChevronRight, null, tint = MaterialTheme.colorScheme.outline)
     }
+}
+
+private val NOMES_TEMA = linkedMapOf(
+    "auto" to "Automático (igual ao celular)",
+    "claro" to "Claro",
+    "escuro" to "Escuro",
+)
+
+@Composable
+private fun DialogTema(atual: String, onEscolher: (String) -> Unit, onFechar: () -> Unit) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onFechar,
+        title = { Text("Aparência") },
+        text = {
+            Column {
+                NOMES_TEMA.forEach { (chave, nome) ->
+                    Row(
+                        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { onEscolher(chave) }.padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        androidx.compose.material3.RadioButton(selected = chave == atual, onClick = { onEscolher(chave) })
+                        Text(nome, style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            }
+        },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = onFechar) { Text("Fechar") } },
+    )
 }

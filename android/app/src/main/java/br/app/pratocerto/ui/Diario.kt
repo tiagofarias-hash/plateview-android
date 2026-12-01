@@ -42,7 +42,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -93,7 +95,23 @@ fun TelaDiario(
     val total = itens.fold(Nutrientes()) { acc, i -> acc + i.nutrientes }
     val metas = MetasMacros.de(meta)
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    // Arrastar para os lados troca o dia (os botões continuam): dedo para a direita = dia anterior, para a esquerda = próximo.
+    val limite = with(androidx.compose.ui.platform.LocalDensity.current) { 90.dp.toPx() }
+    val podeAvancar = dia.isBefore(hoje)
+    val arrastarDia = Modifier.pointerInput(dia, podeAvancar) {
+        var soma = 0f
+        detectHorizontalDragGestures(
+            onDragStart = { soma = 0f },
+            onDragEnd = {
+                when {
+                    soma > limite -> onDiaAnterior()
+                    soma < -limite && podeAvancar -> onProximoDia()
+                }
+            },
+            onHorizontalDrag = { _, dx -> soma += dx },
+        )
+    }
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).then(arrastarDia)) {
         LazyColumn(
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 140.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),

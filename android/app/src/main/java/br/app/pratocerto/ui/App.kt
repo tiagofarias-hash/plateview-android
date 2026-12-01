@@ -63,6 +63,7 @@ fun PratoCertoApp(vm: AppViewModel) {
     val itens by vm.itensDoDia.collectAsStateWithLifecycle()
     val meta by vm.meta.collectAsStateWithLifecycle()
     val ajudarFotos by vm.ajudarFotos.collectAsStateWithLifecycle()
+    val tema by vm.tema.collectAsStateWithLifecycle()
     val dia by vm.dia.collectAsStateWithLifecycle()
     val assinatura by vm.assinatura.collectAsStateWithLifecycle()
     val mostrarAssinatura by vm.mostrarAssinatura.collectAsStateWithLifecycle()
@@ -363,6 +364,8 @@ fun PratoCertoApp(vm: AppViewModel) {
                     onDadosExemplo = if (br.app.pratocerto.BuildConfig.DEBUG) vm::carregarExemplo else null,
                     ajudarFotos = ajudarFotos,
                     onAjudarFotos = vm::mudarAjudarFotos,
+                    tema = tema,
+                    onTema = vm::mudarTema,
                 )
             }
         }

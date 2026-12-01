@@ -514,6 +514,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Aparência: automático (igual ao celular), claro ou escuro. */
+    private val _tema = MutableStateFlow(prefs.getString("tema", TEMA_AUTO) ?: TEMA_AUTO)
+    val tema: StateFlow<String> = _tema.asStateFlow()
+
+    fun mudarTema(t: String) {
+        prefs.edit().putString("tema", t).apply()
+        _tema.value = t
+    }
+
     fun definirMeta(kcal: Int) {
         val valor = kcal.coerceIn(800, 6000)
         prefs.edit().putInt("meta_kcal", valor).putBoolean("meta_definida", true).apply()
@@ -765,4 +774,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Nome completo: cortar em duas partes escondia a variação ("Leite, de vaca" podia ser integral ou desnatado). */
     private fun nomeCurto(a: Alimento) = a.nomeExibido
+
+    companion object {
+        const val TEMA_AUTO = "auto"
+        const val TEMA_CLARO = "claro"
+        const val TEMA_ESCURO = "escuro"
+    }
 }
