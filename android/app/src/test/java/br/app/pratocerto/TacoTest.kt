@@ -17,7 +17,7 @@ class TacoTest {
     @Test
     fun carregaTodosOsAlimentos() {
         assertEquals(593, taco.alimentos.count { it.id < 1000 }) // 597 menos 4 itens sem calorias na tabela original
-        assertEquals(93, taco.alimentos.count { it.id >= 1000 }) // suplementos e comidas extras
+        assertEquals(206, taco.alimentos.count { it.id >= 1000 }) // suplementos e comidas extras
     }
 
     @Test
@@ -166,6 +166,10 @@ class TacoTest {
         assertTrue(taco.buscar("quinoa").isNotEmpty())
         assertTrue(taco.buscar("panqueca").any { it.id == 1185 })
         assertTrue(taco.buscar("panq").any { it.id == 1185 })
+        assertTrue(taco.buscar("nhoque").isNotEmpty())
+        assertTrue(taco.buscar("sushi").isNotEmpty())
+        assertTrue(taco.buscar("x tudo").isNotEmpty())
+        assertTrue(taco.buscar("canja").isNotEmpty())
         assertEquals(5.0, porcaoPadrao("Psyllium, casca em pó", "Sementes", false), 0.1)
     }
 }
