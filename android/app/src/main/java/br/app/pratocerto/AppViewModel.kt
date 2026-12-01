@@ -311,11 +311,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             _taco.value = base
             // Alimentos de marca, de rótulo e cadastrados pela pessoa entram na mesma busca.
             launch { dao.proprios().collect { lista -> _taco.value = base.comProprios(lista.map { it.paraAlimento() }) } }
-            // APK de teste: na primeira abertura com o diário vazio, coloca uma semana de exemplo.
-            if (BuildConfig.DEBUG && !prefs.getBoolean("exemplo_colocado", false) && dao.contar() == 0) {
-                prefs.edit().putBoolean("exemplo_colocado", true).apply()
-                carregarExemplo()
-            }
         }
     }
 
