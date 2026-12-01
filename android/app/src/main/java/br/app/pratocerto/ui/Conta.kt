@@ -20,6 +20,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.CloudDownload
+import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Lock
@@ -139,6 +141,8 @@ fun TelaConta(
     onAjudaPagamento: () -> Unit,
     onSuporte: () -> Unit,
     onDadosExemplo: (() -> Unit)? = null,
+    onSalvarBackup: () -> Unit = {},
+    onRestaurarBackup: () -> Unit = {},
 ) {
     val r = resumoConta(assinatura, hoje)
     Column(
@@ -167,10 +171,16 @@ fun TelaConta(
             Linha(Icons.Outlined.Refresh, "Restaurar compra", "Já assinou em outro celular? Toque aqui", onRestaurar)
         }
 
+        Grupo("Backup") {
+            Linha(Icons.Outlined.CloudUpload, "Salvar backup", "Diário, combos e meta num arquivo", onSalvarBackup)
+            Divisor()
+            Linha(Icons.Outlined.CloudDownload, "Restaurar backup", "Troque de celular sem perder o histórico", onRestaurarBackup)
+        }
+
         Grupo("Privacidade") {
             Linha(
                 Icons.Outlined.Lock, "Seus dados ficam no seu celular",
-                "O diário não sai do aparelho. As fotos são enviadas só para calcular os nutrientes e não ficam guardadas.",
+                "O diário fica no aparelho (e no seu backup). As fotos são enviadas só para calcular os nutrientes e não ficam guardadas.",
                 null,
             )
         }

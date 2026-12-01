@@ -278,6 +278,65 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { dao.inserirCombo(br.app.pratocerto.dados.Combo.de(nome.trim().take(40), itens)) }
     }
 
+    /** Resultado do último backup/restauração, para mostrar na tela. */
+    private val _avisoBackup = MutableStateFlow<String?>(null)
+    val avisoBackup: StateFlow<String?> = _avisoBackup.asStateFlow()
+
+    fun fecharAvisoBackup() {
+        _avisoBackup.value = null
+    }
+
+    fun salvarBackup(ctx: Context, destino: Uri) {
+        viewModelScope.launch {
+            _avisoBackup.value = try {
+                val arquivo = br.app.pratocerto.dados.ArquivoBackup(
+                    geradoEm = java.time.LocalDateTime.now().toString(),
+                    metaKcal = if (_metaDefinida.value) _meta.value else null,
+                    perfil = _perfil.value?.let { br.app.pratocerto.dados.PerfilBackup.de(it) },
+                    itens = dao.todosItens(),
+                    combos = dao.todosCombos(),
+                )
+                withContext(Dispatchers.IO) {
+                    ctx.contentResolver.openOutputStream(destino, "wt")!!.use { it.write(arquivo.paraTexto().toByteArray()) }
+                }
+                "Backup salvo: ${arquivo.itens.size} alimentos registrados e ${arquivo.combos.size} combos. Guarde o arquivo no Google Drive ou mande para você mesmo."
+            } catch (e: Exception) {
+                "Não foi possível salvar o backup. Tente de novo em outro local."
+            }
+        }
+    }
+
+    /** Troca o diário, os combos e a meta pelo conteúdo do arquivo. */
+    fun restaurarBackup(ctx: Context, origem: Uri) {
+        viewModelScope.launch {
+            _avisoBackup.value = try {
+                val texto = withContext(Dispatchers.IO) {
+                    ctx.contentResolver.openInputStream(origem)!!.use { it.readBytes().toString(Charsets.UTF_8) }
+                }
+                val b = br.app.pratocerto.dados.ArquivoBackup.deTexto(texto)
+                dao.apagarTudo()
+                dao.apagarCombos()
+                dao.inserir(b.itens)
+                b.combos.forEach { dao.inserirCombo(it.copy(id = 0)) }
+                b.perfil?.let { p ->
+                    val perfil = p.paraPerfil()
+                    prefs.edit()
+                        .putString("perfil_sexo", perfil.sexo.name).putInt("perfil_idade", perfil.idade)
+                        .putFloat("perfil_peso", perfil.pesoKg.toFloat()).putInt("perfil_altura", perfil.alturaCm)
+                        .putString("perfil_treino", perfil.treino.name).putString("perfil_objetivo", perfil.objetivo.name)
+                        .apply()
+                    _perfil.value = perfil
+                }
+                b.metaKcal?.let { definirMeta(it) }
+                "Backup restaurado: ${b.itens.size} alimentos registrados e ${b.combos.size} combos."
+            } catch (e: IllegalArgumentException) {
+                e.message ?: "Arquivo de backup inválido."
+            } catch (e: Exception) {
+                "Não foi possível ler este arquivo. Ele é mesmo um backup do PratoCerto?"
+            }
+        }
+    }
+
     fun apagarCombo(combo: br.app.pratocerto.dados.Combo) {
         viewModelScope.launch { dao.apagarCombo(combo) }
     }

@@ -84,6 +84,14 @@ fun PratoCertoApp(vm: AppViewModel) {
     var busca by remember { mutableStateOf<Long?>(null) }
     var textoBusca by remember { mutableStateOf("") }
     var editarMeta by remember { mutableStateOf(false) }
+    val avisoBackup by vm.avisoBackup.collectAsStateWithLifecycle()
+    var backupParaRestaurar by remember { mutableStateOf<Uri?>(null) }
+    val salvarBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) vm.salvarBackup(ctx, uri)
+    }
+    val escolherBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) backupParaRestaurar = uri
+    }
     var adicionarEm by remember { mutableStateOf<String?>(null) }
     var uriFoto by rememberSaveable { mutableStateOf<Uri?>(null) }
 
@@ -266,10 +274,32 @@ fun PratoCertoApp(vm: AppViewModel) {
                     onEditarMeta = { editarMeta = true },
                     onAjudaPagamento = { abrirLink(Cobranca.LINK_AJUDA_PAGAMENTO) },
                     onSuporte = { abrirLink(Cobranca.LINK_PAGINA_LOJA) },
+                    onSalvarBackup = { salvarBackup.launch("pratocerto-backup-${LocalDate.now()}.json") },
+                    onRestaurarBackup = { escolherBackup.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
                     onDadosExemplo = if (br.app.pratocerto.BuildConfig.DEBUG) vm::carregarExemplo else null,
                 )
             }
         }
+    }
+
+    backupParaRestaurar?.let { uri ->
+        AlertDialog(
+            onDismissRequest = { backupParaRestaurar = null },
+            title = { Text("Restaurar backup?") },
+            text = { Text("O diário, os combos e a meta deste celular serão substituídos pelo conteúdo do backup.") },
+            confirmButton = {
+                TextButton(onClick = { vm.restaurarBackup(ctx, uri); backupParaRestaurar = null }) { Text("Restaurar") }
+            },
+            dismissButton = { TextButton(onClick = { backupParaRestaurar = null }) { Text("Cancelar") } },
+        )
+    }
+    avisoBackup?.let { texto ->
+        AlertDialog(
+            onDismissRequest = vm::fecharAvisoBackup,
+            title = { Text("Backup") },
+            text = { Text(texto) },
+            confirmButton = { TextButton(onClick = vm::fecharAvisoBackup) { Text("Ok") } },
+        )
     }
 
     adicionarEm?.let { refeicao ->

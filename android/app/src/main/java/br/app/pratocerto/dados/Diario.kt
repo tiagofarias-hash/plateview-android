@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.Flow
  * Um alimento registrado no diário. Os nutrientes são gravados já calculados,
  * para o histórico não mudar se a tabela for atualizada.
  */
+@kotlinx.serialization.Serializable
 @Entity(tableName = "itens_diario")
 data class ItemDiario(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -47,6 +48,7 @@ data class AlimentoFrequente(
 data class ItemCombo(val tacoId: Int, val nome: String, val gramas: Double)
 
 /** Combinação salva pela pessoa (ex.: whey + banana + creatina), para colocar de uma vez numa refeição. */
+@kotlinx.serialization.Serializable
 @Entity(tableName = "combos")
 data class Combo(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -106,6 +108,12 @@ interface DiarioDao {
 
     @Delete
     suspend fun apagarCombo(combo: Combo)
+
+    @Query("SELECT * FROM itens_diario ORDER BY data, criadoEm")
+    suspend fun todosItens(): List<ItemDiario>
+
+    @Query("SELECT * FROM combos ORDER BY id")
+    suspend fun todosCombos(): List<Combo>
 
     @Query("DELETE FROM combos")
     suspend fun apagarCombos()
