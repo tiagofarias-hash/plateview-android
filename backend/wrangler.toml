@@ -13,7 +13,7 @@ LIMITE_DIARIO = "100"
 # Crie com: npx wrangler kv namespace create USO  e cole o id abaixo.
 [[kv_namespaces]]
 binding = "USO"
-id = "COLOQUE_AQUI"
+id = "fd89f3f8012444b9b2319d872e8fcff3"
 
 # Segredos (não vão para o repositório):
 #   npx wrangler secret put ANTHROPIC_API_KEY
