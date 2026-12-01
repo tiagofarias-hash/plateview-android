@@ -622,5 +622,5 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _revisao.update { r -> r?.copy(itens = r.itens.map { if (it.chave == chave) f(it) else it }) }
 
     /** Nome completo: cortar em duas partes escondia a variação ("Leite, de vaca" podia ser integral ou desnatado). */
-    private fun nomeCurto(a: Alimento) = a.nome.trim()
+    private fun nomeCurto(a: Alimento) = a.nomeExibido
 }

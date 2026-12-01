@@ -204,7 +204,7 @@ fun TelaBusca(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text(a.nome, style = MaterialTheme.typography.bodyLarge)
+                        Text(a.nomeExibido, style = MaterialTheme.typography.bodyLarge)
                         Text(
                             a.categoria + (uso[a.id]?.let { " · ⭐ você usa muito ($it×)" } ?: ""),
                             style = MaterialTheme.typography.bodySmall,

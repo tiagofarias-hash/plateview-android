@@ -15,6 +15,16 @@ data class Alimento(
     val gordura_g: Double? = null,
     val fibra_g: Double? = null,
     val sodio_mg: Double? = null,
+) {
+    /** Como a pessoa lê: sem as vírgulas da tabela ("Queijo, mozarela" vira "Queijo mussarela"). */
+    val nomeExibido: String
+        get() = NOMES_BRASILEIROS[nome] ?: nome.replace(Regex(",\\s*"), " ").replace(Regex(" +"), " ").trim()
+}
+
+private val NOMES_BRASILEIROS = mapOf(
+    "Queijo, mozarela" to "Queijo mussarela",
+    "Pão, trigo, francês" to "Pão francês",
+    "Pão, trigo, forma, integral" to "Pão de forma integral",
 )
 
 @Serializable

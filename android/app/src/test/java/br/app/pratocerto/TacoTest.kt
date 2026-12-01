@@ -59,6 +59,15 @@ class TacoTest {
     }
 
     @Test
+    fun nomesSemVirgulaEEmPortuguesDoBrasil() {
+        assertEquals("Queijo mussarela", taco.porId(463)!!.nomeExibido)
+        assertEquals("Pão francês", taco.porId(53)!!.nomeExibido)
+        assertEquals("Leite de vaca integral UHT", taco.porId(458)!!.nomeExibido)
+        assertEquals("Feijão carioca cozido", taco.porId(561)!!.nomeExibido)
+        assertTrue(taco.alimentos.none { ',' in it.nomeExibido })
+    }
+
+    @Test
     fun achaOsTiposDeLeite() {
         for (tipo in listOf("semidesnatado", "desnatado", "integral", "sem lactose")) {
             assertTrue(tipo, taco.buscar("leite $tipo").isNotEmpty())
