@@ -29,6 +29,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import br.app.pratocerto.dados.metaDeAgua
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -108,19 +110,41 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val _meta = MutableStateFlow(prefs.getInt("meta_kcal", 2000))
     val meta: StateFlow<Int> = _meta.asStateFlow()
 
-    /** Pontos, nível, sequência e conquistas (calculados no celular). */
-    val progresso: StateFlow<br.app.pratocerto.dados.Progresso?> =
-        kotlinx.coroutines.flow.combine(dao.linhasPorRefeicao(), dao.combos(), _meta) { linhas, combos, metaKcal ->
-            br.app.pratocerto.dados.Jogo.calcular(linhas, LocalDate.now(), metaKcal, combos.size)
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
-
-
     /** A meta é a primeira coisa que a pessoa define; enquanto não definir, o app mostra essa tela. */
     private val _metaDefinida = MutableStateFlow(prefs.getBoolean("meta_definida", false))
     val metaDefinida: StateFlow<Boolean> = _metaDefinida.asStateFlow()
 
     private val _perfil = MutableStateFlow(lerPerfil())
     val perfil: StateFlow<Perfil?> = _perfil.asStateFlow()
+
+    /** Meta de água do dia: 35 ml por kg se a pessoa informou o peso; senão, 2.000 ml. */
+    val metaAguaMl: StateFlow<Int> = _perfil.map { metaDeAgua(it) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, metaDeAgua(_perfil.value))
+
+    val aguaDoDia: StateFlow<Int> = _dia
+        .flatMapLatest { dao.aguaDoDia(it.toString()) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
+    fun adicionarAgua(ml: Int) {
+        val data = _dia.value.toString()
+        viewModelScope.launch { dao.inserirAgua(br.app.pratocerto.dados.AguaRegistro(data = data, ml = ml)) }
+    }
+
+    fun desfazerAgua() {
+        val data = _dia.value.toString()
+        viewModelScope.launch { dao.desfazerUltimaAgua(data) }
+    }
+
+    /** Pontos, nível, sequência e conquistas (calculados no celular). */
+    val progresso: StateFlow<br.app.pratocerto.dados.Progresso?> =
+        kotlinx.coroutines.flow.combine(
+            dao.linhasPorRefeicao(), dao.combos(), _meta, dao.aguaPorDia(), _perfil,
+        ) { linhas, combos, metaKcal, agua, perfilAtual ->
+            br.app.pratocerto.dados.Jogo.calcular(
+                linhas, LocalDate.now(), metaKcal, combos.size,
+                aguaPorDia = agua.associate { it.data to it.ml }, metaAguaMl = metaDeAgua(perfilAtual),
+            )
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private fun lerPerfil(): Perfil? {
         if (!prefs.contains("perfil_peso")) return null
@@ -184,6 +208,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             dao.apagarTudo()
             dao.apagarCombos()
+            dao.apagarAguas()
+            dao.inserirAguas(br.app.pratocerto.dados.Exemplo.agua())
             dao.inserir(br.app.pratocerto.dados.Exemplo.semana(tabela))
             br.app.pratocerto.dados.Exemplo.combos().forEach { dao.inserirCombo(it) }
         }
@@ -302,6 +328,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     perfil = _perfil.value?.let { br.app.pratocerto.dados.PerfilBackup.de(it) },
                     itens = dao.todosItens(),
                     combos = dao.todosCombos(),
+                    agua = dao.todasAguas(),
                 )
                 withContext(Dispatchers.IO) {
                     ctx.contentResolver.openOutputStream(destino, "wt")!!.use { it.write(arquivo.paraTexto().toByteArray()) }
@@ -323,6 +350,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 val b = br.app.pratocerto.dados.ArquivoBackup.deTexto(texto)
                 dao.apagarTudo()
                 dao.apagarCombos()
+                dao.apagarAguas()
+                dao.inserirAguas(b.agua.map { it.copy(id = 0) })
                 dao.inserir(b.itens)
                 b.combos.forEach { dao.inserirCombo(it.copy(id = 0)) }
                 b.perfil?.let { p ->

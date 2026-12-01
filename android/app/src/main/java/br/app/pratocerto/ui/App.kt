@@ -71,6 +71,8 @@ fun PratoCertoApp(vm: AppViewModel) {
     val perfil by vm.perfil.collectAsStateWithLifecycle()
     val maisUsados by vm.maisUsados.collectAsStateWithLifecycle()
     val combos by vm.combos.collectAsStateWithLifecycle()
+    val aguaMl by vm.aguaDoDia.collectAsStateWithLifecycle()
+    val metaAguaMl by vm.metaAguaMl.collectAsStateWithLifecycle()
     val progresso by vm.progresso.collectAsStateWithLifecycle()
     val resumoDias by vm.resumoDias.collectAsStateWithLifecycle()
     val abrirLink = { link: String ->
@@ -267,6 +269,10 @@ fun PratoCertoApp(vm: AppViewModel) {
                         onAdicionarEm = { adicionarEm = it },
                         onInfoNutricional = { infoAberta = true },
                         progresso = progresso,
+                        aguaMl = aguaMl,
+                        metaAguaMl = metaAguaMl,
+                        onAgua = vm::adicionarAgua,
+                        onDesfazerAgua = vm::desfazerAgua,
                         assinatura = assinatura,
                         onAbrirAssinatura = vm::abrirAssinatura,
                         onGerenciar = gerenciar,

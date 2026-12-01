@@ -65,6 +65,18 @@ data class Combo(
     }
 }
 
+/** Água bebida (um registro por vez que a pessoa toca no botão). */
+@kotlinx.serialization.Serializable
+@Entity(tableName = "agua")
+data class AguaRegistro(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val data: String, // AAAA-MM-DD
+    val ml: Int,
+    val criadoEm: Long = System.currentTimeMillis(),
+)
+
+data class AguaDia(val data: String, val ml: Int)
+
 /** Totais de um dia, para o histórico. */
 data class ResumoDia(
     val data: String,
@@ -119,6 +131,27 @@ interface DiarioDao {
     @Query("SELECT * FROM combos ORDER BY id")
     suspend fun todosCombos(): List<Combo>
 
+    @Query("SELECT COALESCE(SUM(ml), 0) FROM agua WHERE data = :data")
+    fun aguaDoDia(data: String): Flow<Int>
+
+    @Query("SELECT data, SUM(ml) AS ml FROM agua GROUP BY data")
+    fun aguaPorDia(): Flow<List<AguaDia>>
+
+    @Insert
+    suspend fun inserirAgua(registro: AguaRegistro)
+
+    @Insert
+    suspend fun inserirAguas(registros: List<AguaRegistro>)
+
+    @Query("DELETE FROM agua WHERE id = (SELECT id FROM agua WHERE data = :data ORDER BY id DESC LIMIT 1)")
+    suspend fun desfazerUltimaAgua(data: String)
+
+    @Query("SELECT * FROM agua ORDER BY id")
+    suspend fun todasAguas(): List<AguaRegistro>
+
+    @Query("DELETE FROM agua")
+    suspend fun apagarAguas()
+
     @Query("DELETE FROM combos")
     suspend fun apagarCombos()
 
@@ -142,7 +175,14 @@ private val MIGRACAO_1_2 = object : androidx.room.migration.Migration(1, 2) {
     }
 }
 
-@Database(entities = [ItemDiario::class, Combo::class], version = 2, exportSchema = false)
+/** Versão 3: registro de água. */
+private val MIGRACAO_2_3 = object : androidx.room.migration.Migration(2, 3) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `agua` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `data` TEXT NOT NULL, `ml` INTEGER NOT NULL, `criadoEm` INTEGER NOT NULL)")
+    }
+}
+
+@Database(entities = [ItemDiario::class, Combo::class, AguaRegistro::class], version = 3, exportSchema = false)
 abstract class BancoApp : RoomDatabase() {
     abstract fun diario(): DiarioDao
 
@@ -151,7 +191,7 @@ abstract class BancoApp : RoomDatabase() {
 
         fun obter(ctx: Context): BancoApp = instancia ?: synchronized(this) {
             instancia ?: Room.databaseBuilder(ctx.applicationContext, BancoApp::class.java, "pratocerto.db")
-                .addMigrations(MIGRACAO_1_2)
+                .addMigrations(MIGRACAO_1_2, MIGRACAO_2_3)
                 .build().also { instancia = it }
         }
     }

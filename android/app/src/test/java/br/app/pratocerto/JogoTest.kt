@@ -79,4 +79,21 @@ class JogoTest {
     fun comboELibradoPeloNumeroDeCombos() {
         assertTrue(Jogo.calcular(emptyList(), hoje, 2000, 1).conquistas.first { it.id == "combo" }.desbloqueada)
     }
+
+    @Test
+    fun metaDeAguaBatidaDaPontosEConquista() {
+        val dia = hoje.toString()
+        val p = Jogo.calcular(emptyList(), hoje, 2000, 0, aguaPorDia = mapOf(dia to 2500), metaAguaMl = 2450)
+        assertEquals(10, p.pontos)
+        assertTrue(p.conquistas.first { it.id == "agua1" }.desbloqueada)
+        assertFalse(p.conquistas.first { it.id == "agua7" }.desbloqueada)
+        // sem bater a meta, nada de pontos
+        assertEquals(0, Jogo.calcular(emptyList(), hoje, 2000, 0, aguaPorDia = mapOf(dia to 2000), metaAguaMl = 2450).pontos)
+    }
+
+    @Test
+    fun metaDeAguaPeloPeso() {
+        assertEquals(2450, br.app.pratocerto.dados.metaDeAgua(br.app.pratocerto.dados.Perfil(pesoKg = 70.0)))
+        assertEquals(2000, br.app.pratocerto.dados.metaDeAgua(null))
+    }
 }

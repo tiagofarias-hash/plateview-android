@@ -51,12 +51,14 @@ data class Progresso(
  * - 10 pontos por refeição registrada no dia (até 5 refeições).
  * - +20 no dia completo (café da manhã, almoço e jantar).
  * - +30 se o dia ficou dentro da meta (±10%) com pelo menos 2 refeições.
+ * - +10 por dia em que a meta de água foi atingida.
  * - Sequência: dias seguidos com pelo menos 1 refeição. Hoje ainda sem registro não quebra a sequência.
  */
 object Jogo {
     const val PONTOS_POR_REFEICAO = 10
     const val BONUS_DIA_COMPLETO = 20
     const val BONUS_NA_META = 30
+    const val BONUS_AGUA = 10
 
     private val PRINCIPAIS = setOf("Café da manhã", "Almoço", "Jantar")
 
@@ -69,13 +71,21 @@ object Jogo {
                 (if (naMeta(meta)) BONUS_NA_META else 0)
     }
 
-    fun calcular(linhas: List<LinhaRefeicao>, hoje: LocalDate, metaKcal: Int, combosSalvos: Int): Progresso {
+    fun calcular(
+        linhas: List<LinhaRefeicao>,
+        hoje: LocalDate,
+        metaKcal: Int,
+        combosSalvos: Int,
+        aguaPorDia: Map<String, Int> = emptyMap(),
+        metaAguaMl: Int = 2000,
+    ): Progresso {
         val dias = linhas.groupBy { it.data }.map { (data, ls) ->
             Dia(LocalDate.parse(data), ls.map { it.refeicao }.toSet(), ls.sumOf { it.kcal }, ls.sumOf { it.fibraG })
         }.sortedBy { it.data }
         val datas = dias.map { it.data }.toSet()
 
-        val pontos = dias.sumOf { it.pontos(metaKcal) }
+        val diasAgua = aguaPorDia.count { it.value >= metaAguaMl }
+        val pontos = dias.sumOf { it.pontos(metaKcal) } + diasAgua * BONUS_AGUA
         val nivel = Nivel.entries.last { pontos >= it.pontosMinimos }
         val proximo = Nivel.entries.getOrNull(nivel.ordinal + 1)
         val fracao = proximo?.let { (pontos - nivel.pontosMinimos).toFloat() / (it.pontosMinimos - nivel.pontosMinimos) } ?: 1f
@@ -120,6 +130,8 @@ object Jogo {
             c("meta1", "Na mira", "Fique dentro da meta de calorias em 1 dia", "🎯", diasNaMeta, 1),
             c("meta5", "Pontaria", "Fique dentro da meta em 5 dias", "🎯", diasNaMeta, 5),
             c("fibra", "Fibras em dia", "Chegue a 25 g de fibras em 1 dia", "🥦", diasFibra, 1),
+            c("agua1", "Hidratado", "Beba sua meta de água em 1 dia", "💧", diasAgua, 1),
+            c("agua7", "Fonte de energia", "Bata a meta de água em 7 dias", "🌊", diasAgua, 7),
             c("combo", "Prático", "Salve seu primeiro combo", "🥤", combosSalvos, 1),
             c("refeicoes50", "50 refeições", "Registre 50 refeições", "🥗", refeicoesTotal, 50),
         )

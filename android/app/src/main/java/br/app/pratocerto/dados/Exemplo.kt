@@ -53,6 +53,21 @@ object Exemplo {
         )),
     )
 
+    /** Água dos últimos 7 dias (alguns dias batem a meta, outros não). */
+    fun agua(hoje: LocalDate = LocalDate.now()): List<AguaRegistro> {
+        val porDia = listOf(2400, 1800, 2800, 2600, 1500, 2800, 1200)
+        return porDia.flatMapIndexed { n, total ->
+            val dia = hoje.minusDays((6 - n).toLong())
+            val copos = total / 400
+            (0 until copos).map { i ->
+                AguaRegistro(
+                    data = dia.toString(), ml = 400,
+                    criadoEm = LocalDateTime.of(dia, java.time.LocalTime.of(8 + i, 0)).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(),
+                )
+            } + if (total % 400 > 0) listOf(AguaRegistro(data = dia.toString(), ml = total % 400)) else emptyList()
+        }
+    }
+
     fun semana(taco: Taco, hoje: LocalDate = LocalDate.now()): List<ItemDiario> = (6 downTo 0).flatMap { atras ->
         val dia = hoje.minusDays(atras.toLong())
         val n = 6 - atras

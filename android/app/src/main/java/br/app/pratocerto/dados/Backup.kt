@@ -13,6 +13,7 @@ data class ArquivoBackup(
     val perfil: PerfilBackup? = null,
     val itens: List<ItemDiario> = emptyList(),
     val combos: List<Combo> = emptyList(),
+    val agua: List<AguaRegistro> = emptyList(),
 ) {
     companion object {
         private val json = Json { prettyPrint = true; ignoreUnknownKeys = true }

@@ -85,6 +85,10 @@ fun TelaDiario(
     onAdicionarEm: (String) -> Unit = {},
     onInfoNutricional: () -> Unit = {},
     progresso: br.app.pratocerto.dados.Progresso? = null,
+    aguaMl: Int = 0,
+    metaAguaMl: Int = 2000,
+    onAgua: (Int) -> Unit = {},
+    onDesfazerAgua: () -> Unit = {},
 ) {
     val total = itens.fold(Nutrientes()) { acc, i -> acc + i.nutrientes }
     val metas = MetasMacros.de(meta)
@@ -103,6 +107,7 @@ fun TelaDiario(
                 }
             }
             item { CartaoResumo(total, meta, metas, onEditarMeta, onInfoNutricional) }
+            item { CartaoAgua(aguaMl, metaAguaMl, onAgua, onDesfazerAgua) }
             if (itens.isEmpty()) {
                 item { EstadoVazio(dia == hoje) }
             }

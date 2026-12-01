@@ -39,3 +39,6 @@ data class Perfil(
     val valido: Boolean
         get() = idade in 14..100 && pesoKg in 30.0..300.0 && alturaCm in 120..230
 }
+
+/** Meta de água do dia em ml: 35 ml por kg (arredondada de 50 em 50); sem peso informado, 2.000 ml. */
+fun metaDeAgua(perfil: Perfil?): Int = perfil?.let { ((it.pesoKg * 35) / 50).roundToInt() * 50 } ?: 2000

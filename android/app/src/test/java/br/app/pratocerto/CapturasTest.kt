@@ -91,6 +91,7 @@ class CapturasTest {
     @Composable
     private fun Diario(vazio: Boolean = false) = TelaDiario(
         dia = hoje, hoje = hoje, itens = if (vazio) emptyList() else itensDia, meta = 2000,
+        aguaMl = if (vazio) 0 else 1200, metaAguaMl = 2800, progresso = if (vazio) null else progressoExemplo,
         onDiaAnterior = {}, onProximoDia = {}, onEditarMeta = {}, onApagar = {}, onCamera = {}, onGaleria = {}, onBuscar = {},
     )
 
