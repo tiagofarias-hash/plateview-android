@@ -48,6 +48,15 @@ object Extras {
         a(1129, "Barra de cereal", 390.0, 5.0, 70.0, 10.0, 4.0, "Cereais"),
         a(1130, "Barra de proteína", 360.0, 30.0, 35.0, 12.0, 5.0, "Suplementos"),
         a(1131, "Vinho tinto", 85.0, 0.1, 2.7, 0.0, 0.0, "Bebidas"),
+        a(1132, "Queijo provolone", 351.0, 26.0, 2.0, 26.0, 0.0, "Laticínios"),
+        a(1133, "Ketchup", 100.0, 1.2, 25.0, 0.1, 0.3, "Molhos"),
+        a(1134, "Bacon, frito", 541.0, 37.0, 1.4, 42.0, 0.0, "Carnes"),
+        a(1135, "Linguiça calabresa, frita", 300.0, 16.0, 2.0, 26.0, 0.0, "Carnes"),
+        a(1136, "Tilápia, filé, grelhado", 128.0, 26.0, 0.0, 2.7, 0.0, "Pescados"),
+        a(1137, "Chia, semente", 486.0, 17.0, 42.0, 31.0, 34.0, "Sementes"),
+        a(1138, "Nozes", 654.0, 15.0, 14.0, 65.0, 6.7, "Oleaginosas"),
+        a(1139, "Leite em pó integral, Ninho", 497.0, 26.0, 38.0, 27.0, 0.0, "Laticínios"),
+        a(1140, "Peito de peru, fatiado", 103.0, 17.0, 2.0, 2.5, 0.0, "Carnes"),
     )
 
     val todos = listOf(

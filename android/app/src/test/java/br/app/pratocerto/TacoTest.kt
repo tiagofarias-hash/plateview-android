@@ -14,7 +14,7 @@ class TacoTest {
     @Test
     fun carregaTodosOsAlimentos() {
         assertEquals(597, taco.alimentos.count { it.id < 1000 })
-        assertEquals(36, taco.alimentos.count { it.id >= 1000 }) // suplementos e comidas extras
+        assertEquals(45, taco.alimentos.count { it.id >= 1000 }) // suplementos e comidas extras
     }
 
     @Test
@@ -43,6 +43,11 @@ class TacoTest {
         assertTrue(taco.buscar("carne seca").any { it.nome.contains("charque") })
         assertTrue(taco.buscar("macarrão cozido").any { it.nome.startsWith("Macarrão, espaguete") })
         assertTrue(taco.buscar("pizza").isNotEmpty())
+        for (grafia in listOf("mussarela", "muçarela", "mozzarella", "queijo mussarela")) {
+            assertTrue(grafia, taco.buscar(grafia).any { it.nome == "Queijo, mozarela" })
+        }
+        assertTrue(taco.buscar("peito de peru").any { it.nome.startsWith("Peru") })
+        assertTrue(taco.buscar("linguiça calabresa").any { it.nome.startsWith("Linguiça calabresa") })
     }
 
     @Test

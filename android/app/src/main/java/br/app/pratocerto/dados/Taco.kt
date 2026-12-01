@@ -81,7 +81,7 @@ class Taco(val alimentos: List<Alimento>) {
             "pao de forma" to "forma", "pao bisnaguinha" to "pao leite", "bisnaguinha" to "pao leite",
             "carne seca" to "charque", "carne de sol" to "carne sol", "cachorro quente" to "hot dog",
             "pao doce" to "pao doce", "massinha" to "pao doce", "pao de batata" to "pao leite",
-            "acai na tigela" to "acai", "refri" to "refrigerante", "gelado" to "picole",
+            "acai na tigela" to "acai", "peito de peru" to "peru", "refri" to "refrigerante", "gelado" to "picole",
         )
         private val SINONIMOS = mapOf(
             "bolacha" to listOf("biscoito"), "aipim" to listOf("mandioca"), "macaxeira" to listOf("mandioca"),
@@ -91,7 +91,10 @@ class Taco(val alimentos: List<Alimento>) {
             "salgadinho" to listOf("salgado"), "rapadura" to listOf("rapadura"), "geladinho" to listOf("picole"),
             "sacole" to listOf("picole"), "chopp" to listOf("cerveja"), "chope" to listOf("cerveja"),
             "mamao" to listOf("papaia"), "gelatina" to listOf("gelatina"), "tomate" to listOf("tomate"),
-            "yogurte" to listOf("iogurte"), "yogurt" to listOf("iogurte"), "creme" to listOf("creme"),
+            "yogurte" to listOf("iogurte"), "mussarela" to listOf("mozarela"), "mucarela" to listOf("mozarela"),
+            "muzarela" to listOf("mozarela"), "mozzarela" to listOf("mozarela"), "mozzarella" to listOf("mozarela"),
+            "mussarella" to listOf("mozarela"), "catchup" to listOf("ketchup"), "nescau" to listOf("achocolatado"),
+            "ovomaltine" to listOf("achocolatado"), "linguica" to listOf("linguica"), "yogurt" to listOf("iogurte"), "creme" to listOf("creme"),
         )
 
         private val json = Json { ignoreUnknownKeys = true }
