@@ -13,8 +13,8 @@ class TacoTest {
 
     @Test
     fun carregaTodosOsAlimentos() {
-        assertEquals(597, taco.alimentos.count { it.id < 1000 })
-        assertEquals(49, taco.alimentos.count { it.id >= 1000 }) // suplementos e comidas extras
+        assertEquals(593, taco.alimentos.count { it.id < 1000 }) // 597 menos 4 itens sem calorias na tabela original
+        assertEquals(51, taco.alimentos.count { it.id >= 1000 }) // suplementos e comidas extras
     }
 
     @Test
@@ -48,6 +48,14 @@ class TacoTest {
         }
         assertTrue(taco.buscar("peito de peru").any { it.nome.startsWith("Peru") })
         assertTrue(taco.buscar("linguiça calabresa").any { it.nome.startsWith("Linguiça calabresa") })
+    }
+
+    @Test
+    fun nenhumAlimentoDaBuscaFicaSemCalorias() {
+        assertTrue(taco.alimentos.filter { it.kcal == null }.all { it.nome.startsWith("Sal") })
+        // O id antigo do leite (usado pela análise de foto) aponta para a versão com calorias.
+        assertEquals(61.0, taco.porId(458)!!.kcal!!, 0.01)
+        assertEquals(35.0, taco.porId(457)!!.kcal!!, 0.01)
     }
 
     @Test

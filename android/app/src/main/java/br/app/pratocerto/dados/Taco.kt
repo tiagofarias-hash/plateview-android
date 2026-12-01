@@ -49,7 +49,7 @@ class Taco(val alimentos: List<Alimento>) {
     private val porId = alimentos.associateBy { it.id }
     private val nomesNormalizados = alimentos.map { normalizar(it.nome) }
 
-    fun porId(id: Int): Alimento? = porId[id]
+    fun porId(id: Int): Alimento? = porId[id] ?: SUBSTITUTOS[id]?.let { porId[it] }
 
     /** Mesma tabela, com os alimentos do próprio usuário (marcas, rótulos, cadastros) no lugar dos anteriores. */
     fun comProprios(proprios: List<Alimento>) = Taco(alimentos.filter { it.id < AlimentoProprio.ID_BASE } + proprios)
@@ -113,7 +113,15 @@ class Taco(val alimentos: List<Alimento>) {
 
         private val json = Json { ignoreUnknownKeys = true }
 
-        fun deJson(texto: String) = Taco(json.decodeFromString<ArquivoTaco>(texto).alimentos + Extras.todos)
+        /**
+         * Itens da TACO sem calorias na tabela original (não analisados) valiam 0 kcal e enganavam o usuário.
+         * Saem da busca; os leites ganham versões nossas (ver [Extras]) e os ids antigos apontam para elas.
+         */
+        private val SEM_DADOS = setOf(450, 457, 458, 591)
+        private val SUBSTITUTOS = mapOf(457 to Extras.LEITE_DESNATADO_UHT, 458 to Extras.LEITE_INTEGRAL_UHT)
+
+        fun deJson(texto: String) =
+            Taco(json.decodeFromString<ArquivoTaco>(texto).alimentos.filter { it.id !in SEM_DADOS } + Extras.todos)
 
         fun normalizar(s: String): String =
             Normalizer.normalize(s.lowercase(), Normalizer.Form.NFD)

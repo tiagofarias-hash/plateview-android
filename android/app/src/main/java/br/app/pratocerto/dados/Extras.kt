@@ -11,6 +11,8 @@ object Extras {
     const val PASTA_AMENDOIM = 1003
     const val ALBUMINA = 1004
     const val HIPERCALORICO = 1005
+    const val LEITE_INTEGRAL_UHT = 1145
+    const val LEITE_DESNATADO_UHT = 1146
 
     private fun a(id: Int, nome: String, kcal: Double, p: Double, c: Double, g: Double, f: Double, cat: String = "Suplementos") =
         Alimento(id, nome, cat, kcal, p, c, g, f, null)
@@ -62,6 +64,8 @@ object Extras {
         a(1142, "Leite integral, sem lactose", 61.0, 3.1, 4.6, 3.2, 0.0, "Laticínios"),
         a(1143, "Leite semidesnatado, sem lactose", 46.0, 3.1, 4.7, 1.6, 0.0, "Laticínios"),
         a(1144, "Leite desnatado, sem lactose", 34.0, 3.2, 4.8, 0.2, 0.0, "Laticínios"),
+        a(LEITE_INTEGRAL_UHT, "Leite de vaca integral, UHT", 61.0, 3.1, 4.6, 3.2, 0.0, "Laticínios"),
+        a(LEITE_DESNATADO_UHT, "Leite de vaca desnatado, UHT", 35.0, 3.4, 4.9, 0.2, 0.0, "Laticínios"),
     )
 
     val todos = listOf(
