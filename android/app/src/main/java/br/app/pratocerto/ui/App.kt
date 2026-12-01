@@ -92,6 +92,7 @@ fun PratoCertoApp(vm: AppViewModel) {
     val escolherBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) backupParaRestaurar = uri
     }
+    var infoAberta by rememberSaveable { mutableStateOf(false) }
     var adicionarEm by remember { mutableStateOf<String?>(null) }
     var uriFoto by rememberSaveable { mutableStateOf<Uri?>(null) }
 
@@ -122,6 +123,15 @@ fun PratoCertoApp(vm: AppViewModel) {
             onUsarPerfil = { vm.definirPerfil(it); editarMeta = false },
             onUsarManual = { vm.definirMeta(it); editarMeta = false },
             onFechar = { editarMeta = false },
+        )
+        return
+    }
+
+    if (infoAberta) {
+        BackHandler { infoAberta = false }
+        TelaInfoNutricional(
+            dia = dia, hoje = LocalDate.now(), itens = itens, taco = taco, metaKcal = meta, perfil = perfil,
+            onFechar = { infoAberta = false },
         )
         return
     }
@@ -254,6 +264,7 @@ fun PratoCertoApp(vm: AppViewModel) {
                         onGaleria = { vm.escolherRefeicaoParaAdicionar(null); abrirGaleria() },
                         onBuscar = { vm.escolherRefeicaoParaAdicionar(null); abrirBusca() },
                         onAdicionarEm = { adicionarEm = it },
+                        onInfoNutricional = { infoAberta = true },
                         assinatura = assinatura,
                         onAbrirAssinatura = vm::abrirAssinatura,
                         onGerenciar = gerenciar,

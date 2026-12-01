@@ -30,6 +30,7 @@ import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.Search
@@ -82,6 +83,7 @@ fun TelaDiario(
     onAbrirAssinatura: () -> Unit = {},
     onGerenciar: () -> Unit = {},
     onAdicionarEm: (String) -> Unit = {},
+    onInfoNutricional: () -> Unit = {},
 ) {
     val total = itens.fold(Nutrientes()) { acc, i -> acc + i.nutrientes }
     val metas = MetasMacros.de(meta)
@@ -98,7 +100,7 @@ fun TelaDiario(
                     CartaoAviso(aviso, onClick = if (aviso.abreTelaAssinatura) onAbrirAssinatura else onGerenciar)
                 }
             }
-            item { CartaoResumo(total, meta, metas, onEditarMeta) }
+            item { CartaoResumo(total, meta, metas, onEditarMeta, onInfoNutricional) }
             if (itens.isEmpty()) {
                 item { EstadoVazio(dia == hoje) }
             }
@@ -157,7 +159,7 @@ private fun BotaoRedondo(
 }
 
 @Composable
-private fun CartaoResumo(total: Nutrientes, meta: Int, metas: MetasMacros, onEditarMeta: () -> Unit) {
+private fun CartaoResumo(total: Nutrientes, meta: Int, metas: MetasMacros, onEditarMeta: () -> Unit, onInfo: () -> Unit) {
     Card(
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -193,6 +195,23 @@ private fun CartaoResumo(total: Nutrientes, meta: Int, metas: MetasMacros, onEdi
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 MacroComBarra("Gordura", total.gorduraG, metas.gorduraG, Paleta.Gordura, Modifier.weight(1f))
                 MacroComBarra("Fibra", total.fibraG, metas.fibraG, Paleta.Fibra, Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(16.dp))
+            Row(
+                Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(50))
+                    .background(LocalCoresExtras.current.fundoSuave)
+                    .clickable(onClick = onInfo)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                Icon(Icons.Outlined.Info, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                Text(
+                    "  Informações nutricionais",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
             }
         }
     }

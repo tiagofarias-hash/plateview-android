@@ -22,6 +22,7 @@ import br.app.pratocerto.ui.TelaRevisao
 import br.app.pratocerto.ui.TemaPratoCerto
 import br.app.pratocerto.ui.TelaConta
 import br.app.pratocerto.ui.TelaMeta
+import br.app.pratocerto.ui.TelaInfoNutricional
 import br.app.pratocerto.dados.AlimentoFrequente
 import br.app.pratocerto.dados.Perfil
 import br.app.pratocerto.dados.Sexo
@@ -191,5 +192,15 @@ class CapturasTest {
             ),
             combos = Exemplo.combos().mapIndexed { i, c -> c.copy(id = i + 1L) },
         )
+    }
+
+    @Test fun infoNutricional() = captura(false) {
+        TelaInfoNutricional(
+            dia = hoje, hoje = hoje, itens = itensDia, taco = taco, metaKcal = 2000,
+            perfil = Perfil(Sexo.MASCULINO, 28, 82.0, 178, Treino.MODERADO), onFechar = {},
+        )
+    }
+    @Test fun infoNutricionalEscuro() = captura(true) {
+        TelaInfoNutricional(dia = hoje, hoje = hoje, itens = itensDia, taco = taco, metaKcal = 2000, perfil = null, onFechar = {})
     }
 }
