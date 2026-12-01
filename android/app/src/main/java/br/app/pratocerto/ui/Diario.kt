@@ -85,6 +85,7 @@ fun TelaDiario(
     onAbrirAssinatura: () -> Unit = {},
     onGerenciar: () -> Unit = {},
     onAdicionarEm: (String) -> Unit = {},
+    onEditarRefeicao: (String, List<ItemDiario>) -> Unit = { _, _ -> },
     onInfoNutricional: () -> Unit = {},
     progresso: br.app.pratocerto.dados.Progresso? = null,
     aguaMl: Int = 0,
@@ -134,7 +135,7 @@ fun TelaDiario(
             }
             REFEICOES.forEach { refeicao ->
                 val daRefeicao = itens.filter { it.refeicao == refeicao }
-                item(key = refeicao) { CartaoRefeicao(refeicao, daRefeicao, onApagar) { onAdicionarEm(refeicao) } }
+                item(key = refeicao) { CartaoRefeicao(refeicao, daRefeicao, onApagar, onEditar = { onEditarRefeicao(refeicao, daRefeicao) }) { onAdicionarEm(refeicao) } }
             }
         }
         BarraAcoes(onCamera, onGaleria, onBuscar, Modifier.align(Alignment.BottomCenter))
@@ -272,6 +273,7 @@ private fun CartaoRefeicao(
     refeicao: String,
     itens: List<ItemDiario>,
     onApagar: (ItemDiario) -> Unit,
+    onEditar: () -> Unit,
     onAdicionar: () -> Unit,
 ) {
     val total = itens.fold(Nutrientes()) { acc, i -> acc + i.nutrientes }
@@ -287,7 +289,8 @@ private fun CartaoRefeicao(
     ) {
         Column(
             Modifier
-                .then(if (vazio) Modifier else Modifier.clickable { aberto = !aberto })
+                // Tocar na refeição abre a edição (quantidades, trocar, tirar ou colocar alimentos).
+                .then(if (vazio) Modifier else Modifier.clickable(onClick = onEditar))
                 .padding(16.dp),
         ) {
             Row(verticalAlignment = if (vazio) Alignment.CenterVertically else Alignment.Top) {
@@ -338,7 +341,7 @@ private fun CartaoRefeicao(
                     Spacer(Modifier.height(8.dp))
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     itens.forEach { item ->
-                        Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().clickable(onClick = onEditar).padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(item.nome, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(
@@ -353,12 +356,21 @@ private fun CartaoRefeicao(
                         }
                     }
                 }
-                Text(
-                    if (aberto) "Ocultar itens ▴" else "Ver ${itens.size} ${if (itens.size == 1) "item" else "itens"} ▾",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(top = 10.dp),
-                )
+                Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        if (aberto) "Ocultar itens ▴" else "Ver ${itens.size} ${if (itens.size == 1) "item" else "itens"} ▾",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { aberto = !aberto }.padding(vertical = 4.dp),
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        "✏️ Editar",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onEditar).padding(vertical = 4.dp, horizontal = 6.dp),
+                    )
+                }
             }
         }
     }

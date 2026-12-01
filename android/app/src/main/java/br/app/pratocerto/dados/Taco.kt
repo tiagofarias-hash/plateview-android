@@ -69,6 +69,8 @@ data class Nutrientes(
         kcal + o.kcal, proteinaG + o.proteinaG, carboidratoG + o.carboidratoG,
         gorduraG + o.gorduraG, fibraG + o.fibraG,
     )
+
+    operator fun times(f: Double) = Nutrientes(kcal * f, proteinaG * f, carboidratoG * f, gorduraG * f, fibraG * f)
 }
 
 fun Alimento.porcao(gramas: Double): Nutrientes {

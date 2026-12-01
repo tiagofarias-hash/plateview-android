@@ -102,6 +102,7 @@ fun TelaRevisao(
                     IconButton(onClick = onCancelar) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Voltar") }
                     Text(
                         when {
+                            edicaoCombo == null && r.editandoIds != null -> "Editar ${r.refeicao.lowercase()}"
                             edicaoCombo == null -> "Confira o prato"
                             edicaoCombo.id == null -> "Novo combo"
                             else -> "Editar combo"
@@ -199,8 +200,12 @@ fun TelaRevisao(
         if (!r.carregando) {
             BarraSalvar(
                 r, onSalvar, Modifier.align(Alignment.BottomCenter),
-                texto = if (edicaoCombo != null) "Salvar combo" else "Salvar no diário",
-                pode = r.itens.isNotEmpty() && (edicaoCombo == null || edicaoCombo.nome.isNotBlank()),
+                texto = when {
+                    edicaoCombo != null -> "Salvar combo"
+                    r.editandoIds != null -> "Salvar alterações"
+                    else -> "Salvar no diário"
+                },
+                pode = r.editandoIds != null || (r.itens.isNotEmpty() && (edicaoCombo == null || edicaoCombo.nome.isNotBlank())),
             )
         }
     }

@@ -55,8 +55,11 @@ data class ItemRevisao(
     val idFoto: Int? = null,
     /** Como a foto chegou no peso. */
     val base: String = "",
+    /** Nutrientes por grama já registrados (para editar itens cujo alimento não está mais na lista). */
+    val porGrama: Nutrientes? = null,
+    val liquidoFixo: Boolean = false,
 ) {
-    val nutrientes: Nutrientes get() = alimento?.porcao(gramas) ?: Nutrientes()
+    val nutrientes: Nutrientes get() = alimento?.porcao(gramas) ?: porGrama?.times(gramas) ?: Nutrientes()
 }
 
 data class Revisao(
@@ -69,6 +72,9 @@ data class Revisao(
     val refeicao: String = refeicaoPeloHorario(),
     /** Preenchido quando a tela está montando ou editando um combo (em vez de uma refeição do diário). */
     val combo: EdicaoCombo? = null,
+    /** Editando uma refeição já registrada: ids dos itens do diário que serão substituídos, e o dia deles. */
+    val editandoIds: List<Long>? = null,
+    val dataEdicao: String? = null,
 ) {
     val total: Nutrientes get() = itens.fold(Nutrientes()) { acc, i -> acc + i.nutrientes }
 }
@@ -548,7 +554,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // Já está montando uma refeição (ex.: buscou o arroz e agora fotografa o prato): soma, não apaga o que tinha.
         val anteriores = _revisao.value?.takeIf { !it.carregando }?.itens.orEmpty()
         val refeicaoAtual = _revisao.value?.refeicao ?: refeicaoInicial()
-        _revisao.value = Revisao(foto = uri, carregando = true, refeicao = refeicaoAtual, itens = anteriores)
+        val atual = _revisao.value?.takeIf { !it.carregando }
+        _revisao.value = Revisao(
+            foto = uri, carregando = true, refeicao = refeicaoAtual, itens = anteriores,
+            editandoIds = atual?.editandoIds, dataEdicao = atual?.dataEdicao,
+        )
         viewModelScope.launch {
             try {
                 val imagem = withContext(Dispatchers.Default) { Fotos.paraJpegBase64(activityContext, uri) }
@@ -711,6 +721,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun criarCombo() = abrirCombo(EdicaoCombo(null, ""), emptyList())
 
+    /** Abre uma refeição já registrada para corrigir quantidades, trocar, tirar ou colocar alimentos. */
+    fun editarRefeicao(refeicao: String, itens: List<ItemDiario>) {
+        if (itens.isEmpty()) return
+        val tabela = _taco.value
+        val revisao = itens.map { i ->
+            ItemRevisao(
+                proximaChave++, i.tacoId?.let { tabela?.porId(it) }, i.nome, i.gramas,
+                porGrama = if (i.gramas > 0) i.nutrientes * (1.0 / i.gramas) else null,
+                liquidoFixo = i.liquido,
+            )
+        }
+        _revisao.value = Revisao(itens = revisao, refeicao = refeicao, editandoIds = itens.map { it.id }, dataEdicao = itens.first().data)
+    }
+
     fun editarCombo(c: br.app.pratocerto.dados.Combo) = abrirCombo(EdicaoCombo(c.id, c.nome), itensDoCombo(c))
 
     /** Transforma o "de sempre" da refeição num combo, para a pessoa ajustar e salvar. */
@@ -739,18 +763,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun salvar() {
         val r = _revisao.value ?: return
         r.combo?.let { salvarCombo(r, it); return }
-        val data = _dia.value.toString()
+        val data = r.dataEdicao ?: _dia.value.toString()
         val itens = r.itens.filter { it.gramas > 0 }.map {
             val n = it.nutrientes
             ItemDiario(
                 data = data, refeicao = r.refeicao, tacoId = it.alimento?.id, nome = it.nome, gramas = it.gramas,
                 kcal = n.kcal, proteinaG = n.proteinaG, carboidratoG = n.carboidratoG, gorduraG = n.gorduraG, fibraG = n.fibraG,
-                liquido = it.alimento?.liquido == true,
+                liquido = it.alimento?.liquido ?: it.liquidoFixo,
             )
         }
         aprenderCalibracao(r.itens)
         enviarCorrecoesPendentes()
         viewModelScope.launch {
+            r.editandoIds?.let { dao.apagarIds(it) }
             dao.inserir(itens)
             _revisao.value = null
         }

@@ -208,6 +208,9 @@ interface DiarioDao {
 
     @Delete
     suspend fun apagar(item: ItemDiario)
+
+    @Query("DELETE FROM itens_diario WHERE id IN (:ids)")
+    suspend fun apagarIds(ids: List<Long>)
 }
 
 /** Versão 2: tabela de combos. O diário de quem já usa o app continua intacto. */

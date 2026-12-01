@@ -349,6 +349,7 @@ fun PratoCertoApp(vm: AppViewModel) {
                         onGaleria = { vm.escolherRefeicaoParaAdicionar(null); abrirGaleria() },
                         onBuscar = { vm.escolherRefeicaoParaAdicionar(null); abrirBusca() },
                         onAdicionarEm = { adicionarEm = it },
+                        onEditarRefeicao = vm::editarRefeicao,
                         onInfoNutricional = { infoAberta = true },
                         progresso = progresso,
                         aguaMl = aguaMl,
