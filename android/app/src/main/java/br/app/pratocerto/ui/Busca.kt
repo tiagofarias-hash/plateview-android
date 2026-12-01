@@ -92,6 +92,10 @@ fun TelaBusca(
     onFotoRotulo: () -> Unit = {},
     onCriarAlimento: (ProdutoExterno) -> Unit = {},
     uso: Map<Int, Int> = emptyMap(),
+    usoNaRefeicao: Map<Int, Int> = emptyMap(),
+    refeicao: String = "",
+    habitos: List<AlimentoFrequente> = emptyList(),
+    onAdicionarHabitos: () -> Unit = {},
     ocupado: Boolean = false,
     aviso: String? = null,
     onDispensarAviso: () -> Unit = {},
@@ -154,6 +158,9 @@ fun TelaBusca(
         }
         if (texto.isBlank()) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+                if (habitos.size >= 2) {
+                    item("habitos") { CartaoHabitos(refeicao, habitos, taco, onAdicionarHabitos) }
+                }
                 if (combos.isNotEmpty()) {
                     item { Secao("Seus combos", "Toque para colocar tudo de uma vez") }
                     items(combos, key = { "c${it.id}" }) { c -> LinhaCombo(c, taco, onEscolherCombo, onApagarCombo) }
@@ -206,9 +213,13 @@ fun TelaBusca(
                     Column(Modifier.weight(1f)) {
                         Text(a.nomeExibido, style = MaterialTheme.typography.bodyLarge)
                         Text(
-                            a.categoria + (uso[a.id]?.let { " · ⭐ você usa muito ($it×)" } ?: ""),
+                            a.categoria + (
+                                usoNaRefeicao[a.id]?.let { " · ⭐ você usa no ${refeicao.lowercase()} ($it×)" }
+                                    ?: uso[a.id]?.let { " · ⭐ você usa muito ($it×)" }
+                                    ?: ""
+                                ),
                             style = MaterialTheme.typography.bodySmall,
-                            color = if (uso.containsKey(a.id)) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (uso.containsKey(a.id) || usoNaRefeicao.containsKey(a.id)) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     Selo(
@@ -387,6 +398,39 @@ private fun DialogNovoAlimento(nomeInicial: String, onCriar: (ProdutoExterno) ->
         },
         dismissButton = { TextButton(onClick = onCancelar) { Text("Cancelar") } },
     )
+}
+
+/** "Seu café da manhã de sempre": o que a pessoa mais repete nesta refeição, para colocar de uma vez. */
+@Composable
+private fun CartaoHabitos(refeicao: String, habitos: List<AlimentoFrequente>, taco: Taco?, onAdicionar: () -> Unit) {
+    val total = habitos.fold(Nutrientes()) { acc, h -> acc + (taco?.porId(h.tacoId)?.porcao(h.gramas) ?: Nutrientes()) }
+    Column(
+        Modifier.padding(horizontal = 20.dp, vertical = 8.dp).fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .background(LocalCoresExtras.current.fundoSuave)
+            .clickable(onClick = onAdicionar)
+            .padding(14.dp),
+    ) {
+        Text("✨ Seu ${refeicao.lowercase()} de sempre", style = MaterialTheme.typography.titleSmall)
+        Text(
+            habitos.joinToString(" + ") { h -> "${(taco?.porId(h.tacoId)?.nomeExibido ?: h.nome)} ${h.gramas.br()}${taco?.porId(h.tacoId)?.unidade ?: "g"}" },
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+        Text(
+            "${total.kcal.br()} kcal · P ${total.proteinaG.br()}g · C ${total.carboidratoG.br()}g · G ${total.gorduraG.br()}g",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+        Text(
+            "Toque para adicionar tudo",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+    }
 }
 
 @Composable

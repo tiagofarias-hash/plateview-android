@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import br.app.pratocerto.dados.metaDeAgua
@@ -241,6 +242,31 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _revisao = MutableStateFlow<Revisao?>(null)
     val revisao: StateFlow<Revisao?> = _revisao.asStateFlow()
+
+    /** Refeição que está sendo montada (a da revisão, ou a do horário se ainda não abriu). */
+    private val refeicaoAtual = _revisao.map { it?.refeicao ?: refeicaoInicial() }.distinctUntilChanged()
+
+    /** Quantas vezes cada alimento foi usado nesta refeição. */
+    val usoNaRefeicao: StateFlow<Map<Int, Int>> = refeicaoAtual
+        .flatMapLatest { r -> dao.usoNaRefeicao(r).map { l -> l.associate { it.tacoId to it.vezes } } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    /** "Seu café da manhã de sempre": o que a pessoa mais repete nesta refeição. */
+    val habitosDaRefeicao: StateFlow<List<br.app.pratocerto.dados.AlimentoFrequente>> = refeicaoAtual
+        .flatMapLatest { dao.habitosDaRefeicao(it) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val refeicaoDaBusca: StateFlow<String> = refeicaoAtual
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), refeicaoPeloHorario())
+
+    /** Coloca de uma vez os alimentos que a pessoa costuma comer nesta refeição, nas porções de sempre. */
+    fun adicionarHabitos() {
+        val tabela = _taco.value ?: return
+        val novos = habitosDaRefeicao.value.mapNotNull { h ->
+            tabela.porId(h.tacoId)?.let { ItemRevisao(proximaChave++, it, nomeCurto(it), h.gramas) }
+        }
+        _revisao.update { (it ?: Revisao(refeicao = refeicaoInicial())).let { r -> r.copy(itens = r.itens + novos) } }
+    }
 
     init {
         cobranca.atualizar()

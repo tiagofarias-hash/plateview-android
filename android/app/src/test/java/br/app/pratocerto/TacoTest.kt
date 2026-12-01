@@ -1,6 +1,7 @@
 package br.app.pratocerto
 
 import br.app.pratocerto.dados.Taco
+import br.app.pratocerto.dados.ordenarPorUso
 import br.app.pratocerto.dados.porcao
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -89,6 +90,19 @@ class TacoTest {
         assertTrue(taco.buscar("whey").size >= 3)
         assertTrue(taco.buscar("cafe").any { it.nome.startsWith("Café") })
         for (id in listOf(1150, 1152, 1154, 1155, 1156)) assertEquals("ml", taco.porId(id)!!.unidade)
+    }
+
+    @Test
+    fun sugereOQueAPessoaUsaNaRefeicao() {
+        val leites = taco.buscar("leite")
+        val integral = leites.first { it.nome.contains("integral") && !it.nome.contains("pó") }
+        val desnatado = leites.first { it.nome.contains("desnatado") && !it.nome.contains("pó") }
+        // Quem toma desnatado no café da manhã vê o desnatado primeiro, mesmo que use mais o integral no resto do dia.
+        val r = ordenarPorUso(leites, naRefeicao = mapOf(desnatado.id to 4), geral = mapOf(integral.id to 9, desnatado.id to 4))
+        assertEquals(desnatado.id, r.first().id)
+        // Sem uso na refeição, vale o uso geral; sem nenhum uso, a ordem da busca fica.
+        assertEquals(integral.id, ordenarPorUso(leites, emptyMap(), mapOf(integral.id to 9)).first().id)
+        assertEquals(leites, ordenarPorUso(leites, emptyMap(), emptyMap()))
     }
 
     @Test

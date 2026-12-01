@@ -25,6 +25,15 @@ data class Alimento(
         get() = NOMES_BRASILEIROS[nome] ?: nome.replace(Regex(",\\s*"), " ").replace(Regex(" +"), " ").trim()
 }
 
+/**
+ * Põe primeiro o que a pessoa já usa: antes o que ela come nesta refeição, depois o que ela usa em geral.
+ * A ordem original (relevância da busca) vale como desempate.
+ */
+fun ordenarPorUso(resultados: List<Alimento>, naRefeicao: Map<Int, Int>, geral: Map<Int, Int>): List<Alimento> =
+    resultados.sortedWith(
+        compareByDescending<Alimento> { naRefeicao[it.id] ?: 0 }.thenByDescending { geral[it.id] ?: 0 },
+    )
+
 /** Bebidas e líquidos medidos em ml. Vale pela categoria da TACO e por palavras no nome. */
 fun ehLiquido(nome: String, categoria: String): Boolean {
     val n = Taco.normalizar(nome)

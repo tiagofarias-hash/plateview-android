@@ -164,6 +164,18 @@ interface DiarioDao {
     @Query("SELECT tacoId, COUNT(*) AS vezes FROM itens_diario WHERE tacoId IS NOT NULL GROUP BY tacoId")
     fun usoPorAlimento(): Flow<List<UsoAlimento>>
 
+    /** O que a pessoa costuma comer nesta refeição (ex.: no café da manhã), para sugerir primeiro. */
+    @Query("SELECT tacoId, COUNT(*) AS vezes FROM itens_diario WHERE tacoId IS NOT NULL AND refeicao = :refeicao GROUP BY tacoId")
+    fun usoNaRefeicao(refeicao: String): Flow<List<UsoAlimento>>
+
+    /** Os alimentos mais repetidos nesta refeição, com a porção média: o "café da manhã de sempre". */
+    @Query(
+        """SELECT tacoId, nome, COUNT(*) AS vezes, ROUND(AVG(gramas) / 5.0) * 5.0 AS gramas
+           FROM itens_diario WHERE tacoId IS NOT NULL AND refeicao = :refeicao
+           GROUP BY tacoId HAVING COUNT(*) >= 2 ORDER BY vezes DESC, MAX(criadoEm) DESC LIMIT 6""",
+    )
+    fun habitosDaRefeicao(refeicao: String): Flow<List<AlimentoFrequente>>
+
     @Query("SELECT * FROM alimentos_proprios ORDER BY id")
     fun proprios(): Flow<List<AlimentoProprio>>
 

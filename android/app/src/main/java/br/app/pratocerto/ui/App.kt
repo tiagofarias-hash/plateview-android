@@ -44,6 +44,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.app.pratocerto.AppViewModel
 import br.app.pratocerto.Fotos
 import br.app.pratocerto.assinatura.Cobranca
+import br.app.pratocerto.dados.ordenarPorUso
 import br.app.pratocerto.assinatura.TipoAssinatura
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -71,6 +72,9 @@ fun PratoCertoApp(vm: AppViewModel) {
     val perfil by vm.perfil.collectAsStateWithLifecycle()
     val maisUsados by vm.maisUsados.collectAsStateWithLifecycle()
     val uso by vm.uso.collectAsStateWithLifecycle()
+    val usoNaRefeicao by vm.usoNaRefeicao.collectAsStateWithLifecycle()
+    val habitos by vm.habitosDaRefeicao.collectAsStateWithLifecycle()
+    val refeicaoDaBusca by vm.refeicaoDaBusca.collectAsStateWithLifecycle()
     val combos by vm.combos.collectAsStateWithLifecycle()
     val celebracao by vm.celebracao.collectAsStateWithLifecycle()
     val aguaMl by vm.aguaDoDia.collectAsStateWithLifecycle()
@@ -195,9 +199,17 @@ fun PratoCertoApp(vm: AppViewModel) {
         TelaBusca(
             texto = textoBusca,
             onTexto = { textoBusca = it },
-            // O que a pessoa já registrou (ex.: o leite da marca que ela sempre usa) vem primeiro.
-            resultados = remember(textoBusca, tabela, uso) { tabela.buscar(textoBusca).sortedByDescending { uso[it.id] ?: 0 } },
+            // O que a pessoa já usa vem primeiro: antes o desta refeição (ex.: no café da manhã), depois o resto.
+            resultados = remember(textoBusca, tabela, uso, usoNaRefeicao) { ordenarPorUso(tabela.buscar(textoBusca), usoNaRefeicao, uso) },
             uso = uso,
+            usoNaRefeicao = usoNaRefeicao,
+            refeicao = refeicaoDaBusca,
+            habitos = if (alvoBusca == BUSCA_NOVO) habitos else emptyList(),
+            onAdicionarHabitos = {
+                vm.adicionarHabitos()
+                busca = null
+                textoBusca = ""
+            },
             onEscolher = { alimento ->
                 if (alvoBusca == BUSCA_NOVO) vm.adicionar(alimento) else vm.trocar(alvoBusca, alimento)
                 busca = null
