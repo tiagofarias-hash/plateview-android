@@ -72,6 +72,8 @@ object Extras {
         a(1154, "Pingado (café com pingo de leite), sem açúcar", 14.0, 0.7, 1.3, 0.6, 0.0, "Bebidas"),
         a(1155, "Cappuccino, preparado", 55.0, 1.5, 9.0, 1.5, 0.0, "Bebidas"),
         a(1156, "Chimarrão, erva-mate", 1.0, 0.0, 0.2, 0.0, 0.0, "Bebidas"),
+        a(1157, "Whey protein isolado, pó", 375.0, 88.0, 3.0, 1.5, 0.0, "Suplementos"),
+        a(1158, "Whey protein hidrolisado, pó", 380.0, 82.0, 7.0, 3.0, 0.0, "Suplementos"),
         a(LEITE_INTEGRAL_UHT, "Leite de vaca integral, UHT", 61.0, 3.1, 4.6, 3.2, 0.0, "Laticínios"),
         a(LEITE_DESNATADO_UHT, "Leite de vaca desnatado, UHT", 35.0, 3.4, 4.9, 0.2, 0.0, "Laticínios"),
     )

@@ -14,7 +14,7 @@ class TacoTest {
     @Test
     fun carregaTodosOsAlimentos() {
         assertEquals(593, taco.alimentos.count { it.id < 1000 }) // 597 menos 4 itens sem calorias na tabela original
-        assertEquals(58, taco.alimentos.count { it.id >= 1000 }) // suplementos e comidas extras
+        assertEquals(60, taco.alimentos.count { it.id >= 1000 }) // suplementos e comidas extras
     }
 
     @Test
@@ -84,6 +84,9 @@ class TacoTest {
         assertTrue(taco.buscar("pingo").any { it.nome.startsWith("Pingado") })
         assertTrue(taco.buscar("média").any { it.nome.startsWith("Café com leite") })
         assertTrue(taco.buscar("capuccino").any { it.nome.startsWith("Cappuccino") })
+        assertTrue(taco.buscar("nescau").any { it.nome.startsWith("Achocolatado") })
+        assertTrue(taco.buscar("whey isolado").isNotEmpty())
+        assertTrue(taco.buscar("whey").size >= 3)
         assertTrue(taco.buscar("cafe").any { it.nome.startsWith("Café") })
         for (id in listOf(1150, 1152, 1154, 1155, 1156)) assertEquals("ml", taco.porId(id)!!.unidade)
     }
