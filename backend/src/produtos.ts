@@ -111,6 +111,12 @@ export function urlDoCodigo(codigo: string): string {
 
 /** Endereços para tentar, em ordem: o principal, o do Brasil e o formato antigo. */
 export function urlsDoCodigo(codigo: string): string[] {
+  // Código americano (UPC-A, 12 dígitos): o Open Food Facts guarda com um zero na frente.
+  if (codigo.length === 12) return [...urlsDoCodigo("0" + codigo), ...urlsBase(codigo)];
+  return urlsBase(codigo);
+}
+
+function urlsBase(codigo: string): string[] {
   return [
     urlDoCodigo(codigo),
     `https://br.openfoodfacts.org/api/v2/product/${codigo}.json?fields=${CAMPOS}`,
