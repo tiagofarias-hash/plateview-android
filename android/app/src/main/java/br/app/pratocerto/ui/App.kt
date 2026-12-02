@@ -58,6 +58,16 @@ enum class Aba(val rotulo: String) { HOJE("Diário"), HISTORICO("Histórico"), C
 /** Para qual item a busca está aberta: null = fechada, -1 = adicionar novo, outro = trocar aquele item. */
 private const val BUSCA_NOVO = -1L
 
+/** Tirar foto pedindo a câmera de trás (os aplicativos de câmera costumam respeitar; alguns abriam a de selfie). */
+private class FotoTraseira : ActivityResultContracts.TakePicture() {
+    override fun createIntent(context: android.content.Context, input: Uri): android.content.Intent =
+        super.createIntent(context, input).apply {
+            putExtra("android.intent.extras.CAMERA_FACING", 0)
+            putExtra("android.intent.extras.LENS_FACING_BACK", 1)
+            putExtra("android.intent.extra.USE_FRONT_CAMERA", false)
+        }
+}
+
 @Composable
 fun PratoCertoApp(vm: AppViewModel) {
     val ctx = LocalContext.current
@@ -144,7 +154,7 @@ fun PratoCertoApp(vm: AppViewModel) {
     var adicionarEm by remember { mutableStateOf<String?>(null) }
     var uriFoto by rememberSaveable { mutableStateOf<Uri?>(null) }
 
-    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+    val camera = rememberLauncherForActivityResult(FotoTraseira()) { ok ->
         val uri = uriFoto
         if (ok && uri != null) vm.analisarFoto(ctx, uri)
     }
@@ -166,7 +176,7 @@ fun PratoCertoApp(vm: AppViewModel) {
         textoBusca = ""
         vm.limparExternos()
     }
-    val cameraRotulo = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+    val cameraRotulo = rememberLauncherForActivityResult(FotoTraseira()) { ok ->
         val uri = uriRotulo
         if (ok && uri != null) vm.lerRotulo(ctx, uri, aoTerProduto)
     }
