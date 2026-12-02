@@ -4,7 +4,7 @@
 
 O PratoCerto é um app para registrar refeições e estimar calorias e nutrientes. Esta política explica, em linguagem simples, quais dados o app usa, para quê e quais são os seus direitos, de acordo com a Lei Geral de Proteção de Dados (Lei 13.709/2018, LGPD).
 
-Responsável pelo tratamento: [NOME DO RESPONSÁVEL OU EMPRESA], contato: contato.pratocerto@gmail.com.
+Responsável pelo tratamento: PratoCerto, de Tiago de Azevedo Farias, contato: contato.pratocerto@gmail.com.
 
 ## 1. O que fica só no seu celular
 
