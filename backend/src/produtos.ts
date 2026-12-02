@@ -109,6 +109,23 @@ export function urlDoCodigo(codigo: string): string {
   return `https://world.openfoodfacts.org/api/v2/product/${codigo}.json?fields=${CAMPOS}`;
 }
 
+/** Endereços para tentar, em ordem: o principal, o do Brasil e o formato antigo. */
+export function urlsDoCodigo(codigo: string): string[] {
+  return [
+    urlDoCodigo(codigo),
+    `https://br.openfoodfacts.org/api/v2/product/${codigo}.json?fields=${CAMPOS}`,
+    `https://world.openfoodfacts.org/api/v0/product/${codigo}.json`,
+  ];
+}
+
+/** A memória é só um atalho: se ela falhar (limite, erro), a consulta segue sem ela. */
+async function lerMemoria(kv: Cache, chave: string): Promise<string | null> {
+  try { return await kv.get(chave); } catch { return null; }
+}
+async function guardarMemoria(kv: Cache, chave: string, valor: string): Promise<void> {
+  try { await kv.put(chave, valor, { expirationTtl: VALIDADE_S }); } catch { /* sem memória, sem problema */ }
+}
+
 interface Cache {
   get(chave: string): Promise<string | null>;
   put(chave: string, valor: string, opcoes?: { expirationTtl: number }): Promise<void>;
@@ -134,10 +151,10 @@ export async function buscarProdutos(
 ): Promise<{ produtos: Produto[]; fonte: "memoria" | "openfoodfacts" }> {
   const consulta = q.trim().toLowerCase().replace(/\s+/g, " ").slice(0, 80);
   const chave = `prod:q:${consulta}`;
-  const guardado = await kv.get(chave);
+  const guardado = await lerMemoria(kv, chave);
   if (guardado) return { produtos: JSON.parse(guardado) as Produto[], fonte: "memoria" };
   const produtos = await tentar(urlsDeBusca(consulta), buscar, produtosDaBusca);
-  if (produtos.length > 0) await kv.put(chave, JSON.stringify(produtos), { expirationTtl: VALIDADE_S });
+  if (produtos.length > 0) await guardarMemoria(kv, chave, JSON.stringify(produtos));
   return { produtos, fonte: "openfoodfacts" };
 }
 
@@ -150,9 +167,9 @@ export async function buscarPorCodigo(
   const limpo = codigo.replace(/\D/g, "");
   if (limpo.length < 8 || limpo.length > 14) return { produto: null, fonte: "openfoodfacts" };
   const chave = `prod:c:${limpo}`;
-  const guardado = await kv.get(chave);
+  const guardado = await lerMemoria(kv, chave);
   if (guardado) return { produto: JSON.parse(guardado) as Produto, fonte: "memoria" };
-  const produto = await tentar([urlDoCodigo(limpo)], buscar, produtoDoCodigo);
-  if (produto) await kv.put(chave, JSON.stringify(produto), { expirationTtl: VALIDADE_S });
+  const produto = await tentar(urlsDoCodigo(limpo), buscar, produtoDoCodigo);
+  if (produto) await guardarMemoria(kv, chave, JSON.stringify(produto));
   return { produto, fonte: "openfoodfacts" };
 }
