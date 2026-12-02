@@ -104,6 +104,8 @@ fun TelaBusca(
     ocupado: Boolean = false,
     aviso: String? = null,
     onDispensarAviso: () -> Unit = {},
+    /** Nome do item que será substituído (quando a busca veio de tocar no nome de um alimento). */
+    trocando: String? = null,
 ) {
     val foco = remember { FocusRequester() }
     var criando by rememberSaveable { mutableStateOf(false) }
@@ -122,6 +124,14 @@ fun TelaBusca(
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .windowInsetsPadding(WindowInsets.ime),
     ) {
+        if (trocando != null) {
+            Text(
+                "Trocando \"$trocando\": o que você escolher aqui substitui esse alimento. Para somar, volte e toque em \"Adicionar alimento\".",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.tertiary,
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp),
+            )
+        }
         Row(Modifier.padding(start = 8.dp, end = 20.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onFechar) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Voltar") }
             TextField(

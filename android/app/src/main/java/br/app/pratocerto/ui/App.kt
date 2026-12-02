@@ -318,6 +318,7 @@ fun PratoCertoApp(vm: AppViewModel) {
             ocupado = ocupadoProduto,
             aviso = avisoBusca,
             onDispensarAviso = vm::dispensarAvisoBusca,
+            trocando = if (alvoBusca != BUSCA_NOVO) revisao?.itens?.firstOrNull { it.chave == alvoBusca }?.nome else null,
         )
         return
     }
@@ -348,6 +349,11 @@ fun PratoCertoApp(vm: AppViewModel) {
             onRemover = vm::remover,
             onTrocar = { busca = it },
             onAdicionar = { busca = BUSCA_NOVO },
+            jaRegistrado = if (r.editandoIds == null && r.combo == null) {
+                val ja = itens.filter { it.refeicao == r.refeicao }
+                if (ja.isEmpty()) null
+                else "Neste ${r.refeicao.lowercase()} você já registrou ${ja.size} ${if (ja.size == 1) "alimento" else "alimentos"} (${ja.sumOf { it.kcal }.toInt()} kcal). Eles continuam salvos; o que você adicionar aqui entra junto. Para mexer neles, salve e toque na refeição no diário."
+            } else null,
             onSalvarCombo = vm::salvarComoCombo,
             onTirarFoto = abrirCamera,
             onGaleria = abrirGaleria,

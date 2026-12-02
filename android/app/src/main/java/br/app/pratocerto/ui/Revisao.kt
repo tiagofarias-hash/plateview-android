@@ -88,6 +88,8 @@ fun TelaRevisao(
     onTirarFoto: () -> Unit = {},
     onGaleria: () -> Unit = {},
     onNomeCombo: (String) -> Unit = {},
+    /** Aviso do que já está registrado nesta refeição hoje (só ao montar uma refeição nova). */
+    jaRegistrado: String? = null,
 ) {
     val edicaoCombo = r.combo
     // Voltar com alimentos na tela pergunta antes, para não perder o que a pessoa montou.
@@ -144,6 +146,7 @@ fun TelaRevisao(
             r.erro?.let { item { Aviso(it, erro = true) } }
             if (r.observacao.isNotBlank()) item { Aviso(r.observacao, erro = false) }
             if (edicaoCombo == null) item { SeletorRefeicao(r.refeicao, onRefeicao) }
+            if (jaRegistrado != null) item { Aviso(jaRegistrado, erro = false) }
             if (r.itens.isNotEmpty()) {
                 item {
                     Text(
