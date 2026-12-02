@@ -84,6 +84,19 @@ export function produtoDoCodigo(raiz: unknown): Produto | null {
   return p && typeof p === "object" ? produtoDe(p as Record<string, unknown>) : null;
 }
 
+/** Nome do produto quando ele existe na base mas sem calorias (não dá para usar, mas dá para avisar). */
+export function nomeDoCodigo(raiz: unknown): string | null {
+  const r = (raiz ?? {}) as Record<string, unknown>;
+  if (num(r.status) === 0) return null;
+  const p = r.product;
+  if (!p || typeof p !== "object") return null;
+  const o = p as Record<string, unknown>;
+  const nome = txt(o.product_name_pt) || txt(o.product_name);
+  if (!nome) return null;
+  const marca = txt(o.brands).split(",")[0].trim();
+  return marca && !nome.toLowerCase().includes(marca.toLowerCase()) ? `${nome} (${marca})` : nome;
+}
+
 export type Buscador = (url: string) => Promise<unknown>;
 
 /** Busca real: tenta cada endereço até um responder. */
@@ -164,18 +177,34 @@ export async function buscarProdutos(
   return { produtos, fonte: "openfoodfacts" };
 }
 
-/** Busca por código de barras. Produto achado fica 30 dias na memória. */
+/** Busca por código de barras. Produto achado fica 30 dias na memória. [nome] vem quando o produto existe mas sem tabela. */
 export async function buscarPorCodigo(
   kv: Cache,
   codigo: string,
   buscar: Buscador = buscadorHttp,
-): Promise<{ produto: Produto | null; fonte: "memoria" | "openfoodfacts" }> {
+): Promise<{ produto: Produto | null; nome?: string | null; fonte: "memoria" | "openfoodfacts" }> {
   const limpo = codigo.replace(/\D/g, "");
   if (limpo.length < 8 || limpo.length > 14) return { produto: null, fonte: "openfoodfacts" };
   const chave = `prod:c:${limpo}`;
   const guardado = await lerMemoria(kv, chave);
   if (guardado) return { produto: JSON.parse(guardado) as Produto, fonte: "memoria" };
-  const produto = await tentar(urlsDoCodigo(limpo), buscar, produtoDoCodigo);
+  // Segue para o próximo endereço enquanto não achar um produto usável; só falha se nenhum respondeu.
+  let produto: Produto | null = null;
+  let nome: string | null = null;
+  let respondeu = false;
+  let ultimoErro: unknown = new Error("sem_endereco");
+  for (const u of urlsDoCodigo(limpo)) {
+    try {
+      const raiz = await buscar(u);
+      respondeu = true;
+      produto = produtoDoCodigo(raiz);
+      if (produto) break;
+      nome = nome ?? nomeDoCodigo(raiz);
+    } catch (e) {
+      ultimoErro = e;
+    }
+  }
+  if (!produto && !respondeu) throw ultimoErro;
   if (produto) await guardarMemoria(kv, chave, JSON.stringify(produto));
-  return { produto, fonte: "openfoodfacts" };
+  return { produto, nome, fonte: "openfoodfacts" };
 }

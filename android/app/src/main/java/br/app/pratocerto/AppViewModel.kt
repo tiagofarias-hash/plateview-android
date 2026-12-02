@@ -392,7 +392,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 val p = api.produtoPorCodigo(cobranca.comprovante, codigo)
                 if (p == null) {
                     codigoSemCadastro = codigo.filter { it.isDigit() }
-                    _avisoBusca.value = "Ainda não temos o código $codigo. Toque em \"Foto da tabela\" e fotografe a tabela nutricional: o produto fica salvo para você e para todos que escanearem este código."
+                    val achado = api.nomeSemTabela
+                    _avisoBusca.value = if (achado != null)
+                        "Achamos o produto \"$achado\", mas sem a tabela nutricional. Toque em \"Foto da tabela\" e fotografe a tabela: o produto fica salvo para você e para todos que escanearem este código."
+                    else
+                        "Ainda não temos o código $codigo. Toque em \"Foto da tabela\" e fotografe a tabela nutricional: o produto fica salvo para você e para todos que escanearem este código."
                 } else {
                     usarProduto(p, onPronto)
                 }

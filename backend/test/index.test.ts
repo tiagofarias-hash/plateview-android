@@ -257,4 +257,24 @@ describe("produtos de marca", () => {
     expect(sem.status).toBe(404);
     expect((await buscarPorCodigo(kvFalso() as never, "123", async () => busca)).produto).toBeNull();
   });
+
+  it("produto sem calorias devolve o nome, e a memória quebrada não derruba a consulta", async () => {
+    const semTabela = { status: 1, product: { code: "7891025113874", product_name: "Fortini complete baunilha 800g", brands: "Danone" } };
+    const r = await buscarPorCodigo(kvFalso() as never, "7891025113874", async () => semTabela);
+    expect(r.produto).toBeNull();
+    expect(r.nome).toBe("Fortini complete baunilha 800g (Danone)");
+    const quebrada = { get: async () => { throw new Error("limite"); }, put: async () => { throw new Error("limite"); } };
+    const ok = await buscarPorCodigo(quebrada as never, "7891234567890", async () => ({ status: 1, product: busca.products[0] }));
+    expect(ok.produto).not.toBeNull();
+  });
+
+  it("código de 12 dígitos é procurado com e sem zero na frente", async () => {
+    const vistos: string[] = [];
+    const r = await buscarPorCodigo(kvFalso() as never, "047565434758", async (u) => {
+      vistos.push(u);
+      return u.includes("/0047565434758") ? { status: 0 } : { status: 1, product: busca.products[0] };
+    });
+    expect(r.produto).not.toBeNull();
+    expect(vistos.length).toBeGreaterThan(1);
+  });
 });

@@ -76,10 +76,10 @@ private data class RespostaProduto(val produto: ProdutoExterno? = null)
 private data class PedidoAnalise(val imagem_base64: String, val tipo: String)
 
 @Serializable
-private data class RespostaErro(val erro: String = "", val mensagem: String? = null)
+private data class RespostaErro(val erro: String = "", val mensagem: String? = null, val nome: String? = null)
 
 /** Erro com mensagem pronta para mostrar ao usuário. */
-class ErroApi(mensagem: String, val semAssinatura: Boolean = false, val naoEncontrado: Boolean = false) : Exception(mensagem)
+class ErroApi(mensagem: String, val semAssinatura: Boolean = false, val naoEncontrado: Boolean = false, val nome: String? = null) : Exception(mensagem)
 
 class ApiAnalise(private val baseUrl: String) {
     private val json = Json { ignoreUnknownKeys = true }
@@ -112,13 +112,21 @@ class ApiAnalise(private val baseUrl: String) {
             json.decodeFromString<RespostaProdutos>(it).produtos
         }
 
-    /** Produto pelo código de barras; null se ninguém cadastrou. */
-    suspend fun produtoPorCodigo(comprovante: String?, codigo: String): ProdutoExterno? =
-        try {
+    /** Nome do produto quando o código existe na base mas sem tabela nutricional (da última consulta sem resultado). */
+    var nomeSemTabela: String? = null
+        private set
+
+    /** Produto pelo código de barras; null se ninguém cadastrou (ou se cadastrou sem tabela: veja [nomeSemTabela]). */
+    suspend fun produtoPorCodigo(comprovante: String?, codigo: String): ProdutoExterno? {
+        nomeSemTabela = null
+        return try {
             pegar("/v1/produto?codigo=${codigo.filter { it.isDigit() }}", comprovante) { json.decodeFromString<RespostaProduto>(it).produto }
         } catch (e: ErroApi) {
-            if (e.naoEncontrado) null else throw e
+            if (!e.naoEncontrado) throw e
+            nomeSemTabela = e.nome
+            null
         }
+    }
 
     private suspend fun <T> pegar(caminho: String, comprovante: String?, ler: (String) -> T): T = withContext(Dispatchers.IO) {
         val req = Request.Builder().url("$baseUrl$caminho").header("X-Comprovante", comprovante.orEmpty()).get().build()
@@ -131,6 +139,7 @@ class ApiAnalise(private val baseUrl: String) {
                     erro?.mensagem ?: "O servidor respondeu com erro ${resp.code}.",
                     semAssinatura = resp.code == 402,
                     naoEncontrado = resp.code == 404,
+                    nome = erro?.nome,
                 )
             }
         } catch (e: IOException) {

@@ -123,7 +123,7 @@ export async function tratar(req: Request, env: Env, deps: Dependencias): Promis
         const p = r.produto;
         await semFalhar(() => com.salvarProduto({ ...p, codigo: p.codigo ?? codigo }), undefined);
       }
-      return r.produto ? json(r) : json({ erro: "nao_encontrado" }, 404);
+      return r.produto ? json(r) : json({ erro: "nao_encontrado", nome: r.nome ?? null }, 404);
     } catch (e) {
       console.error("falha em produtos", e instanceof Error ? e.message : "erro desconhecido");
       return json({ erro: "fonte_indisponivel", mensagem: "O banco de produtos não respondeu agora. Tente de novo em instantes." }, 502);
