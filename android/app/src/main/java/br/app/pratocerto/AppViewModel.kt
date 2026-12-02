@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
@@ -363,6 +364,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val ocupadoProduto: StateFlow<Boolean> = _ocupadoProduto.asStateFlow()
     private val _avisoBusca = MutableStateFlow<String?>(null)
     val avisoBusca: StateFlow<String?> = _avisoBusca.asStateFlow()
+
+    init {
+        // O aviso vermelho some sozinho depois de 10 segundos.
+        viewModelScope.launch {
+            _avisoBusca.collectLatest { texto ->
+                if (texto != null) {
+                    kotlinx.coroutines.delay(10_000)
+                    _avisoBusca.compareAndSet(texto, null)
+                }
+            }
+        }
+    }
 
     fun dispensarAvisoBusca() {
         _avisoBusca.value = null
