@@ -1,6 +1,6 @@
 # Política de Privacidade do PratoCerto
 
-Última atualização: [DATA DA PUBLICAÇÃO]
+Última atualização: 02 de dezembro de 2026
 
 O PratoCerto é um app para registrar refeições e estimar calorias e nutrientes. Esta política explica, em linguagem simples, quais dados o app usa, para quê e quais são os seus direitos, de acordo com a Lei Geral de Proteção de Dados (Lei 13.709/2018, LGPD).
 
