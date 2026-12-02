@@ -268,6 +268,15 @@ describe("produtos de marca", () => {
     expect(ok.produto).not.toBeNull();
   });
 
+  it("política de privacidade abre sem login", async () => {
+    const r = await tratar(new Request("https://api/privacidade"), env(), deps());
+    expect(r.status).toBe(200);
+    expect(r.headers.get("content-type")).toContain("text/html");
+    const t = await r.text();
+    expect(t).toContain("Política de Privacidade do PratoCerto");
+    expect(t).toContain("contato.pratocerto@gmail.com");
+  });
+
   it("código de 12 dígitos é procurado com e sem zero na frente", async () => {
     const vistos: string[] = [];
     const r = await buscarPorCodigo(kvFalso() as never, "047565434758", async (u) => {

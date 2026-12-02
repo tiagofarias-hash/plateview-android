@@ -4,6 +4,7 @@ import { consumirFoto, devolverFoto } from "./limite";
 import { lerRotulo, type Rotulo } from "./rotulo";
 import { buscarPorCodigo, buscarProdutos, type Buscador } from "./produtos";
 import { cacheD1 } from "./cacheD1";
+import { PAGINA_PRIVACIDADE } from "./privacidade";
 import { aplicarFatores, comunidadeD1, limparCorrecoes, type Comunidade } from "./comunidade";
 import { hojeBrasil } from "./limite";
 import type { Produto } from "./produtos";
@@ -75,6 +76,10 @@ function comprovante(req: Request): string | null {
 export async function tratar(req: Request, env: Env, deps: Dependencias): Promise<Response> {
   const url = new URL(req.url);
   if (req.method === "GET" && url.pathname === "/v1/saude") return json({ ok: true });
+  // Política de privacidade pública (endereço pedido pelo Google Play).
+  if (req.method === "GET" && url.pathname === "/privacidade") {
+    return new Response(PAGINA_PRIVACIDADE, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=3600" } });
+  }
 
   if (req.method === "POST" && url.pathname === "/v1/assinatura") {
     const token = comprovante(req);
