@@ -129,8 +129,8 @@ fun PratoCertoApp(vm: AppViewModel) {
     val gerenciar = { abrirLink(Cobranca.linkGerenciar()) }
     var aba by rememberSaveable { mutableStateOf(Aba.HOJE) }
 
-    var busca by remember { mutableStateOf<Long?>(null) }
-    var textoBusca by remember { mutableStateOf("") }
+    var busca by rememberSaveable { mutableStateOf<Long?>(null) }
+    var textoBusca by rememberSaveable { mutableStateOf("") }
     var editarMeta by remember { mutableStateOf(false) }
     val avisoBackup by vm.avisoBackup.collectAsStateWithLifecycle()
     var backupParaRestaurar by remember { mutableStateOf<Uri?>(null) }
@@ -157,7 +157,8 @@ fun PratoCertoApp(vm: AppViewModel) {
     val avisoBusca by vm.avisoBusca.collectAsStateWithLifecycle()
     // Produto escolhido (marca, código de barras ou rótulo): entra na refeição ou troca o alimento, já com a porção usual.
     val aoTerProduto: (br.app.pratocerto.dados.Alimento, Double) -> Unit = { alimento, gramas ->
-        val alvo = busca
+        // Se a tela foi recriada enquanto a câmera estava aberta, o produto ainda entra na refeição que está sendo montada.
+        val alvo = busca ?: if (vm.revisao.value != null) BUSCA_NOVO else null
         if (alvo != null) {
             if (alvo == BUSCA_NOVO) vm.adicionar(alimento, gramas) else vm.trocar(alvo, alimento)
         }
