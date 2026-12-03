@@ -144,6 +144,9 @@ class Taco(val alimentos: List<Alimento>) {
             "pao de forma" to "forma", "pao bisnaguinha" to "pao leite", "bisnaguinha" to "pao leite",
             "carne seca" to "charque", "carne de sol" to "carne sol", "cachorro quente" to "hot dog", "cafe com leite" to "cafe com leite", "cafe puro" to "cafe preto", "cafe sem acucar" to "cafe preto sem",
             "pao doce" to "pao doce", "massinha" to "pao doce", "pao de batata" to "pao leite",
+            // Laranja de umbigo (navel) é a laranja-baía da TACO; vale também a grafia errada "imbigo".
+            "laranja de umbigo" to "laranja baia", "laranja umbigo" to "laranja baia", "laranja de imbigo" to "laranja baia",
+            "laranja imbigo" to "laranja baia", "laranja bahia" to "laranja baia", "laranja de bahia" to "laranja baia",
             "acai na tigela" to "acai", "peito de peru" to "peru", "refri" to "refrigerante", "gelado" to "picole",
         )
         private val SINONIMOS = mapOf(
@@ -156,6 +159,7 @@ class Taco(val alimentos: List<Alimento>) {
             "mamao" to listOf("papaia"), "gelatina" to listOf("gelatina"), "tomate" to listOf("tomate"),
             "yogurte" to listOf("iogurte"),
             // Sul do Brasil: beijinho é "branquinho" e brigadeiro é "negrinho".
+            "umbigo" to listOf("baia"), "imbigo" to listOf("baia"), "umbiguda" to listOf("baia"),
             "branquinho" to listOf("beijinho"), "negrinho" to listOf("brigadeiro"),
             // Pão francês tem muitos nomes: "careca" sozinho já basta.
             "careca" to listOf("pao frances"), "paozinho" to listOf("pao frances"), "francesinho" to listOf("pao frances"),

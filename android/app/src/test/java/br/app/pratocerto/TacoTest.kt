@@ -95,6 +95,10 @@ class TacoTest {
         assertTrue(taco.buscar("nescau").any { it.nome.startsWith("Achocolatado") })
         assertTrue(taco.buscar("whey isolado").isNotEmpty())
         assertTrue(taco.buscar("whey").size >= 3)
+        // Laranja de umbigo = laranja-baía, mesmo digitada errada.
+        assertTrue(taco.buscar("laranja de umbigo").any { it.nome.startsWith("Laranja, baía, crua") })
+        assertTrue(taco.buscar("laranja imbigo").any { it.nome.startsWith("Laranja, baía, crua") })
+        assertTrue(taco.buscar("umbigo").any { it.nome.startsWith("Laranja, baía") })
         // Pastéis doces: a pessoa digita sem acento e com "e" no meio.
         assertTrue(taco.buscar("maca e canela").any { it.nome.startsWith("Pastel de maçã") })
         assertTrue(taco.buscar("pastel de banana").any { it.nome.startsWith("Pastel de banana") })
