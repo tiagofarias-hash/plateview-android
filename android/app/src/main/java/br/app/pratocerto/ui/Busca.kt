@@ -106,6 +106,8 @@ fun TelaBusca(
     onDispensarAviso: () -> Unit = {},
     /** Nome do item que será substituído (quando a busca veio de tocar no nome de um alimento). */
     trocando: String? = null,
+    /** Presente quando o aviso é um erro que a pessoa pode reportar. */
+    onEnviarRelatorio: (() -> Unit)? = null,
 ) {
     val foco = remember { FocusRequester() }
     var criando by rememberSaveable { mutableStateOf(false) }
@@ -171,6 +173,9 @@ fun TelaBusca(
                     .clickable(onClick = onDispensarAviso)
                     .padding(12.dp),
             )
+            if (onEnviarRelatorio != null) {
+                TextButton(onClick = onEnviarRelatorio, modifier = Modifier.padding(horizontal = 12.dp)) { Text("Enviar relatório do erro") }
+            }
         }
         if (texto.isBlank()) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {

@@ -90,6 +90,8 @@ fun TelaRevisao(
     onNomeCombo: (String) -> Unit = {},
     /** Aviso do que já está registrado nesta refeição hoje (só ao montar uma refeição nova). */
     jaRegistrado: String? = null,
+    /** Presente quando o erro mostrado pode ser reportado pela pessoa. */
+    onEnviarRelatorio: (() -> Unit)? = null,
 ) {
     val edicaoCombo = r.combo
     // Voltar com alimentos na tela pergunta antes, para não perder o que a pessoa montou.
@@ -143,7 +145,16 @@ fun TelaRevisao(
                 item { Carregando() }
                 return@LazyColumn
             }
-            r.erro?.let { item { Aviso(it, erro = true) } }
+            r.erro?.let {
+                item {
+                    Column {
+                        Aviso(it, erro = true)
+                        if (onEnviarRelatorio != null) {
+                            androidx.compose.material3.TextButton(onClick = onEnviarRelatorio) { Text("Enviar relatório do erro") }
+                        }
+                    }
+                }
+            }
             if (r.observacao.isNotBlank()) item { Aviso(r.observacao, erro = false) }
             if (edicaoCombo == null) item { SeletorRefeicao(r.refeicao, onRefeicao) }
             if (jaRegistrado != null) item { Aviso(jaRegistrado, erro = false) }

@@ -8,6 +8,7 @@ import { PAGINA_PRIVACIDADE } from "./privacidade";
 import { aplicarFatores, comunidadeD1, limparCorrecoes, type Comunidade } from "./comunidade";
 import { hojeBrasil } from "./limite";
 import type { Produto } from "./produtos";
+import { errosD1, limparRelatorio, type RegistroErros } from "./erros";
 import { buscarCompra, interpretar, type Assinatura, type ContaServico } from "./play";
 
 export interface Env {
@@ -21,6 +22,10 @@ export interface Env {
   USO: KVNamespace;
   /** Banco D1 com o que vem de todos os usuários (correções de peso e produtos escaneados). Opcional. */
   BANCO?: D1Database;
+  /** Chave do Resend para os alertas por e-mail (segredo). Opcional. */
+  RESEND_CHAVE?: string;
+  /** E-mail que recebe os alertas. */
+  ALERTA_EMAIL?: string;
 }
 
 const TIPOS: TipoImagem[] = ["image/jpeg", "image/png", "image/webp"];
@@ -51,6 +56,8 @@ export interface Dependencias {
   buscadorProdutos?: Buscador;
   /** Aprendizado coletivo; sem ele, o servidor funciona igual, só não aprende. */
   comunidade?: Comunidade;
+  /** Registro de erros e alertas; sem ele, só vai para o log. */
+  erros?: RegistroErros;
 }
 
 /** Nunca deixa uma falha do aprendizado coletivo atrapalhar o pedido principal. */
@@ -61,6 +68,13 @@ async function semFalhar<T>(f: () => Promise<T>, padrao: T): Promise<T> {
     console.error("falha na comunidade", e instanceof Error ? e.message : "erro desconhecido");
     return padrao;
   }
+}
+
+/** Anota um erro do servidor sem nunca atrapalhar a resposta. */
+async function anotarErro(deps: Dependencias, tipo: string, e: unknown, tela: string): Promise<void> {
+  if (!deps.erros) return;
+  const mensagem = e instanceof Error ? e.message : "erro desconhecido";
+  await semFalhar(() => deps.erros!.registrar({ origem: "servidor", tipo, mensagem: mensagem || tipo, tela }), undefined);
 }
 
 function codigoValido(c: string | null | undefined): string | null {
@@ -106,6 +120,7 @@ export async function tratar(req: Request, env: Env, deps: Dependencias): Promis
       } catch (e) {
         if (daComunidade.length > 0) return json({ produtos: daComunidade, fonte: "comunidade" });
         console.error("falha em produtos", e instanceof Error ? e.message : "erro desconhecido");
+        await anotarErro(deps, "fonte_indisponivel", e, "busca de produtos");
         return json({ erro: "fonte_indisponivel", mensagem: "O banco de produtos não respondeu agora. Tente de novo em instantes." }, 502);
       }
     }
@@ -131,8 +146,24 @@ export async function tratar(req: Request, env: Env, deps: Dependencias): Promis
       return r.produto ? json(r) : json({ erro: "nao_encontrado", nome: r.nome ?? null }, 404);
     } catch (e) {
       console.error("falha em produtos", e instanceof Error ? e.message : "erro desconhecido");
+      await anotarErro(deps, "fonte_indisponivel", e, "código de barras");
       return json({ erro: "fonte_indisponivel", mensagem: "O banco de produtos não respondeu agora. Tente de novo em instantes." }, 502);
     }
+  }
+
+  // Relatório de erro enviado pelo app (só quando a pessoa toca em "Enviar relatório").
+  if (req.method === "POST" && url.pathname === "/v1/erros") {
+    if (!comprovante(req)) return json({ erro: "sem_assinatura" }, 402);
+    let corpo: unknown;
+    try {
+      corpo = await req.json();
+    } catch {
+      return json({ erro: "corpo_invalido" }, 400);
+    }
+    const r = limparRelatorio(corpo);
+    if (!r) return json({ erro: "corpo_invalido" }, 400);
+    if (deps.erros) await semFalhar(() => deps.erros!.registrar(r), undefined);
+    return json({ ok: true });
   }
 
   // Correções de peso das fotos, anônimas: alimento, peso que a foto disse e peso salvo. Uma vez por dia por usuário.
@@ -222,6 +253,7 @@ export async function tratar(req: Request, env: Env, deps: Dependencias): Promis
     await devolverFoto(env.USO, usuario);
     if (e instanceof ErroAnalise) return json({ erro: e.codigo, mensagem: e.message }, 422);
     console.error("falha na análise", e instanceof Error ? e.message : "erro desconhecido");
+    await anotarErro(deps, "falha_analise", e, ehRotulo ? "foto do rótulo" : "foto do prato");
     return json({ erro: "falha_temporaria", mensagem: "Não conseguimos analisar agora. Tente de novo." }, 502);
   }
 }
@@ -256,6 +288,9 @@ export default {
       analisarFoto: (imagem, tipo) => analisarFoto(cliente, imagem, tipo),
       lerRotulo: (imagem, tipo) => lerRotulo(cliente, imagem, tipo),
       comunidade: env.BANCO ? comunidadeD1(env.BANCO) : undefined,
+      erros: env.BANCO
+        ? errosD1(env.BANCO, { chaveResend: env.RESEND_CHAVE, destino: env.ALERTA_EMAIL ?? "contato.pratocerto@gmail.com" })
+        : undefined,
     });
   },
 };

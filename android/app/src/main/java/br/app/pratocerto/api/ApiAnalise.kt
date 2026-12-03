@@ -76,6 +76,9 @@ private data class RespostaProduto(val produto: ProdutoExterno? = null)
 private data class PedidoAnalise(val imagem_base64: String, val tipo: String)
 
 @Serializable
+data class RelatorioErro(val tipo: String, val mensagem: String, val tela: String, val versao: String, val aparelho: String)
+
+@Serializable
 private data class RespostaErro(val erro: String = "", val mensagem: String? = null, val nome: String? = null)
 
 /** Erro com mensagem pronta para mostrar ao usuário. */
@@ -172,6 +175,20 @@ class ApiAnalise(private val baseUrl: String) {
             }
         } catch (e: IOException) {
             null
+        }
+    }
+
+    /** Relatório de erro que a pessoa escolheu enviar (sem fotos nem refeições). true se o servidor recebeu. */
+    suspend fun enviarRelatorio(comprovante: String?, r: RelatorioErro): Boolean = withContext(Dispatchers.IO) {
+        val req = Request.Builder()
+            .url("$baseUrl/v1/erros")
+            .header("X-Comprovante", comprovante.orEmpty())
+            .post(json.encodeToString(r).toRequestBody("application/json".toMediaType()))
+            .build()
+        try {
+            produtosHttp.newCall(req).execute().use { it.isSuccessful }
+        } catch (e: IOException) {
+            false
         }
     }
 

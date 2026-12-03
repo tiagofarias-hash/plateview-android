@@ -287,3 +287,43 @@ describe("produtos de marca", () => {
     expect(vistos.length).toBeGreaterThan(1);
   });
 });
+
+describe("relatórios de erro", () => {
+  function relatorio(corpo: unknown, comprovante = "comprovante-ativo") {
+    return new Request("https://api/v1/erros", {
+      method: "POST",
+      headers: { "x-comprovante": comprovante, "content-type": "application/json" },
+      body: JSON.stringify(corpo),
+    });
+  }
+
+  it("registra o relatório do app, cortando o tamanho", async () => {
+    const vistos: unknown[] = [];
+    const d = deps({ erros: { registrar: async (r) => void vistos.push(r) } });
+    const r = await tratar(relatorio({ tipo: "erro_servidor", mensagem: "x".repeat(900), tela: "foto do prato", versao: "0.1.0 (47)", aparelho: "SM-A546E", extra: "ignorado" }), env(), d);
+    expect(r.status).toBe(200);
+    expect(vistos).toHaveLength(1);
+    expect(vistos[0]).toMatchObject({ origem: "app", tipo: "erro_servidor", tela: "foto do prato", aparelho: "SM-A546E" });
+    expect((vistos[0] as { mensagem: string }).mensagem.length).toBe(400);
+    expect(vistos[0]).not.toHaveProperty("extra");
+  });
+
+  it("exige comprovante e corpo válido", async () => {
+    const d = deps({ erros: { registrar: async () => {} } });
+    expect((await tratar(relatorio({ tipo: "a", mensagem: "b" }, ""), env(), d)).status).toBe(402);
+    expect((await tratar(relatorio({ tipo: "", mensagem: "b" }), env(), d)).status).toBe(400);
+  });
+
+  it("anota falha do servidor sem atrapalhar a resposta", async () => {
+    const vistos: { tipo: string }[] = [];
+    const d = deps({
+      analisarFoto: async () => { throw new Error("modelo fora do ar"); },
+      erros: { registrar: async (r) => void vistos.push(r) },
+    });
+    const r = await tratar(pedido(fotoValida), env(), d);
+    expect(r.status).toBe(502);
+    expect(vistos).toMatchObject([{ tipo: "falha_analise" }]);
+    const quebrado = deps({ analisarFoto: async () => { throw new Error("x"); }, erros: { registrar: async () => { throw new Error("banco caiu"); } } });
+    expect((await tratar(pedido(fotoValida), env(), quebrado)).status).toBe(502);
+  });
+});

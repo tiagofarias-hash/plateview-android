@@ -1,6 +1,6 @@
 # Política de Privacidade do PratoCerto
 
-Última atualização: 02 de dezembro de 2026
+Última atualização: 03 de dezembro de 2026
 
 O PratoCerto é um app para registrar refeições e estimar calorias e nutrientes. Esta política explica, em linguagem simples, quais dados o app usa, para quê e quais são os seus direitos, de acordo com a Lei Geral de Proteção de Dados (Lei 13.709/2018, LGPD).
 
@@ -28,6 +28,8 @@ Quando você corrige o peso que a foto estimou, o app envia **apenas três infor
 
 Base legal: legítimo interesse em melhorar o serviço (art. 7º, IX, da LGPD), com dados minimizados e sem identificação. Para desligar, abra **Conta > Privacidade > Ajudar a melhorar as fotos**. Ao desligar, as correções que ainda não foram enviadas são apagadas do celular.
 
+**Relatórios de erro (só se você tocar em "Enviar relatório do erro").** Quando algo dá errado, o app mostra esse botão. Se você tocar, enviamos o tipo do erro, a tela onde aconteceu, a versão do app e o modelo do celular. Não vão fotos, refeições, nome nem e-mail. Usamos só para corrigir o problema. Erros do próprio servidor também são anotados, sem dados seus.
+
 ## 4. Com quem compartilhamos
 
 - **Anthropic** (análise das fotos por inteligência artificial).
@@ -43,6 +45,7 @@ Não vendemos dados e não mostramos anúncios.
 - Contagem de fotos do dia: até 2 dias.
 - Situação da assinatura: até 10 minutos.
 - Buscas de produtos: até 30 dias.
+- Relatórios de erro: até 30 dias.
 - Produtos lidos por rótulo e somas das correções de peso: enquanto o app existir, pois não identificam ninguém.
 
 ## 6. Seus direitos

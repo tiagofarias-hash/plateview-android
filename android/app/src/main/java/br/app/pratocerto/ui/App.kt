@@ -165,6 +165,16 @@ fun PratoCertoApp(vm: AppViewModel) {
     val externo by vm.externo.collectAsStateWithLifecycle()
     val ocupadoProduto by vm.ocupadoProduto.collectAsStateWithLifecycle()
     val avisoBusca by vm.avisoBusca.collectAsStateWithLifecycle()
+    val ultimoErro by vm.ultimoErro.collectAsStateWithLifecycle()
+    val enviarRelatorio: () -> Unit = {
+        vm.enviarRelatorio { ok ->
+            android.widget.Toast.makeText(
+                ctx,
+                if (ok) "Relatório enviado. Obrigado!" else "Não consegui enviar agora. Tente de novo mais tarde.",
+                android.widget.Toast.LENGTH_LONG,
+            ).show()
+        }
+    }
     // Produto escolhido (marca, código de barras ou rótulo): entra na refeição ou troca o alimento, já com a porção usual.
     val aoTerProduto: (br.app.pratocerto.dados.Alimento, Double) -> Unit = { alimento, gramas ->
         // Se a tela foi recriada enquanto a câmera estava aberta, o produto ainda entra na refeição que está sendo montada.
@@ -318,6 +328,7 @@ fun PratoCertoApp(vm: AppViewModel) {
             ocupado = ocupadoProduto,
             aviso = avisoBusca,
             onDispensarAviso = vm::dispensarAvisoBusca,
+            onEnviarRelatorio = if (ultimoErro != null && avisoBusca != null) enviarRelatorio else null,
             trocando = if (alvoBusca != BUSCA_NOVO) revisao?.itens?.firstOrNull { it.chave == alvoBusca }?.nome else null,
         )
         return
@@ -354,6 +365,7 @@ fun PratoCertoApp(vm: AppViewModel) {
                 if (ja.isEmpty()) null
                 else "Neste ${r.refeicao.lowercase()} você já registrou ${ja.size} ${if (ja.size == 1) "alimento" else "alimentos"} (${ja.sumOf { it.kcal }.toInt()} kcal). Eles continuam salvos; o que você adicionar aqui entra junto. Para mexer neles, salve e toque na refeição no diário."
             } else null,
+            onEnviarRelatorio = if (ultimoErro != null && r.erro != null) enviarRelatorio else null,
             onSalvarCombo = vm::salvarComoCombo,
             onTirarFoto = abrirCamera,
             onGaleria = abrirGaleria,

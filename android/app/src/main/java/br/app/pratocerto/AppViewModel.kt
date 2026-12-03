@@ -346,6 +346,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     is ErroApi -> e.message.orEmpty()
                     else -> "Resposta inesperada do servidor (${e.javaClass.simpleName})."
                 }
+                anotarErro("busca de produtos", e)
                 if (guardado != null && guardado.produtos.isNotEmpty()) {
                     EstadoExterno(t, produtos = guardado.produtos, nota = "$motivo Mostrando o que você já tinha consultado.")
                 } else {
@@ -362,6 +363,30 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _ocupadoProduto = MutableStateFlow(false)
     val ocupadoProduto: StateFlow<Boolean> = _ocupadoProduto.asStateFlow()
+    private val _ultimoErro = MutableStateFlow<br.app.pratocerto.api.RelatorioErro?>(null)
+    /** Último erro que apareceu para a pessoa; habilita o botão "Enviar relatório do erro". */
+    val ultimoErro: StateFlow<br.app.pratocerto.api.RelatorioErro?> = _ultimoErro.asStateFlow()
+
+    private fun anotarErro(tela: String, e: Exception) {
+        val tipo = if (e is ErroApi) "erro_servidor" else e.javaClass.simpleName.ifBlank { "erro" }
+        val msg = (e.message ?: "sem mensagem").take(300)
+        _ultimoErro.value = br.app.pratocerto.api.RelatorioErro(
+            tipo = tipo, mensagem = msg, tela = tela,
+            versao = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+            aparelho = android.os.Build.MODEL.orEmpty().take(40),
+        )
+    }
+
+    /** Envia o último erro ao servidor, só quando a pessoa toca no botão. Devolve se deu certo. */
+    fun enviarRelatorio(onFim: (Boolean) -> Unit) {
+        val r = _ultimoErro.value ?: return onFim(false)
+        viewModelScope.launch {
+            val ok = api.enviarRelatorio(cobranca.comprovante, r)
+            if (ok) _ultimoErro.value = null
+            onFim(ok)
+        }
+    }
+
     private val _avisoBusca = MutableStateFlow<String?>(null)
     val avisoBusca: StateFlow<String?> = _avisoBusca.asStateFlow()
 
@@ -371,7 +396,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             _avisoBusca.collectLatest { texto ->
                 if (texto != null) {
                     kotlinx.coroutines.delay(10_000)
-                    _avisoBusca.compareAndSet(texto, null)
+                    if (_avisoBusca.compareAndSet(texto, null)) _ultimoErro.value = null
                 }
             }
         }
@@ -379,6 +404,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun dispensarAvisoBusca() {
         _avisoBusca.value = null
+        _ultimoErro.value = null
     }
 
     /** Guarda o produto no celular (uma vez só por código de barras) e entrega o alimento já com a porção usual. */
@@ -394,6 +420,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun lerCodigo(codigo: String, onPronto: (Alimento, Double) -> Unit) {
         viewModelScope.launch {
             _ocupadoProduto.value = true
+            _ultimoErro.value = null
             try {
                 // Produto já consultado antes: está salvo no celular, não precisa de internet.
                 val salvo = dao.proprioPorCodigo(codigo.filter { it.isDigit() })
@@ -420,9 +447,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     cobranca.atualizar()
                     _mostrarAssinatura.value = true
                 } else {
+                    anotarErro("código de barras", e)
                     _avisoBusca.value = e.message
                 }
             } catch (e: Exception) {
+                anotarErro("código de barras", e)
                 _avisoBusca.value = "Não consegui consultar o código de barras (${e.javaClass.simpleName}). Tente de novo."
             } finally {
                 _ocupadoProduto.value = false
@@ -437,6 +466,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun lerRotulo(ctx: Context, uri: Uri, onPronto: (Alimento, Double) -> Unit) {
         viewModelScope.launch {
             _ocupadoProduto.value = true
+            _ultimoErro.value = null
             try {
                 val imagem = withContext(Dispatchers.Default) { Fotos.paraJpegBase64(ctx, uri, 1600) }
                 val codigo = codigoSemCadastro
@@ -460,9 +490,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     cobranca.atualizar()
                     _mostrarAssinatura.value = true
                 } else {
+                    anotarErro("foto da tabela", e)
                     _avisoBusca.value = e.message
                 }
             } catch (e: Exception) {
+                anotarErro("foto da tabela", e)
                 _avisoBusca.value = e.message ?: "Algo deu errado. Tente de novo."
             } finally {
                 _ocupadoProduto.value = false
@@ -609,9 +641,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     cobranca.atualizar()
                     _mostrarAssinatura.value = true
                 } else {
+                    anotarErro("foto do prato", e)
                     _revisao.update { it?.copy(carregando = false, erro = e.message) }
                 }
             } catch (e: Exception) {
+                anotarErro("foto do prato", e)
                 _revisao.update { it?.copy(carregando = false, erro = e.message ?: "Algo deu errado. Tente de novo.") }
             }
         }
