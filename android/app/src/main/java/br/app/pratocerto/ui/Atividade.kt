@@ -25,6 +25,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,6 +45,10 @@ import java.util.Locale
 
 private val PT_BR = Locale.forLanguageTag("pt-BR")
 private fun milhar(n: Int): String = NumberFormat.getIntegerInstance(PT_BR).format(n)
+private fun rotuloDia(d: LocalDate): String =
+    d.dayOfWeek.getDisplayName(TextStyle.FULL, PT_BR).replaceFirstChar { it.uppercase() } + ", " + d.dayOfMonth + " de " +
+        d.month.getDisplayName(TextStyle.SHORT, PT_BR).removeSuffix(".")
+
 private fun decimal(d: Double): String = String.format(PT_BR, "%.1f", d)
 
 /** O cartão do Diário só ocupa espaço quando tem o que mostrar. */
@@ -154,6 +162,8 @@ fun TelaAtividade(
     onAtualizar: () -> Unit,
     onDesconectar: () -> Unit,
 ) {
+    // Sempre abre no dia de hoje; tocar numa barra mostra só aquele dia.
+    var diaEscolhido by remember(hoje) { mutableStateOf(hoje) }
     Column(
         Modifier.fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
@@ -169,7 +179,7 @@ fun TelaAtividade(
                     "Falta liberar a leitura das calorias dos treinos. Toque para completar.", "Liberar", onConectarHealth, null,
                 )
             }
-            Conectada(estado, hoje, onAtualizar, onDesconectar)
+            Conectada(estado, hoje, diaEscolhido, { diaEscolhido = it }, onAtualizar, onDesconectar)
         } else {
             Conectar(estado, onConectarHealth, onUsarSensor, onInstalarHealth, onAjustesHealth, onAgoraNao)
         }
@@ -239,24 +249,40 @@ private fun Conectar(
 }
 
 @Composable
-private fun Conectada(estado: EstadoAtividade, hoje: LocalDate, onAtualizar: () -> Unit, onDesconectar: () -> Unit) {
-    val d = estado.dias[hoje]
+private fun Conectada(
+    estado: EstadoAtividade,
+    hoje: LocalDate,
+    dia: LocalDate,
+    onDia: (LocalDate) -> Unit,
+    onAtualizar: () -> Unit,
+    onDesconectar: () -> Unit,
+) {
+    val d = estado.dias[dia]
+    val ehHoje = dia == hoje
     Card(
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
         Column(Modifier.padding(16.dp)) {
-            Text("Hoje", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    if (ehHoje) "Hoje" else rotuloDia(dia),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                if (!ehHoje) TextButton(onClick = { onDia(hoje) }) { Text("Voltar para hoje") }
+            }
             Spacer(Modifier.height(6.dp))
-            if (d == null) Text("Sem dados de hoje ainda.", style = MaterialTheme.typography.bodyMedium) else ResumoNumeros(d)
+            if (d == null) Text(if (ehHoje) "Sem dados de hoje ainda." else "Sem dados deste dia.", style = MaterialTheme.typography.bodyMedium) else ResumoNumeros(d)
             Spacer(Modifier.height(14.dp))
-            Barras(estado, hoje)
+            Barras(estado, hoje, dia, onDia)
         }
     }
 
-    val treinos = estado.dias[hoje]?.treinos.orEmpty()
-    Text("Exercícios de hoje", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val treinos = d?.treinos.orEmpty()
+    Text(if (ehHoje) "Exercícios de hoje" else "Exercícios deste dia", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Card(
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -265,7 +291,7 @@ private fun Conectada(estado: EstadoAtividade, hoje: LocalDate, onAtualizar: () 
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (treinos.isEmpty()) {
                 Text(
-                    "Nenhum exercício registrado hoje.",
+                    if (ehHoje) "Nenhum exercício registrado hoje." else "Nenhum exercício registrado neste dia.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -326,7 +352,7 @@ private fun LinhaResumo(rotulo: String, valor: String) {
 }
 
 @Composable
-private fun Barras(estado: EstadoAtividade, hoje: LocalDate) {
+private fun Barras(estado: EstadoAtividade, hoje: LocalDate, escolhido: LocalDate, onDia: (LocalDate) -> Unit) {
     val dias = (6 downTo 0).map { hoje.minusDays(it.toLong()) }
     val maximo = (dias.maxOfOrNull { estado.dias[it]?.passos ?: 0 } ?: 0).coerceAtLeast(1)
     Row(
@@ -337,11 +363,14 @@ private fun Barras(estado: EstadoAtividade, hoje: LocalDate) {
         dias.forEach { d ->
             val p = estado.dias[d]?.passos ?: 0
             val fracao = (p.toFloat() / maximo).coerceIn(0.03f, 1f)
-            Box(
-                Modifier.weight(1f).height((90 * fracao).dp)
-                    .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
-                    .background(if (d == hoje) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
-            )
+            // A coluna inteira é o alvo do toque (mais fácil de acertar que a barra fina).
+            Box(Modifier.weight(1f).height(90.dp).clickable { onDia(d) }, contentAlignment = Alignment.BottomCenter) {
+                Box(
+                    Modifier.fillMaxWidth().height((90 * fracao).dp)
+                        .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
+                        .background(if (d == escolhido) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
+                )
+            }
         }
     }
     Spacer(Modifier.height(4.dp))
@@ -350,7 +379,8 @@ private fun Barras(estado: EstadoAtividade, hoje: LocalDate) {
             Text(
                 if (d == hoje) "hoje" else d.dayOfWeek.getDisplayName(TextStyle.SHORT, PT_BR).removeSuffix(".").lowercase(PT_BR),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (d == escolhido) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = if (d == escolhido) FontWeight.Bold else null,
                 modifier = Modifier.weight(1f),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
