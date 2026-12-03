@@ -95,7 +95,11 @@ class Taco(val alimentos: List<Alimento>) {
 
     /** Busca sem acento e sem diferenciar maiúsculas; todas as palavras digitadas precisam aparecer. */
     fun buscar(texto: String, limite: Int = 50): List<Alimento> {
-        val achados = buscarDireto(texto, limite)
+        // "quente", "frio" etc. não fazem parte do nome da comida: se a busca inteira não achou, tenta sem eles.
+        val achados = buscarDireto(texto, limite).ifEmpty {
+            val sem = semTemperatura(texto)
+            if (sem.isNotBlank() && sem != texto) buscarDireto(sem, limite) else emptyList()
+        }
         // Sugestão por associação: "cace" já traz o pão francês (cacetinho), "muss" traz a mozarela (mussarela).
         val digitado = normalizar(texto)
         if (digitado.length < 3) return achados
@@ -103,6 +107,9 @@ class Taco(val alimentos: List<Alimento>) {
         val extras = apelidosQueComecamCom(digitado).distinct().flatMap { buscarDireto(it, limite) }.filter { vistos.add(it.id) }
         return (achados + extras).take(limite)
     }
+
+    private fun semTemperatura(texto: String): String =
+        normalizar(texto).split(" ").filter { it !in PALAVRAS_DE_TEMPERATURA }.joinToString(" ")
 
     private fun apelidosQueComecamCom(prefixo: String): List<String> =
         FRASES.filter { it.first.startsWith(prefixo) && it.first != prefixo }.map { it.second } +
@@ -128,6 +135,9 @@ class Taco(val alimentos: List<Alimento>) {
     }
 
     companion object {
+        private val PALAVRAS_DE_TEMPERATURA = setOf(
+            "quente", "quentinho", "quentinha", "frio", "fria", "friozinho", "morno", "morna", "gelado", "gelada",
+        )
         private val FRASES = listOf(
             "pao de agua" to "pao frances", "pao de sal" to "pao frances", "pao careca" to "pao frances",
             "cacetinho" to "pao frances", "cacete" to "pao frances", "carioquinha" to "pao frances",
@@ -145,6 +155,10 @@ class Taco(val alimentos: List<Alimento>) {
             "sacole" to listOf("picole"), "chopp" to listOf("cerveja"), "chope" to listOf("cerveja"),
             "mamao" to listOf("papaia"), "gelatina" to listOf("gelatina"), "tomate" to listOf("tomate"),
             "yogurte" to listOf("iogurte"),
+            // Sul do Brasil: beijinho é "branquinho" e brigadeiro é "negrinho".
+            "branquinho" to listOf("beijinho"), "negrinho" to listOf("brigadeiro"),
+            // Pão francês tem muitos nomes: "careca" sozinho já basta.
+            "careca" to listOf("pao frances"), "paozinho" to listOf("pao frances"), "francesinho" to listOf("pao frances"),
             // Cafés: nomes de padaria e regionais.
             "cafezinho" to listOf("cafe preto"), "expresso" to listOf("cafe preto"), "espresso" to listOf("cafe preto"),
             "coado" to listOf("cafe preto"),

@@ -17,7 +17,7 @@ class TacoTest {
     @Test
     fun carregaTodosOsAlimentos() {
         assertEquals(593, taco.alimentos.count { it.id < 1000 }) // 597 menos 4 itens sem calorias na tabela original
-        assertEquals(206, taco.alimentos.count { it.id >= 1000 }) // suplementos e comidas extras
+        assertEquals(227, taco.alimentos.count { it.id >= 1000 }) // suplementos e comidas extras
     }
 
     @Test
@@ -38,6 +38,11 @@ class TacoTest {
     @Test
     fun buscaEntendeNomesRegionais() {
         assertTrue(taco.buscar("cacetinho").any { it.nome == "Pão, trigo, francês" })
+        assertTrue(taco.buscar("branquinho").any { it.nome.startsWith("Beijinho") })
+        assertTrue(taco.buscar("negrinho").any { it.nome == "Brigadeiro" })
+        assertTrue(taco.buscar("acarajé quente").any { it.nome == "Acarajé" })
+        assertTrue(taco.buscar("queijo minas padrão").any { it.nome == "Queijo minas padrão" })
+        assertTrue(taco.buscar("careca").any { it.nome == "Pão, trigo, francês" })
         assertTrue(taco.buscar("pão de água").any { it.nome == "Pão, trigo, francês" })
         assertTrue(taco.buscar("massinha").any { it.nome == "Pão doce, massinha" })
         assertTrue(taco.buscar("macaxeira").any { it.nome.startsWith("Mandioca") })
@@ -119,6 +124,7 @@ class TacoTest {
     @Test
     fun sugereEnquantoDigita() {
         assertTrue(taco.buscar("cace").any { it.nome == "Pão, trigo, francês" })
+        assertTrue(taco.buscar("care").any { it.nome == "Pão, trigo, francês" })
         assertTrue(taco.buscar("cacetin").any { it.nome == "Pão, trigo, francês" })
         assertTrue(taco.buscar("mass").any { it.nome == "Pão doce, massinha" })
         assertTrue(taco.buscar("muss").any { it.nome == "Queijo, mozarela" })

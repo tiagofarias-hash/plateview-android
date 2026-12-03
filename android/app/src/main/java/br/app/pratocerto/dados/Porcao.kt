@@ -42,7 +42,13 @@ private val REGRAS_SOLIDOS: List<Pair<Regex, Double>> = listOf(
     "torrada" to 20.0,
     "biscoito|bolacha" to 30.0,
     "bolo" to 60.0,
-    "brigadeiro|paçoca|pacoca|pe de moleque" to 20.0,
+    "brigadeiro|beijinho|queijadinha|paçoca|pacoca|pe de moleque" to 20.0,
+    "romeu e julieta|goiabada|cocada" to 40.0,
+    "acaraje completo" to 150.0,
+    "acaraje|abara" to 100.0,
+    "bolinho de bacalhau" to 40.0,
+    "buchada|tutu|pirao" to 150.0,
+    "cuscuz" to 150.0,
     "chocolate" to 25.0,
     "sorvete|picole" to 100.0,
     "geleia|mel|acucar|rapadura" to 10.0,
@@ -132,3 +138,107 @@ fun porcaoDoProduto(nome: String, liquido: Boolean, daEmbalagem: Double?): Doubl
     // Aceita até 2,5× a porção típica (ex.: 300 g de lasanha congelada, que é uma refeição inteira).
     return if (d >= 3 && d <= maxOf(tipica * 2.5, 60.0)) d else tipica
 }
+
+/**
+ * Medida caseira de um alimento: "1 ovo = 50 g", "1 fatia = 20 g". Deixa a pessoa dizer a quantidade sem balança;
+ * o app calcula o peso. São valores médios, a pessoa ainda pode digitar os gramas.
+ */
+data class Medida(val singular: String, val plural: String, val gramas: Double) {
+    fun rotulo(quantidade: Double): String = if (quantidade == 1.0) singular else plural
+}
+
+private fun m(singular: String, plural: String, gramas: Double) = Medida(singular, plural, gramas)
+
+private val COLHER_SOPA = { g: Double -> m("colher de sopa", "colheres de sopa", g) }
+private val COLHER_CHA = { g: Double -> m("colher de chá", "colheres de chá", g) }
+
+private val MEDIDAS_SOLIDOS: List<Pair<Regex, List<Medida>>> = listOf(
+    // Ovos
+    "^ovo.* clara" to listOf(m("clara", "claras", 33.0)),
+    "^ovo.* gema" to listOf(m("gema", "gemas", 17.0)),
+    "^ovo de codorna" to listOf(m("ovo", "ovos", 10.0)),
+    "^ovo( de galinha)? inteiro" to listOf(m("ovo", "ovos", 50.0)),
+    "^omelete" to listOf(m("omelete", "omeletes", 100.0)),
+    // Pães e salgados
+    "^torrada( |$)" to listOf(m("torrada", "torradas", 8.0)),
+    "^pao (de |trigo )?(trigo )?(frances|de sal|careca)" to listOf(m("pãozinho", "pãezinhos", 50.0)),
+    "^pao de queijo" to listOf(m("pão de queijo", "pães de queijo", 20.0)),
+    "^pao de (hamburguer|hot dog)" to listOf(m("pão", "pães", 60.0)),
+    "^pao .*(forma|integral|centeio|light|multigraos)" to listOf(m("fatia", "fatias", 25.0)),
+    "^coxinha" to listOf(m("coxinha", "coxinhas", 70.0)),
+    "^pastel.* frito" to listOf(m("pastel", "pastéis", 80.0)),
+    "^esfiha" to listOf(m("esfiha", "esfihas", 80.0)),
+    "^kibe" to listOf(m("kibe", "kibes", 60.0)),
+    "^empada|^empadinha" to listOf(m("empada", "empadas", 50.0)),
+    "^(brigadeiro|beijinho)" to listOf(m("brigadeiro", "brigadeiros", 20.0)),
+    "^queijadinha" to listOf(m("queijadinha", "queijadinhas", 25.0)),
+    "^acaraje completo" to listOf(m("acarajé", "acarajés", 150.0)),
+    "^(acaraje|abara)( |$)" to listOf(m("unidade", "unidades", 100.0)),
+    "^bolinho de bacalhau" to listOf(m("bolinho", "bolinhos", 40.0)),
+    "^goiabada" to listOf(m("fatia", "fatias", 30.0)),
+    "^bolo pronto" to listOf(m("fatia", "fatias", 60.0)),
+    "^pizza" to listOf(m("fatia", "fatias", 100.0)),
+    "^hamburguer" to listOf(m("hambúrguer", "hambúrgueres", 90.0)),
+    "^salsicha" to listOf(m("salsicha", "salsichas", 50.0)),
+    // Frutas e legumes (só o alimento inteiro, não suco, doce ou molho)
+    "^banana (da terra|terra)" to listOf(m("banana", "bananas", 100.0)),
+    "^banana (figo|maca|nanica|ouro|pacova|prata)" to listOf(m("banana", "bananas", 70.0)),
+    "^maca .* cru" to listOf(m("maçã", "maçãs", 130.0)),
+    "^laranja .* crua" to listOf(m("laranja", "laranjas", 150.0)),
+    "^(tangerina|mexerica) .* crua" to listOf(m("tangerina", "tangerinas", 100.0)),
+    "^pera .* crua" to listOf(m("pera", "peras", 140.0)),
+    "^kiwi cru" to listOf(m("kiwi", "kiwis", 75.0)),
+    "^morango cru" to listOf(m("morango", "morangos", 12.0)),
+    "^mamao (formosa|papaia) cru" to listOf(m("fatia", "fatias", 100.0)),
+    "^melancia crua" to listOf(m("fatia", "fatias", 200.0)),
+    "^melao cru" to listOf(m("fatia", "fatias", 150.0)),
+    "^abacaxi cru" to listOf(m("fatia", "fatias", 75.0)),
+    "^tomate (com semente|salada)" to listOf(m("tomate", "tomates", 100.0)),
+    "^cenoura (cozida|crua)" to listOf(m("cenoura", "cenouras", 80.0)),
+    "^batata (inglesa|doce|baroa) (cozida|crua)" to listOf(m("batata", "batatas", 130.0)),
+    "^azeitona" to listOf(m("azeitona", "azeitonas", 4.0)),
+    // Suplementos e barras
+    "^barra de proteina" to listOf(m("barra", "barras", 40.0)),
+    "^barra de cereal" to listOf(m("barra", "barras", 25.0)),
+    "^(whey|proteina|albumina|caseina|isolado|hidrolisado|hipercalorico)" to listOf(m("dose", "doses", 30.0)),
+    "^creatina" to listOf(m("dose", "doses", 5.0)),
+    // Frios e laticínios
+    "^queijo (minas|mozarela|mussarela|prato|pasteurizado|coalho)" to listOf(m("fatia", "fatias", 20.0)),
+    "^requeijao|^cream cheese" to listOf(COLHER_SOPA(30.0)),
+    "^(presunto|peito de peru|peru fatiado|apresuntado|salame)" to listOf(m("fatia", "fatias", 15.0)),
+    "^mortadela" to listOf(m("fatia", "fatias", 20.0)),
+    "^iogurte" to listOf(m("pote", "potes", 170.0)),
+    // Grãos e acompanhamentos já cozidos
+    "^arroz .*cozido" to listOf(COLHER_SOPA(25.0)),
+    "^(feijao|lentilha|grao de bico) .*coz" to listOf(m("concha", "conchas", 100.0), COLHER_SOPA(20.0)),
+    "^(aveia|granola)" to listOf(COLHER_SOPA(15.0)),
+    "^(chia|linhaca|gergelim)" to listOf(COLHER_SOPA(10.0)),
+    // Colheres: pastas, gorduras, doces
+    "^pasta de amendoim" to listOf(COLHER_SOPA(15.0)),
+    "^(manteiga|margarina)" to listOf(COLHER_SOPA(12.0), COLHER_CHA(5.0)),
+    "^(azeite|oleo)" to listOf(COLHER_SOPA(13.0), COLHER_CHA(5.0)),
+    "^mel (de abelha)?$|^mel de abelha|^geleia de" to listOf(COLHER_SOPA(20.0), COLHER_CHA(7.0)),
+    "^acucar" to listOf(COLHER_SOPA(15.0), COLHER_CHA(5.0)),
+    "^leite condensado|^doce de leite" to listOf(COLHER_SOPA(20.0)),
+).map { Regex(it.first) to it.second }
+
+private val MEDIDAS_LIQUIDOS: List<Pair<Regex, List<Medida>>> = listOf(
+    "^cafe( infusao| coado)" to listOf(m("cafezinho", "cafezinhos", 50.0), m("xícara", "xícaras", 150.0)),
+    "^cerveja" to listOf(m("lata", "latas", 350.0), m("copo", "copos", 300.0)),
+    "^refrigerante" to listOf(m("lata", "latas", 350.0), m("copo", "copos", 200.0)),
+    "^vinho" to listOf(m("taça", "taças", 150.0)),
+    "^agua( |$)|^coco agua|^agua de coco" to listOf(m("copo", "copos", 200.0), m("garrafa", "garrafas", 500.0)),
+    "^leite (de vaca|de cabra|fermentado|integral|desnatado)|^vitamina" to listOf(m("copo", "copos", 200.0), m("xícara", "xícaras", 240.0)),
+    "^suco|(^| )suco( |$)|^cha( |$)" to listOf(m("copo", "copos", 200.0)),
+).map { Regex(it.first) to it.second }
+
+/** Medidas caseiras para o alimento (vazio se não há uma medida confiável: aí só gramas ou ml). */
+fun medidasCaseiras(nome: String, liquido: Boolean): List<Medida> {
+    val n = Taco.normalizar(nome)
+    val regras = if (liquido) MEDIDAS_LIQUIDOS else MEDIDAS_SOLIDOS
+    return regras.firstOrNull { it.first.containsMatchIn(n) }?.second.orEmpty()
+}
+
+/** Tenta primeiro o nome que a pessoa vê (ex.: "Pão francês") e depois o nome da tabela. */
+fun medidasCaseiras(a: Alimento): List<Medida> =
+    medidasCaseiras(a.nomeExibido, a.liquido).ifEmpty { medidasCaseiras(a.nome, a.liquido) }
