@@ -5,12 +5,16 @@
 //   node scripts/codigos.mjs cancelar TESTE-ABCD-EFGH
 import { execFileSync } from "node:child_process";
 import { randomInt } from "node:crypto";
+import { fileURLToPath } from "node:url";
 
 const ALFABETO = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // sem O/0/I/1/L, para ninguém errar ao digitar
 const BANCO = "pratocerto";
 
+// Chama o wrangler direto pelo Node (sem npx), para funcionar igual no Windows, Mac e Linux.
+const WRANGLER = fileURLToPath(new URL("../node_modules/wrangler/bin/wrangler.js", import.meta.url));
+
 function d1(sql) {
-  const saida = execFileSync("npx", ["wrangler", "d1", "execute", BANCO, "--remote", "--json", "--command", sql], { encoding: "utf8" });
+  const saida = execFileSync(process.execPath, [WRANGLER, "d1", "execute", BANCO, "--remote", "--json", "--command", sql], { encoding: "utf8" });
   return JSON.parse(saida)[0]?.results ?? [];
 }
 
