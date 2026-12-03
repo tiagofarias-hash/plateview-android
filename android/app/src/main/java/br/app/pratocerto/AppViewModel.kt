@@ -114,6 +114,53 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         override fun chaves(): Set<String> = p.all.keys
         override fun remover(chave: String) = p.edit().remove(chave).apply()
     })
+    // Passos e gasto do exercício (Health Connect ou sensor do celular). Só mostra; não mexe na meta.
+    private val atividadeRepo = br.app.pratocerto.atividade.Atividade(app)
+    private val _atividade = MutableStateFlow(
+        br.app.pratocerto.atividade.EstadoAtividade(
+            fonte = atividadeRepo.fonte, conviteDispensado = atividadeRepo.conviteDispensado, carregando = true,
+        ),
+    )
+    val atividade: StateFlow<br.app.pratocerto.atividade.EstadoAtividade> = _atividade.asStateFlow()
+    private var jobAtividade: Job? = null
+
+    /** Roda ao abrir o app (e ao voltar para ele): vê se o Health Connect já está liberado e lê os dados, sem pedir nada. */
+    fun atualizarAtividade() {
+        jobAtividade?.cancel()
+        jobAtividade = viewModelScope.launch {
+            _atividade.update { it.copy(carregando = true, erro = null) }
+            val base = runCatching { atividadeRepo.verificar() }.getOrElse {
+                br.app.pratocerto.atividade.EstadoAtividade(
+                    fonte = atividadeRepo.fonte, conviteDispensado = atividadeRepo.conviteDispensado,
+                    erro = "Não consegui ler a atividade agora.",
+                )
+            }
+            val p = _perfil.value
+            val dias = if (base.conectada) {
+                runCatching { atividadeRepo.carregar(p?.pesoKg ?: 70.0, p?.alturaCm ?: 170) }.getOrDefault(emptyMap())
+            } else emptyMap()
+            val hora = java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
+            _atividade.value = base.copy(dias = dias, atualizadoEm = hora, carregando = false)
+        }
+    }
+
+    fun usarSensorDeAtividade() {
+        atividadeRepo.escolher(br.app.pratocerto.atividade.Fonte.SENSOR)
+        atualizarAtividade()
+    }
+
+    fun sensorDeAtividadePermitido() = atividadeRepo.sensorPermitido()
+
+    fun dispensarConviteAtividade() {
+        atividadeRepo.conviteDispensado = true
+        atualizarAtividade()
+    }
+
+    fun desconectarAtividade() {
+        atividadeRepo.desconectar()
+        atualizarAtividade()
+    }
+
     val cobranca = Cobranca(app, api, viewModelScope)
     val assinatura: StateFlow<EstadoAssinatura> = cobranca.estado
     val precos: StateFlow<Precos> = cobranca.precos

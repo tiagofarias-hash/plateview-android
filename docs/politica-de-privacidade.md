@@ -30,6 +30,12 @@ Base legal: legítimo interesse em melhorar o serviço (art. 7º, IX, da LGPD), 
 
 **Relatórios de erro (só se você tocar em "Enviar relatório do erro").** Quando algo dá errado, o app mostra esse botão. Se você tocar, enviamos o tipo do erro, a tela onde aconteceu, a versão do app e o modelo do celular. Não vão fotos, refeições, nome nem e-mail. Usamos só para corrigir o problema. Erros do próprio servidor também são anotados, sem dados seus.
 
+## Passos e exercício (só se você conectar)
+
+Se você quiser, o app lê do **Health Connect** (do Android) os seus **passos, as calorias gastas e os treinos** gravados pelo seu relógio ou por apps como Samsung Health, Strava, Garmin e Fitbit, para mostrar quanto você gastou no dia. Também pode usar só o contador de passos do celular. Você escolhe quais dados liberar e pode desligar a qualquer momento em **Atividade > Desconectar** ou nos ajustes do Health Connect.
+
+Esses dados são lidos e mostrados **só no seu celular**. Eles **não são enviados ao servidor, não são compartilhados e não são usados para publicidade**. O app apenas mostra o gasto: ele não altera a sua meta de calorias.
+
 ## 4. Com quem compartilhamos
 
 - **Anthropic** (análise das fotos por inteligência artificial).

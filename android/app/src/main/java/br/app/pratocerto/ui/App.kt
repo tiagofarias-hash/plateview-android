@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material.icons.outlined.PhotoLibrary
@@ -53,7 +54,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
-enum class Aba(val rotulo: String) { HOJE("Diário"), HISTORICO("Histórico"), CONTA("Conta") }
+enum class Aba(val rotulo: String) { HOJE("Diário"), HISTORICO("Histórico"), ATIVIDADE("Atividade"), CONTA("Conta") }
 
 /** Para qual item a busca está aberta: null = fechada, -1 = adicionar novo, outro = trocar aquele item. */
 private const val BUSCA_NOVO = -1L
@@ -138,6 +139,25 @@ fun PratoCertoApp(vm: AppViewModel) {
     }
     val gerenciar = { abrirLink(Cobranca.linkGerenciar()) }
     var aba by rememberSaveable { mutableStateOf(Aba.HOJE) }
+
+    // Atividade (passos e exercício): ao abrir o app, confere se o Health Connect já está liberado, sem pedir nada de novo.
+    val atividade by vm.atividade.collectAsStateWithLifecycle()
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { vm.atualizarAtividade() }
+    val pedirHealth = rememberLauncherForActivityResult(
+        androidx.health.connect.client.PermissionController.createRequestPermissionResultContract(),
+    ) { vm.atualizarAtividade() }
+    val pedirSensor = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { concedido ->
+        if (concedido) vm.usarSensorDeAtividade() else vm.atualizarAtividade()
+    }
+    val conectarHealth = {
+        runCatching { pedirHealth.launch(br.app.pratocerto.atividade.Atividade.PERMISSOES) }
+        Unit
+    }
+    val usarSensor = {
+        if (vm.sensorDeAtividadePermitido()) vm.usarSensorDeAtividade()
+        else runCatching { pedirSensor.launch(android.Manifest.permission.ACTIVITY_RECOGNITION) }
+        Unit
+    }
 
     var busca by rememberSaveable { mutableStateOf<Long?>(null) }
     var textoBusca by rememberSaveable { mutableStateOf("") }
@@ -392,6 +412,7 @@ fun PratoCertoApp(vm: AppViewModel) {
                                 when (a) {
                                     Aba.HOJE -> Icons.Outlined.Restaurant
                                     Aba.HISTORICO -> Icons.Outlined.BarChart
+                                    Aba.ATIVIDADE -> Icons.Outlined.LocalFireDepartment
                                     Aba.CONTA -> Icons.Outlined.Person
                                 },
                                 null,
@@ -443,7 +464,34 @@ fun PratoCertoApp(vm: AppViewModel) {
                         assinatura = assinatura,
                         onAbrirAssinatura = vm::abrirAssinatura,
                         onGerenciar = gerenciar,
+                        atividade = atividade,
+                        onAbrirAtividade = { aba = Aba.ATIVIDADE },
+                        onDispensarAtividade = vm::dispensarConviteAtividade,
                     )
+                Aba.ATIVIDADE -> TelaAtividade(
+                    estado = atividade,
+                    hoje = LocalDate.now(),
+                    onConectarHealth = conectarHealth,
+                    onUsarSensor = usarSensor,
+                    onInstalarHealth = {
+                        runCatching {
+                            ctx.startActivity(
+                                android.content.Intent(
+                                    android.content.Intent.ACTION_VIEW,
+                                    Uri.parse("market://details?id=${br.app.pratocerto.atividade.Atividade.PACOTE_HEALTH_CONNECT}"),
+                                ),
+                            )
+                        }
+                        Unit
+                    },
+                    onAjustesHealth = {
+                        runCatching { ctx.startActivity(android.content.Intent("androidx.health.ACTION_HEALTH_CONNECT_SETTINGS")) }
+                        Unit
+                    },
+                    onAgoraNao = { vm.dispensarConviteAtividade(); aba = Aba.HOJE },
+                    onAtualizar = vm::atualizarAtividade,
+                    onDesconectar = vm::desconectarAtividade,
+                )
                 Aba.HISTORICO -> TelaHistorico(
                     dias = resumoDias,
                     meta = meta,

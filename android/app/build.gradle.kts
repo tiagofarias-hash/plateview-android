@@ -93,6 +93,8 @@ dependencies {
     ksp("androidx.room:room-compiler:2.7.2")
 
     implementation("com.android.billingclient:billing-ktx:8.0.0")
+    // Passos e exercício (Samsung Health, Strava, Garmin etc. gravam aqui).
+    implementation("androidx.health.connect:connect-client:1.1.0")
 
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
