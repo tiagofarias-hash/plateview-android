@@ -308,9 +308,10 @@ private fun CampoOQueE(onReanalisar: (String) -> Unit) {
             modifier = Modifier.fillMaxWidth(),
         )
         if (texto.isNotBlank()) {
-            androidx.compose.material3.TextButton(
+            Spacer(Modifier.height(10.dp))
+            androidx.compose.material3.Button(
                 onClick = { onReanalisar(texto.trim()) },
-                modifier = Modifier.align(Alignment.End),
+                modifier = Modifier.align(Alignment.CenterHorizontally),
             ) { Text("Analisar de novo") }
         }
     }
