@@ -74,6 +74,14 @@ fun resumoConta(e: EstadoAssinatura, hoje: LocalDate): ResumoConta {
         "mensal" -> "Plano mensal"
         else -> "PratoCerto Premium"
     }
+    if (e.plano == "codigo" && e.tipo == TipoAssinatura.ATIVA) {
+        return ResumoConta(
+            "Acesso por código", "Ativo", false,
+            data?.let { "Válido até $it" } ?: "Acesso vitalício",
+            "Você está usando o PratoCerto com um código de acesso gratuito. Fotos ilimitadas e todos os recursos liberados.",
+            null, false,
+        )
+    }
     return when (e.tipo) {
         TipoAssinatura.CARREGANDO -> ResumoConta("Conferindo assinatura…", "…", false, null, "Estamos consultando o Google Play.", null, false)
         TipoAssinatura.TESTE -> {

@@ -77,7 +77,11 @@ fun TelaAssinatura(
     onRestaurar: () -> Unit,
     onGerenciar: () -> Unit,
     onFechar: () -> Unit,
+    /** Resgata um código de acesso gratuito; devolve null se funcionou ou a mensagem de erro. */
+    onCodigo: ((String, (String?) -> Unit) -> Unit)? = null,
 ) {
+    var pedindoCodigo by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    if (pedindoCodigo && onCodigo != null) DialogCodigo(onCodigo = onCodigo, onFechar = { pedindoCodigo = false })
     val testeDisponivel = modo == ModoAssinatura.TESTE_GRATIS
     val escolhePlano = modo == ModoAssinatura.TESTE_GRATIS || modo == ModoAssinatura.ASSINAR
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
@@ -203,8 +207,54 @@ fun TelaAssinatura(
                 TextButton(onClick = onRestaurar) { Text(if (escolhePlano) "Já assinei" else "Atualizar status") }
                 TextButton(onClick = onFechar) { Text("Agora não") }
             }
+            if (onCodigo != null) TextButton(onClick = { pedindoCodigo = true }) { Text("Tenho um código de acesso") }
+            Spacer(Modifier.height(8.dp))
         }
     }
+}
+
+@Composable
+private fun DialogCodigo(onCodigo: (String, (String?) -> Unit) -> Unit, onFechar: () -> Unit) {
+    var texto by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
+    var erro by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    var enviando by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = { if (!enviando) onFechar() },
+        title = { Text("Código de acesso") },
+        text = {
+            Column {
+                Text("Digite o código que você recebeu. Ele libera o app sem cobrança e funciona em um aparelho só.", style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(12.dp))
+                androidx.compose.material3.OutlinedTextField(
+                    value = texto,
+                    onValueChange = { texto = it.uppercase().take(24); erro = null },
+                    singleLine = true,
+                    enabled = !enviando,
+                    placeholder = { Text("TESTE-XXXX-XXXX") },
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                        capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Characters,
+                    ),
+                )
+                erro?.let {
+                    Spacer(Modifier.height(8.dp))
+                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = texto.length >= 6 && !enviando,
+                onClick = {
+                    enviando = true
+                    onCodigo(texto) { msg ->
+                        enviando = false
+                        if (msg == null) onFechar() else erro = msg
+                    }
+                },
+            ) { Text(if (enviando) "Conferindo…" else "Liberar") }
+        },
+        dismissButton = { TextButton(enabled = !enviando, onClick = onFechar) { Text("Cancelar") } },
+    )
 }
 
 @Composable

@@ -79,6 +79,12 @@ private data class PedidoAnalise(val imagem_base64: String, val tipo: String)
 data class RelatorioErro(val tipo: String, val mensagem: String, val tela: String, val versao: String, val aparelho: String)
 
 @Serializable
+private data class PedidoCodigo(val codigo: String, val aparelho: String)
+
+@Serializable
+private data class RespostaCodigo(val comprovante: String = "")
+
+@Serializable
 private data class RespostaErro(val erro: String = "", val mensagem: String? = null, val nome: String? = null)
 
 /** Erro com mensagem pronta para mostrar ao usuário. */
@@ -103,6 +109,26 @@ class ApiAnalise(private val baseUrl: String) {
         http.newCall(req).execute().use { resp ->
             if (!resp.isSuccessful) throw IOException("assinatura ${resp.code}")
             json.decodeFromString<RespostaAssinatura>(resp.body?.string().orEmpty())
+        }
+    }
+
+    /** Resgata um código de acesso gratuito. Devolve o comprovante do código, ou lança [ErroApi] com o motivo. */
+    suspend fun resgatarCodigo(codigo: String, aparelho: String): String = withContext(Dispatchers.IO) {
+        val req = Request.Builder()
+            .url("$baseUrl/v1/codigo")
+            .post(json.encodeToString(PedidoCodigo(codigo, aparelho)).toRequestBody("application/json".toMediaType()))
+            .build()
+        try {
+            http.newCall(req).execute().use { resp ->
+                val texto = resp.body?.string().orEmpty()
+                if (resp.isSuccessful) {
+                    return@withContext json.decodeFromString<RespostaCodigo>(texto).comprovante.ifBlank { throw ErroApi("Resposta inesperada do servidor.") }
+                }
+                val erro = runCatching { json.decodeFromString<RespostaErro>(texto) }.getOrNull()
+                throw ErroApi(erro?.mensagem ?: "Não consegui conferir o código (erro ${resp.code}).")
+            }
+        } catch (e: IOException) {
+            throw ErroApi("Sem conexão com o servidor. Confira a internet e tente de novo.")
         }
     }
 

@@ -248,6 +248,7 @@ fun PratoCertoApp(vm: AppViewModel) {
             onRestaurar = { vm.restaurarCompra { android.widget.Toast.makeText(ctx, it, android.widget.Toast.LENGTH_LONG).show() } },
             onGerenciar = gerenciar,
             onFechar = vm::fecharAssinatura,
+            onCodigo = vm::usarCodigo,
         )
         return
     }

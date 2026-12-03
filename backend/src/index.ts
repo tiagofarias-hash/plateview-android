@@ -8,6 +8,7 @@ import { PAGINA_PRIVACIDADE } from "./privacidade";
 import { aplicarFatores, comunidadeD1, limparCorrecoes, type Comunidade } from "./comunidade";
 import { hojeBrasil } from "./limite";
 import type { Produto } from "./produtos";
+import { aparelhoValido, lerFichaDeCodigo, normalizarCodigo, resgatarCodigo, verificarCodigo } from "./codigos";
 import { errosD1, limparRelatorio, type RegistroErros } from "./erros";
 import { buscarCompra, interpretar, type Assinatura, type ContaServico } from "./play";
 
@@ -58,6 +59,8 @@ export interface Dependencias {
   comunidade?: Comunidade;
   /** Registro de erros e alertas; sem ele, só vai para o log. */
   erros?: RegistroErros;
+  /** Resgate de códigos de acesso gratuito; sem ele, o endpoint responde que não está disponível. */
+  resgatarCodigo?: (codigo: string, aparelho: string) => ReturnType<typeof resgatarCodigo>;
 }
 
 /** Nunca deixa uma falha do aprendizado coletivo atrapalhar o pedido principal. */
@@ -93,6 +96,31 @@ export async function tratar(req: Request, env: Env, deps: Dependencias): Promis
   // Política de privacidade pública (endereço pedido pelo Google Play).
   if (req.method === "GET" && url.pathname === "/privacidade") {
     return new Response(PAGINA_PRIVACIDADE, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=3600" } });
+  }
+
+  // Código de acesso gratuito (testadores, família). Prende o código a este aparelho.
+  if (req.method === "POST" && url.pathname === "/v1/codigo") {
+    let corpo: { codigo?: unknown; aparelho?: unknown };
+    try {
+      corpo = await req.json();
+    } catch {
+      return json({ erro: "corpo_invalido" }, 400);
+    }
+    const codigo = normalizarCodigo(corpo.codigo);
+    const aparelho = aparelhoValido(corpo.aparelho);
+    if (!codigo || !aparelho) return json({ erro: "codigo_invalido", mensagem: "Esse código não parece certo. Confira e digite de novo." }, 400);
+    if (!deps.resgatarCodigo) return json({ erro: "indisponivel", mensagem: "Códigos indisponíveis no momento. Tente mais tarde." }, 503);
+    const r = await deps.resgatarCodigo(codigo, aparelho);
+    if (!r.ok) {
+      const mensagens = {
+        invalido: "Código não encontrado. Confira e digite de novo.",
+        em_uso: "Esse código já está em uso em outro aparelho.",
+        cancelado: "Esse código foi cancelado. Fale com quem te enviou.",
+        expirado: "Esse código já venceu. Fale com quem te enviou.",
+      };
+      return json({ erro: r.motivo, mensagem: mensagens[r.motivo] }, 403);
+    }
+    return json({ ...r.assinatura, comprovante: `codigo:${codigo}:${aparelho}` });
   }
 
   if (req.method === "POST" && url.pathname === "/v1/assinatura") {
@@ -281,6 +309,10 @@ export default {
         if (chaveTeste && token === chaveTeste) {
           return { estado: "ativa", temAcesso: true, expiraEm: null, plano: "teste" };
         }
+        const ficha = lerFichaDeCodigo(token);
+        if (ficha) {
+          return env.BANCO ? verificarCodigo(env.BANCO, ficha.codigo, ficha.aparelho) : { estado: "sem_assinatura", temAcesso: false, expiraEm: null, plano: null };
+        }
         const conta = JSON.parse(env.PLAY_CONTA_SERVICO) as ContaServico;
         const compra = await buscarCompra(env.PLAY_PACOTE, token, conta);
         return interpretar(compra ?? {});
@@ -288,6 +320,7 @@ export default {
       analisarFoto: (imagem, tipo) => analisarFoto(cliente, imagem, tipo),
       lerRotulo: (imagem, tipo) => lerRotulo(cliente, imagem, tipo),
       comunidade: env.BANCO ? comunidadeD1(env.BANCO) : undefined,
+      resgatarCodigo: envOriginal.BANCO ? (c, a) => resgatarCodigo(envOriginal.BANCO!, c, a) : undefined,
       erros: env.BANCO
         ? errosD1(env.BANCO, { chaveResend: env.RESEND_CHAVE, destino: env.ALERTA_EMAIL ?? "contato.pratocerto@gmail.com" })
         : undefined,

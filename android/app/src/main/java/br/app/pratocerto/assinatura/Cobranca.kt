@@ -77,8 +77,27 @@ class Cobranca(
         .enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().build())
         .build()
 
-    /** Comprovante salvo, enviado ao servidor junto com cada foto. */
+    /** Identificador anônimo deste aparelho (só para prender um código de acesso a um celular). */
+    private val aparelho: String
+        get() = prefs.getString("aparelho", null) ?: java.util.UUID.randomUUID().toString().also { prefs.edit().putString("aparelho", it).apply() }
+
+    /** Resgata um código de acesso gratuito. Devolve null se deu certo, ou a mensagem para mostrar. */
+    suspend fun resgatarCodigo(codigo: String): String? {
+        return try {
+            val ficha = api.resgatarCodigo(codigo, aparelho)
+            prefs.edit().putString("codigo", ficha).apply()
+            atualizarPeloServidor(testeDisponivel = false)
+            null
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            e.message ?: "Não consegui conferir o código. Tente de novo."
+        }
+    }
+
+    /** Comprovante salvo (compra no Google Play ou código de acesso), enviado ao servidor junto com cada foto. */
     val comprovante: String? get() = prefs.getString("comprovante", null)
+        ?: prefs.getString("codigo", null)
         // Só no APK de teste: chave combinada com o servidor para analisar fotos sem assinatura real.
         ?: br.app.pratocerto.BuildConfig.CHAVE_TESTE.takeIf { br.app.pratocerto.BuildConfig.DEBUG && it.length > 10 }
 

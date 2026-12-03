@@ -551,6 +551,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _plano.value = p
     }
 
+    /** Código de acesso gratuito digitado pela pessoa. [aoTerminar] recebe null se funcionou, ou a mensagem de erro. */
+    fun usarCodigo(codigo: String, aoTerminar: (String?) -> Unit) {
+        viewModelScope.launch {
+            val erro = cobranca.resgatarCodigo(codigo)
+            if (erro == null) _mostrarAssinatura.value = false
+            aoTerminar(erro)
+        }
+    }
+
     fun assinar(atividade: android.app.Activity) = cobranca.assinar(atividade, _plano.value)
 
     /** Restaurar compra: procura a assinatura na conta Google do celular e avisa o resultado. */
