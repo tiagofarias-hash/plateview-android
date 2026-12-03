@@ -257,7 +257,7 @@ fun PratoCertoApp(vm: AppViewModel) {
                     Modifier.padding(24.dp),
                     horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
                 ) {
-                    Text("🚶  🔥  🏃", style = MaterialTheme.typography.displaySmall)
+                    Text("🚶  🏋️  🔥  🏃", style = MaterialTheme.typography.displaySmall)
                     androidx.compose.foundation.layout.Spacer(Modifier.height(14.dp))
                     Text(
                         if (reconectar) "Reconectar atividade" else "Veja o quanto você gasta",
