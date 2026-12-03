@@ -375,7 +375,7 @@ private fun CartaoRefeicao(
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            "🔥 ${total.kcal.br()} kcal",
+                            "🍽️ ${total.kcal.br()} kcal",
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
