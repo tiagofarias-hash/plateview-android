@@ -17,7 +17,7 @@ class TacoTest {
     @Test
     fun carregaTodosOsAlimentos() {
         assertEquals(593, taco.alimentos.count { it.id < 1000 }) // 597 menos 4 itens sem calorias na tabela original
-        assertEquals(227, taco.alimentos.count { it.id >= 1000 }) // suplementos e comidas extras
+        assertEquals(233, taco.alimentos.count { it.id >= 1000 }) // suplementos e comidas extras
     }
 
     @Test
