@@ -249,25 +249,39 @@ fun PratoCertoApp(vm: AppViewModel) {
     val precisaDeAviso = !atividade.carregando && !avisoAtividadeFechado &&
         ((atividade.fonte == null && !atividade.conviteDispensado) || atividade.precisaReconectar)
     if (precisaDeAviso) {
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { avisoAtividadeFechado = true },
-            title = { Text(if (atividade.precisaReconectar) "Reconectar atividade" else "Ative a atividade") },
-            text = {
-                Text(
-                    if (atividade.precisaReconectar) "A leitura dos seus passos foi desligada. Reconecte para ver quanto você gastou."
-                    else "Veja quantos passos você deu e quantas calorias gastou andando e treinando, junto com o que você comeu. Leva menos de um minuto.",
-                )
-            },
-            confirmButton = {
-                androidx.compose.material3.TextButton(onClick = { avisoAtividadeFechado = true; aba = Aba.ATIVIDADE }) { Text("Ativar agora") }
-            },
-            dismissButton = {
-                androidx.compose.material3.TextButton(onClick = {
-                    avisoAtividadeFechado = true
-                    if (!atividade.precisaReconectar) vm.dispensarConviteAtividade()
-                }) { Text("Agora não") }
-            },
-        )
+        val reconectar = atividade.precisaReconectar
+        androidx.compose.ui.window.Dialog(onDismissRequest = { avisoAtividadeFechado = true }) {
+            androidx.compose.material3.Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surface) {
+                androidx.compose.foundation.layout.Column(
+                    Modifier.padding(24.dp),
+                    horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                ) {
+                    Text("🚶  🔥  🏃", style = MaterialTheme.typography.displaySmall)
+                    androidx.compose.foundation.layout.Spacer(Modifier.height(14.dp))
+                    Text(
+                        if (reconectar) "Reconectar atividade" else "Veja o quanto você gasta",
+                        style = MaterialTheme.typography.titleLarge,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    )
+                    androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp))
+                    Text(
+                        if (reconectar) "A leitura dos seus passos foi desligada. Reconecte em poucos segundos."
+                        else "Passos e calorias gastas caminhando e treinando, junto com o que você comeu. Leva só alguns segundos.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    )
+                    androidx.compose.foundation.layout.Spacer(Modifier.height(20.dp))
+                    androidx.compose.material3.Button(
+                        onClick = { avisoAtividadeFechado = true; aba = Aba.ATIVIDADE },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text("Ativar agora") }
+                    TextButton(onClick = {
+                        avisoAtividadeFechado = true
+                        if (!reconectar) vm.dispensarConviteAtividade()
+                    }) { Text("Agora não") }
+                }
+            }
+        }
     }
 
     if (infoAberta) {
