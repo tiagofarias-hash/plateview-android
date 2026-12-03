@@ -216,7 +216,7 @@ fun TelaAssinatura(
 }
 
 @Composable
-private fun DialogCodigo(onCodigo: (String, (String?) -> Unit) -> Unit, onFechar: () -> Unit) {
+fun DialogCodigo(onCodigo: (String, (String?) -> Unit) -> Unit, onFechar: () -> Unit) {
     var texto by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
     var erro by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
     var enviando by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }

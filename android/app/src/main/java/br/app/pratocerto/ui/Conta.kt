@@ -163,7 +163,11 @@ fun TelaConta(
     onTema: (String) -> Unit = {},
     lembretes: Boolean = false,
     onLembretes: (Boolean) -> Unit = {},
+    /** Resgata um código de acesso gratuito; devolve null se funcionou ou a mensagem de erro. */
+    onCodigo: ((String, (String?) -> Unit) -> Unit)? = null,
 ) {
+    var pedindoCodigo by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    if (pedindoCodigo && onCodigo != null) DialogCodigo(onCodigo = onCodigo, onFechar = { pedindoCodigo = false })
     var escolhendoTema by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     if (escolhendoTema) {
         DialogTema(tema, onEscolher = { onTema(it); escolhendoTema = false }, onFechar = { escolhendoTema = false })
@@ -182,6 +186,9 @@ fun TelaConta(
         }
 
         CartaoAssinaturaConta(r, onAcaoAssinatura)
+        if (onCodigo != null) {
+            androidx.compose.material3.TextButton(onClick = { pedindoCodigo = true }) { Text("Tenho um código de acesso") }
+        }
 
         Grupo("Preferências") {
             Linha(Icons.Outlined.Flag, "Meta diária", "${meta.br()} kcal", onEditarMeta)

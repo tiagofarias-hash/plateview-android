@@ -456,6 +456,7 @@ fun PratoCertoApp(vm: AppViewModel) {
                     hoje = LocalDate.now(),
                     meta = meta,
                     versao = br.app.pratocerto.BuildConfig.VERSION_NAME,
+                    onCodigo = vm::usarCodigo,
                     onAcaoAssinatura = { abreTela -> if (abreTela) vm.abrirAssinatura() else gerenciar() },
                     onRestaurar = { vm.restaurarCompra { android.widget.Toast.makeText(ctx, it, android.widget.Toast.LENGTH_LONG).show() } },
                     onEditarMeta = { editarMeta = true },
