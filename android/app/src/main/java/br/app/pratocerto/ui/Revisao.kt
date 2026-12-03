@@ -96,7 +96,11 @@ fun TelaRevisao(
     val edicaoCombo = r.combo
     // Voltar com alimentos na tela pergunta antes, para não perder o que a pessoa montou.
     var confirmarSaida by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
-    val sair: () -> Unit = { if (r.itens.isNotEmpty() && !r.carregando) confirmarSaida = true else onCancelar() }
+    // Ao editar uma refeição já salva, só pergunta se algo mudou desde que a tela abriu.
+    val assinatura = r.refeicao + "|" + r.itens.joinToString(";") { "${it.chave},${it.nome},${it.gramas}" }
+    val assinaturaInicial by androidx.compose.runtime.saveable.rememberSaveable(r.editandoIds) { androidx.compose.runtime.mutableStateOf(assinatura) }
+    val mudou = r.editandoIds == null || assinatura != assinaturaInicial
+    val sair: () -> Unit = { if (r.itens.isNotEmpty() && !r.carregando && mudou) confirmarSaida = true else onCancelar() }
     androidx.activity.compose.BackHandler(onBack = sair)
     if (confirmarSaida) {
         androidx.compose.material3.AlertDialog(

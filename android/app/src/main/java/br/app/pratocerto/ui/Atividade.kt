@@ -97,7 +97,7 @@ fun CartaoAtividadeDiario(
                         d.treinos.firstOrNull()?.let {
                             Spacer(Modifier.height(6.dp))
                             Text(
-                                "Exercício: ${it.nome}, ${it.minutos} min" + (it.kcal?.let { k -> " · $k kcal" } ?: ""),
+                                "Exercício: ${it.nome}, ${it.minutos} min" + (it.kcal?.let { k -> " · 🔥 $k kcal" } ?: ""),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -139,7 +139,7 @@ private fun CartaoConvite(texto: String, botao: String, onAcao: () -> Unit, onDi
 private fun ResumoNumeros(d: AtividadeDia) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
         Numero(milhar(d.passos), "passos")
-        Numero(d.kcal?.let { milhar(it) } ?: "—", if (d.estimado) "kcal (estimado)" else "kcal gastas", destaque = true)
+        Numero(d.kcal?.let { "🔥 ${milhar(it)}" } ?: "—", if (d.estimado) "kcal (estimado)" else "kcal gastas", destaque = true)
         d.km?.let { Numero(decimal(it), "km") }
     }
 }
@@ -310,7 +310,7 @@ private fun Conectada(
                         Text("${t.nome} · ${t.minutos} min", style = MaterialTheme.typography.bodyMedium)
                         t.origem?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
-                    Text(t.kcal?.let { "$it kcal" } ?: "—", style = MaterialTheme.typography.titleSmall)
+                    Text(t.kcal?.let { "🔥 $it kcal" } ?: "—", style = MaterialTheme.typography.titleSmall)
                 }
             }
         }
@@ -327,7 +327,7 @@ private fun Conectada(
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 LinhaResumo("Média de passos por dia", milhar(ultimos.sumOf { it.passos } / ultimos.size))
                 val comKcal = ultimos.mapNotNull { it.kcal }
-                if (comKcal.isNotEmpty()) LinhaResumo("Calorias gastas na semana", "${milhar(comKcal.sum())} kcal")
+                if (comKcal.isNotEmpty()) LinhaResumo("🔥 Calorias gastas na semana", "${milhar(comKcal.sum())} kcal")
             }
         }
     }
