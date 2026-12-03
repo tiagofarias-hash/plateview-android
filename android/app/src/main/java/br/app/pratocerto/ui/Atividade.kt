@@ -164,6 +164,11 @@ fun TelaAtividade(
     ) {
         Text("Atividade", style = MaterialTheme.typography.headlineMedium)
         if (estado.conectada) {
+            if (estado.faltaPermissao) {
+                CartaoConvite(
+                    "Falta liberar a leitura das calorias dos treinos. Toque para completar.", "Liberar", onConectarHealth, null,
+                )
+            }
             Conectada(estado, hoje, onAtualizar, onDesconectar)
         } else {
             Conectar(estado, onConectarHealth, onUsarSensor, onInstalarHealth, onAjustesHealth, onAgoraNao)

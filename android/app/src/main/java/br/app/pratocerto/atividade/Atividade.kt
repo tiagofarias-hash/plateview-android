@@ -14,11 +14,14 @@ import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.StepsRecord
+import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import androidx.health.connect.client.records.metadata.DataOrigin
 import androidx.health.connect.client.request.AggregateGroupByPeriodRequest
 import androidx.health.connect.client.request.AggregateRequest
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
+import androidx.health.connect.client.aggregate.AggregateMetric
+import androidx.health.connect.client.units.Energy
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -49,6 +52,8 @@ data class EstadoAtividade(
     val healthDisponivel: Boolean = false,
     /** Android antigo sem o app Health Connect: precisa instalar (grátis). */
     val precisaInstalarHealth: Boolean = false,
+    /** Conectado, mas falta liberar alguma leitura (ex.: calorias do treino). */
+    val faltaPermissao: Boolean = false,
     /** Estava ligado e a permissão foi tirada. */
     val precisaReconectar: Boolean = false,
     val conviteDispensado: Boolean = false,
@@ -76,10 +81,12 @@ class Atividade(private val ctx: Context) {
             HealthPermission.getReadPermission(StepsRecord::class),
             HealthPermission.getReadPermission(ActiveCaloriesBurnedRecord::class),
             HealthPermission.getReadPermission(ExerciseSessionRecord::class),
+            HealthPermission.getReadPermission(TotalCaloriesBurnedRecord::class),
         )
         private val PERMISSAO_PASSOS = HealthPermission.getReadPermission(StepsRecord::class)
         private val PERMISSAO_CALORIAS = HealthPermission.getReadPermission(ActiveCaloriesBurnedRecord::class)
         private val PERMISSAO_TREINOS = HealthPermission.getReadPermission(ExerciseSessionRecord::class)
+        private val PERMISSAO_TOTAL = HealthPermission.getReadPermission(TotalCaloriesBurnedRecord::class)
         const val DIAS_HISTORICO = 14
         const val PACOTE_HEALTH_CONNECT = "com.google.android.apps.healthdata"
 
@@ -114,6 +121,7 @@ class Atividade(private val ctx: Context) {
                 ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING, ExerciseSessionRecord.EXERCISE_TYPE_WEIGHTLIFTING -> "Musculação"
                 ExerciseSessionRecord.EXERCISE_TYPE_HIKING -> "Trilha"
                 ExerciseSessionRecord.EXERCISE_TYPE_YOGA -> "Yoga"
+                ExerciseSessionRecord.EXERCISE_TYPE_OTHER_WORKOUT -> "Outro exercício"
                 else -> "Treino"
             }
         }
@@ -170,6 +178,7 @@ class Atividade(private val ctx: Context) {
             healthDisponivel = pronto,
             precisaInstalarHealth = status == HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED,
             precisaReconectar = atual == Fonte.HEALTH && !conectada,
+            faltaPermissao = atual == Fonte.HEALTH && conectada && !concedidas.containsAll(PERMISSOES),
             conviteDispensado = conviteDispensado,
         )
     }
@@ -218,28 +227,43 @@ class Atividade(private val ctx: Context) {
             for (s in sessoes.take(60)) {
                 val dia = s.startTime.atZone(zona).toLocalDate()
                 val minutos = java.time.Duration.between(s.startTime, s.endTime).toMinutes().toInt()
-                // Calorias do treino: só as que o mesmo app gravou nesse intervalo.
-                val kcalTreino = if (PERMISSAO_CALORIAS in concedidas) runCatching {
-                    c.aggregate(
-                        AggregateRequest(
-                            metrics = setOf(ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL),
-                            timeRangeFilter = TimeRangeFilter.between(s.startTime, s.endTime),
-                            dataOriginFilter = setOf(DataOrigin(s.metadata.dataOrigin.packageName)),
-                        ),
-                    )[ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL]?.inKilocalories?.toInt()
-                }.getOrNull() else null
+                // Calorias do treino: o que o mesmo app gravou nesse intervalo (ativas e, se faltar, as totais).
+                val origem = s.metadata.dataOrigin.packageName
+                val kcalTreino = (if (PERMISSAO_CALORIAS in concedidas) energia(c, ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL, s.startTime, s.endTime, origem) else null)
+                    ?: (if (PERMISSAO_TOTAL in concedidas) energia(c, TotalCaloriesBurnedRecord.ENERGY_TOTAL, s.startTime, s.endTime, origem) else null)
                 val treino = TreinoFeito(
                     nome = nomeDoExercicio(s.exerciseType, s.title),
                     minutos = minutos,
-                    kcal = kcalTreino?.takeIf { it > 0 },
+                    kcal = kcalTreino,
                     origem = nomeDaOrigem(s.metadata.dataOrigin.packageName),
                 )
                 val d = dias[dia] ?: AtividadeDia()
                 dias[dia] = d.copy(treinos = d.treinos + treino)
             }
+            // O gasto do dia nunca fica abaixo do que os treinos do dia somam (o relógio costuma gravar o treino à parte).
+            for ((dia, d) in dias.entries.toList()) {
+                val somaTreinos = d.treinos.sumOf { it.kcal ?: 0 }
+                if (somaTreinos > (d.kcal ?: 0)) dias[dia] = d.copy(kcal = somaTreinos)
+            }
         }
         return dias
     }
+
+    private suspend fun energia(
+        c: HealthConnectClient,
+        metrica: AggregateMetric<Energy>,
+        inicio: java.time.Instant,
+        fim: java.time.Instant,
+        origem: String,
+    ): Int? = runCatching {
+        c.aggregate(
+            AggregateRequest(
+                metrics = setOf(metrica),
+                timeRangeFilter = TimeRangeFilter.between(inicio, fim),
+                dataOriginFilter = setOf(DataOrigin(origem)),
+            ),
+        )[metrica]?.inKilocalories?.toInt()
+    }.getOrNull()?.takeIf { it > 0 }
 
     // ---------- Sensor de passos do celular ----------
 
