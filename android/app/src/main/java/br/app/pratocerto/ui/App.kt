@@ -246,11 +246,12 @@ fun PratoCertoApp(vm: AppViewModel) {
 
     // Quem ainda não conectou passos/exercício (ou perdeu a conexão) recebe um aviso na tela, uma vez por abertura do app.
     var avisoAtividadeFechado by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    // O aviso de "ativar" aparece uma única vez na vida; depois só o cartão do Hoje (que volta após 7 dias).
     val precisaDeAviso = !atividade.carregando && !avisoAtividadeFechado &&
-        ((atividade.fonte == null && !atividade.conviteDispensado) || atividade.precisaReconectar)
+        ((atividade.fonte == null && !atividade.conviteDispensado && !atividade.avisoVisto) || atividade.precisaReconectar)
     if (precisaDeAviso) {
         val reconectar = atividade.precisaReconectar
-        androidx.compose.ui.window.Dialog(onDismissRequest = { avisoAtividadeFechado = true }) {
+        androidx.compose.ui.window.Dialog(onDismissRequest = { avisoAtividadeFechado = true; vm.marcarAvisoAtividadeVisto() }) {
             androidx.compose.material3.Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surface) {
                 androidx.compose.foundation.layout.Column(
                     Modifier.padding(24.dp),
@@ -272,11 +273,12 @@ fun PratoCertoApp(vm: AppViewModel) {
                     )
                     androidx.compose.foundation.layout.Spacer(Modifier.height(20.dp))
                     androidx.compose.material3.Button(
-                        onClick = { avisoAtividadeFechado = true; aba = Aba.ATIVIDADE },
+                        onClick = { avisoAtividadeFechado = true; vm.marcarAvisoAtividadeVisto(); aba = Aba.ATIVIDADE },
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text("Ativar agora") }
                     TextButton(onClick = {
                         avisoAtividadeFechado = true
+                        vm.marcarAvisoAtividadeVisto()
                         if (!reconectar) vm.dispensarConviteAtividade()
                     }) { Text("Agora não") }
                 }

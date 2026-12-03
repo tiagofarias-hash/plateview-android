@@ -57,6 +57,8 @@ data class EstadoAtividade(
     /** Estava ligado e a permissão foi tirada. */
     val precisaReconectar: Boolean = false,
     val conviteDispensado: Boolean = false,
+    /** O aviso na tela (popup) já foi mostrado alguma vez. */
+    val avisoVisto: Boolean = false,
     val dias: Map<LocalDate, AtividadeDia> = emptyMap(),
     val atualizadoEm: String? = null,
     val carregando: Boolean = false,
@@ -135,6 +137,21 @@ class Atividade(private val ctx: Context) {
         get() = prefs.getBoolean("convite_dispensado", false)
         set(v) = prefs.edit().putBoolean("convite_dispensado", v).apply()
 
+    /** "Agora não": esconde o convite por 7 dias; depois o cartão volta (o aviso na tela só aparece uma vez). */
+    var conviteAdiadoAte: Long
+        get() = prefs.getLong("convite_adiado_ate", 0L)
+        set(v) = prefs.edit().putLong("convite_adiado_ate", v).apply()
+
+    val conviteEscondido: Boolean get() = conviteDispensado || System.currentTimeMillis() < conviteAdiadoAte
+
+    fun adiarConvite() {
+        conviteAdiadoAte = System.currentTimeMillis() + 7L * 24 * 3600 * 1000
+    }
+
+    var avisoVisto: Boolean
+        get() = prefs.getBoolean("aviso_visto", false)
+        set(v) = prefs.edit().putBoolean("aviso_visto", v).apply()
+
     /** Pede sozinho, uma única vez, permissões que surgiram numa versão nova (quem já tinha conectado). */
     fun devePedirNovasPermissoes(): Boolean = prefs.getInt("perm_pedidas", 0) != PERMISSOES.sorted().hashCode()
     fun marcarNovasPermissoesPedidas() = prefs.edit().putInt("perm_pedidas", PERMISSOES.sorted().hashCode()).apply()
@@ -183,7 +200,8 @@ class Atividade(private val ctx: Context) {
             precisaInstalarHealth = status == HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED,
             precisaReconectar = atual == Fonte.HEALTH && !conectada,
             faltaPermissao = atual == Fonte.HEALTH && conectada && !concedidas.containsAll(PERMISSOES),
-            conviteDispensado = conviteDispensado,
+            conviteDispensado = conviteEscondido,
+            avisoVisto = avisoVisto,
         )
     }
 

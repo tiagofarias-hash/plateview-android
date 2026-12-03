@@ -118,7 +118,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val atividadeRepo = br.app.pratocerto.atividade.Atividade(app)
     private val _atividade = MutableStateFlow(
         br.app.pratocerto.atividade.EstadoAtividade(
-            fonte = atividadeRepo.fonte, conviteDispensado = atividadeRepo.conviteDispensado, carregando = true,
+            fonte = atividadeRepo.fonte, conviteDispensado = atividadeRepo.conviteEscondido, avisoVisto = atividadeRepo.avisoVisto, carregando = true,
         ),
     )
     val atividade: StateFlow<br.app.pratocerto.atividade.EstadoAtividade> = _atividade.asStateFlow()
@@ -131,7 +131,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             _atividade.update { it.copy(carregando = true, erro = null) }
             val base = runCatching { atividadeRepo.verificar() }.getOrElse {
                 br.app.pratocerto.atividade.EstadoAtividade(
-                    fonte = atividadeRepo.fonte, conviteDispensado = atividadeRepo.conviteDispensado,
+                    fonte = atividadeRepo.fonte, conviteDispensado = atividadeRepo.conviteEscondido, avisoVisto = atividadeRepo.avisoVisto,
                     erro = "Não consegui ler a atividade agora.",
                 )
             }
@@ -158,9 +158,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         return true
     }
 
+    /** "Agora não": esconde o convite por 7 dias; depois só o cartão volta. */
     fun dispensarConviteAtividade() {
-        atividadeRepo.conviteDispensado = true
+        atividadeRepo.adiarConvite()
         atualizarAtividade()
+    }
+
+    fun marcarAvisoAtividadeVisto() {
+        atividadeRepo.avisoVisto = true
+        _atividade.update { it.copy(avisoVisto = true) }
     }
 
     fun desconectarAtividade() {
