@@ -82,6 +82,14 @@ fun CartaoAtividadeDiario(
                         Text("Ver tudo ›", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                     }
                     Spacer(Modifier.height(8.dp))
+                    if (estado.faltaPermissao) {
+                        Text(
+                            "Falta liberar as calorias dos treinos. Toque aqui para completar.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        Spacer(Modifier.height(6.dp))
+                    }
                     if (d == null) {
                         Text("Sem dados deste dia.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     } else {
