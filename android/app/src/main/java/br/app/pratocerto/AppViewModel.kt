@@ -673,9 +673,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun refeicaoInicial() = refeicaoEscolhida ?: refeicaoPeloHorario()
 
-    fun analisarFoto(activityContext: Context, uri: Uri) {
+    /** A pessoa disse o que é o prato: refaz a análise da mesma foto usando o que ela escreveu, no lugar do resultado anterior. */
+    fun reanalisarFoto(activityContext: Context, descricao: String) {
+        val atual = _revisao.value?.takeIf { !it.carregando } ?: return
+        val uri = atual.foto ?: return
+        // Mantém só o que a pessoa acrescentou à mão; o que veio da foto (ou tudo, ao editar uma refeição) é refeito.
+        val manter = if (atual.itens.any { it.gramasFoto != null }) atual.itens.filter { it.gramasFoto == null } else emptyList()
+        analisarFoto(activityContext, uri, descricao, manter)
+    }
+
+    fun analisarFoto(activityContext: Context, uri: Uri, descricao: String? = null, itensAnteriores: List<ItemRevisao>? = null) {
         // Já está montando uma refeição (ex.: buscou o arroz e agora fotografa o prato): soma, não apaga o que tinha.
-        val anteriores = _revisao.value?.takeIf { !it.carregando }?.itens.orEmpty()
+        val anteriores = itensAnteriores ?: _revisao.value?.takeIf { !it.carregando }?.itens.orEmpty()
         val refeicaoAtual = _revisao.value?.refeicao ?: refeicaoInicial()
         val atual = _revisao.value?.takeIf { !it.carregando }
         _revisao.value = Revisao(
@@ -685,7 +694,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 val imagem = withContext(Dispatchers.Default) { Fotos.paraJpegBase64(activityContext, uri) }
-                val r = api.analisar(cobranca.comprovante, imagem)
+                val r = api.analisar(cobranca.comprovante, imagem, descricao)
                 val tabela = _taco.value
                 var calibrou = false
                 val itens = r.itens.map {

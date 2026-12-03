@@ -65,6 +65,15 @@ describe("POST /v1/analisar", () => {
     expect(r3.status).toBe(429);
   });
 
+  it("repassa a descrição da pessoa, limpa e curta, para reanalisar", async () => {
+    let recebida: string | undefined = "nao chamou";
+    const d = deps({ analisarFoto: async (_i, _t, descricao) => { recebida = descricao; return respostaOk; } });
+    await tratar(pedido({ ...fotoValida, descricao: "  pastel de maçã\n e canela <script>" }), env(), d);
+    expect(recebida).toBe("pastel de maçã e canela script");
+    await tratar(pedido(fotoValida), env(), d);
+    expect(recebida).toBeUndefined();
+  });
+
   it("devolve a foto ao saldo quando a análise falha", async () => {
     const kv = kvFalso();
     const e = env(kv);
@@ -93,6 +102,15 @@ describe("limite diário", () => {
 });
 
 describe("limparResposta", () => {
+  it("aceita ids dos extras (ex.: pastel de maçã com canela)", () => {
+    const r = limparResposta({
+      eh_comida: true,
+      observacao: "",
+      itens: [{ taco_id: 1341, nome: "Pastel de maçã com canela", base: "", gramas: 90, confianca: "media" }],
+    });
+    expect(r.itens[0].taco_id).toBe(1341);
+  });
+
   it("anula ids fora da TACO, arredonda e limita porções", () => {
     const r = limparResposta({
       eh_comida: true,

@@ -95,6 +95,10 @@ class TacoTest {
         assertTrue(taco.buscar("nescau").any { it.nome.startsWith("Achocolatado") })
         assertTrue(taco.buscar("whey isolado").isNotEmpty())
         assertTrue(taco.buscar("whey").size >= 3)
+        // Pastéis doces: a pessoa digita sem acento e com "e" no meio.
+        assertTrue(taco.buscar("maca e canela").any { it.nome.startsWith("Pastel de maçã") })
+        assertTrue(taco.buscar("pastel de banana").any { it.nome.startsWith("Pastel de banana") })
+        assertTrue(taco.buscar("pastel doce de leite").any { it.nome.startsWith("Pastel de doce de leite") })
         assertTrue(taco.buscar("cafe").any { it.nome.startsWith("Café") })
         for (id in listOf(1150, 1152, 1154, 1155, 1156)) assertEquals("ml", taco.porId(id)!!.unidade)
     }

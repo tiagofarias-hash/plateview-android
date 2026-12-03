@@ -433,6 +433,7 @@ fun PratoCertoApp(vm: AppViewModel) {
                 else "Neste ${r.refeicao.lowercase()} você já registrou ${ja.size} ${if (ja.size == 1) "alimento" else "alimentos"} (${ja.sumOf { it.kcal }.toInt()} kcal). Eles continuam salvos; o que você adicionar aqui entra junto. Para mexer neles, salve e toque na refeição no diário."
             } else null,
             onEnviarRelatorio = if (ultimoErro != null && r.erro != null) enviarRelatorio else null,
+            onReanalisar = { vm.reanalisarFoto(ctx, it) },
             onSalvarCombo = vm::salvarComoCombo,
             onTirarFoto = abrirCamera,
             onGaleria = abrirGaleria,

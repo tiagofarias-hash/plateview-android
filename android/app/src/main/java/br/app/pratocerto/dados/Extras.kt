@@ -245,6 +245,12 @@ object Extras {
         a(1338, "Queijadinha", 380.0, 7.0, 45.0, 20.0, 1.5, "Doces"),
         a(1339, "Cocada de forno", 420.0, 3.0, 58.0, 20.0, 4.0, "Doces"),
         a(1340, "Caipirinha", 110.0, 0.0, 12.0, 0.0, 0.0, "Bebidas"),
+        a(1341, "Pastel de maçã com canela (assado ou frito)", 320.0, 3.5, 43.0, 15.0, 1.5, "Doces"),
+        a(1342, "Pastel de banana com canela", 300.0, 3.5, 42.0, 13.0, 1.5, "Doces"),
+        a(1343, "Pastel de doce de leite", 380.0, 5.0, 50.0, 18.0, 0.8, "Doces"),
+        a(1344, "Pastel de chocolate", 400.0, 5.0, 48.0, 21.0, 1.5, "Doces"),
+        a(1345, "Pastel de goiabada com queijo", 330.0, 6.0, 45.0, 14.0, 1.0, "Doces"),
+        a(1346, "Torta de maçã, fatia", 270.0, 2.5, 38.0, 12.0, 1.5, "Doces"),
         a(LEITE_INTEGRAL_UHT, "Leite de vaca integral, UHT", 61.0, 3.1, 4.6, 3.2, 0.0, "Laticínios"),
         a(LEITE_DESNATADO_UHT, "Leite de vaca desnatado, UHT", 35.0, 3.4, 4.9, 0.2, 0.0, "Laticínios"),
     )

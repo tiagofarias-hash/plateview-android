@@ -73,7 +73,7 @@ private data class RespostaProdutos(val produtos: List<ProdutoExterno> = emptyLi
 private data class RespostaProduto(val produto: ProdutoExterno? = null)
 
 @Serializable
-private data class PedidoAnalise(val imagem_base64: String, val tipo: String)
+private data class PedidoAnalise(val imagem_base64: String, val tipo: String, val descricao: String? = null)
 
 @Serializable
 data class RelatorioErro(val tipo: String, val mensagem: String, val tela: String, val versao: String, val aparelho: String)
@@ -132,8 +132,8 @@ class ApiAnalise(private val baseUrl: String) {
         }
     }
 
-    suspend fun analisar(comprovante: String?, jpegBase64: String): RespostaAnalise =
-        enviarFoto("/v1/analisar", comprovante, jpegBase64) { json.decodeFromString<RespostaAnalise>(it) }
+    suspend fun analisar(comprovante: String?, jpegBase64: String, descricao: String? = null): RespostaAnalise =
+        enviarFoto("/v1/analisar", comprovante, jpegBase64, descricao) { json.decodeFromString<RespostaAnalise>(it) }
 
     /** Produtos de marca: o servidor consulta o Open Food Facts e guarda o resultado para todos. */
     suspend fun buscarProdutos(comprovante: String?, texto: String): List<ProdutoExterno> =
@@ -218,9 +218,9 @@ class ApiAnalise(private val baseUrl: String) {
         }
     }
 
-    private suspend fun <T> enviarFoto(caminho: String, comprovante: String?, jpegBase64: String, ler: (String) -> T): T =
+    private suspend fun <T> enviarFoto(caminho: String, comprovante: String?, jpegBase64: String, descricao: String? = null, ler: (String) -> T): T =
         withContext(Dispatchers.IO) {
-            val corpo = json.encodeToString(PedidoAnalise(jpegBase64, "image/jpeg"))
+            val corpo = json.encodeToString(PedidoAnalise(jpegBase64, "image/jpeg", descricao?.takeIf { it.isNotBlank() }))
             val req = Request.Builder()
                 .url("$baseUrl$caminho")
                 .header("X-Comprovante", comprovante.orEmpty())

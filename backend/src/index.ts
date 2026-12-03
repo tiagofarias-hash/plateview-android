@@ -50,7 +50,7 @@ export async function idDoComprovante(token: string): Promise<string> {
 
 export interface Dependencias {
   consultarAssinatura: (purchaseToken: string) => Promise<Assinatura>;
-  analisarFoto: (imagem: string, tipo: TipoImagem) => ReturnType<typeof analisarFoto>;
+  analisarFoto: (imagem: string, tipo: TipoImagem, descricao?: string) => ReturnType<typeof analisarFoto>;
   /** Lê a tabela nutricional de uma embalagem (foto do rótulo). */
   lerRotulo?: (imagem: string, tipo: TipoImagem) => Promise<Rotulo>;
   /** Como falar com o Open Food Facts; nos testes é trocado por um falso. */
@@ -227,7 +227,7 @@ export async function tratar(req: Request, env: Env, deps: Dependencias): Promis
     );
   }
 
-  let corpo: { imagem_base64?: unknown; tipo?: unknown };
+  let corpo: { imagem_base64?: unknown; tipo?: unknown; descricao?: unknown };
   try {
     corpo = await req.json();
   } catch {
@@ -268,7 +268,9 @@ export async function tratar(req: Request, env: Env, deps: Dependencias): Promis
       }
       return json({ ...rotulo, fotos_restantes_hoje: rotulo.tem_tabela ? restantes : restantes + 1 });
     }
-    const resultado = await deps.analisarFoto(imagem, tipo);
+    // Texto opcional da pessoa dizendo o que é o prato (para analisar de novo); só letras e pontuação simples, até 120 caracteres.
+    const descricao = typeof corpo.descricao === "string" ? corpo.descricao.replace(/[^\p{L}\p{N} ,.;:()%/+-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 120) : "";
+    const resultado = await deps.analisarFoto(imagem, tipo, descricao || undefined);
     // Ajuste coletivo: alimentos que muita gente corrige (ex.: a foto costuma exagerar a banana).
     const com = deps.comunidade;
     if (com) {
@@ -317,7 +319,7 @@ export default {
         const compra = await buscarCompra(env.PLAY_PACOTE, token, conta);
         return interpretar(compra ?? {});
       }),
-      analisarFoto: (imagem, tipo) => analisarFoto(cliente, imagem, tipo),
+      analisarFoto: (imagem, tipo, descricao) => analisarFoto(cliente, imagem, tipo, descricao),
       lerRotulo: (imagem, tipo) => lerRotulo(cliente, imagem, tipo),
       comunidade: env.BANCO ? comunidadeD1(env.BANCO) : undefined,
       resgatarCodigo: envOriginal.BANCO ? (c, a) => resgatarCodigo(envOriginal.BANCO!, c, a) : undefined,

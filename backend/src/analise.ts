@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { LISTA_TACO, buscarPorId } from "./taco";
+import { IDS_EXTRAS, LISTA_EXTRAS } from "./extras";
 
 export const MODELO = "claude-haiku-5-5";
 
@@ -47,12 +48,17 @@ Conte cada alimento uma vez só. Molhos e óleo só entram se forem visíveis.
 Se a foto não for de comida, devolva eh_comida = false e itens vazio.
 Em observacao, escreva uma frase curta em português para o usuário, por exemplo uma dica para a próxima foto ou o que foi difícil de estimar.
 
+Se a pessoa disser o que é o prato, confie nisso: ela sabe melhor que a foto. Use o que ela escreveu para escolher o alimento e o nome.
+
 Tabela TACO (id|nome):
-${LISTA_TACO}`;
+${LISTA_TACO}
+
+Alimentos extras, para pratos e doces que a TACO não tem (id|nome). Prefira um extra quando ele descrever melhor o que está no prato (ex.: "Pastel de maçã com canela"):
+${LISTA_EXTRAS}`;
 
 export type TipoImagem = "image/jpeg" | "image/png" | "image/webp";
 
-export async function analisarFoto(cliente: Anthropic, imagemBase64: string, tipo: TipoImagem): Promise<Resposta> {
+export async function analisarFoto(cliente: Anthropic, imagemBase64: string, tipo: TipoImagem, descricao?: string): Promise<Resposta> {
   const resposta = await cliente.messages.parse({
     model: MODELO,
     max_tokens: 4000,
@@ -63,7 +69,12 @@ export async function analisarFoto(cliente: Anthropic, imagemBase64: string, tip
         role: "user",
         content: [
           { type: "image", source: { type: "base64", media_type: tipo, data: imagemBase64 } },
-          { type: "text", text: "Quais alimentos e quantos gramas tem nesta refeição?" },
+          {
+            type: "text",
+            text: descricao
+              ? `A pessoa informou que isto é: "${descricao}". Quais alimentos e quantos gramas tem nesta refeição?`
+              : "Quais alimentos e quantos gramas tem nesta refeição?",
+          },
         ],
       },
     ],
@@ -86,7 +97,7 @@ export function limparResposta(r: Resposta): Resposta {
       .filter((i) => i.gramas > 0)
       .map((i) => ({
         ...i,
-        taco_id: i.taco_id != null && buscarPorId(i.taco_id) ? i.taco_id : null,
+        taco_id: i.taco_id != null && (buscarPorId(i.taco_id) || IDS_EXTRAS.has(i.taco_id)) ? i.taco_id : null,
         gramas: Math.min(Math.round(i.gramas), 2000),
       })),
   };

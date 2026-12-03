@@ -92,6 +92,8 @@ fun TelaRevisao(
     jaRegistrado: String? = null,
     /** Presente quando o erro mostrado pode ser reportado pela pessoa. */
     onEnviarRelatorio: (() -> Unit)? = null,
+    /** Quando a pessoa diz o que é o prato, refaz a análise da foto com esse texto. */
+    onReanalisar: ((String) -> Unit)? = null,
 ) {
     val edicaoCombo = r.combo
     // Voltar com alimentos na tela pergunta antes, para não perder o que a pessoa montou.
@@ -160,6 +162,9 @@ fun TelaRevisao(
                 }
             }
             if (r.observacao.isNotBlank()) item { Aviso(r.observacao, erro = false) }
+            if (r.foto != null && onReanalisar != null && edicaoCombo == null && !r.carregando && r.erro == null) {
+                item { CampoOQueE(onReanalisar) }
+            }
             if (edicaoCombo == null) item { SeletorRefeicao(r.refeicao, onRefeicao) }
             if (jaRegistrado != null) item { Aviso(jaRegistrado, erro = false) }
             if (r.itens.isNotEmpty()) {
@@ -285,6 +290,29 @@ private fun Carregando() {
         )
         Spacer(Modifier.height(20.dp))
         LinearProgressIndicator(Modifier.fillMaxWidth(0.6f).clip(CircleShape))
+    }
+}
+
+/** A pessoa escreve o que é o prato (ex.: "pastel de maçã e canela") e a foto é analisada de novo com essa informação. */
+@Composable
+private fun CampoOQueE(onReanalisar: (String) -> Unit) {
+    var texto by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
+    Column(Modifier.fillMaxWidth()) {
+        androidx.compose.material3.OutlinedTextField(
+            value = texto,
+            onValueChange = { texto = it.take(120) },
+            label = { Text("O que é isso? (opcional)") },
+            placeholder = { Text("Ex.: pastel de maçã e canela") },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (texto.isNotBlank()) {
+            androidx.compose.material3.TextButton(
+                onClick = { onReanalisar(texto.trim()) },
+                modifier = Modifier.align(Alignment.End),
+            ) { Text("Analisar de novo") }
+        }
     }
 }
 
