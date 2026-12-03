@@ -244,6 +244,32 @@ fun PratoCertoApp(vm: AppViewModel) {
         return
     }
 
+    // Quem ainda não conectou passos/exercício (ou perdeu a conexão) recebe um aviso na tela, uma vez por abertura do app.
+    var avisoAtividadeFechado by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    val precisaDeAviso = !atividade.carregando && !avisoAtividadeFechado &&
+        ((atividade.fonte == null && !atividade.conviteDispensado) || atividade.precisaReconectar)
+    if (precisaDeAviso) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { avisoAtividadeFechado = true },
+            title = { Text(if (atividade.precisaReconectar) "Reconectar atividade" else "Ative a atividade") },
+            text = {
+                Text(
+                    if (atividade.precisaReconectar) "A leitura dos seus passos foi desligada. Reconecte para ver quanto você gastou."
+                    else "Veja quantos passos você deu e quantas calorias gastou andando e treinando, junto com o que você comeu. Leva menos de um minuto.",
+                )
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { avisoAtividadeFechado = true; aba = Aba.ATIVIDADE }) { Text("Ativar agora") }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    avisoAtividadeFechado = true
+                    if (!atividade.precisaReconectar) vm.dispensarConviteAtividade()
+                }) { Text("Agora não") }
+            },
+        )
+    }
+
     if (infoAberta) {
         BackHandler { infoAberta = false }
         TelaInfoNutricional(
