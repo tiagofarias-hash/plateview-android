@@ -359,8 +359,29 @@ private fun CartaoItem(item: ItemRevisao, onGramas: (Double) -> Unit, onRemover:
                 }
             }
             Spacer(Modifier.height(12.dp))
+            val unidade = item.alimento?.unidade ?: "g"
+            // Medidas caseiras (ovo, fatia, colher...): quem não tem balança diz a quantidade e o app calcula o peso.
+            val medidas = remember(item.alimento?.id) { item.alimento?.let { br.app.pratocerto.dados.medidasCaseiras(it) }.orEmpty() }
+            var modo by androidx.compose.runtime.saveable.rememberSaveable(item.chave, item.alimento?.id) {
+                mutableStateOf(medidaInicial(medidas, item.gramas))
+            }
+            val medida = medidas.getOrNull(modo)
+            if (medidas.isNotEmpty()) {
+                SeletorMedida(medidas, modo, unidade) { novo ->
+                    modo = novo
+                    medidas.getOrNull(novo)?.let { m ->
+                        val q = maxOf(1.0, Math.round(item.gramas / m.gramas * 2) / 2.0)
+                        onGramas(q * m.gramas)
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                SeletorGramas(item.gramas, item.alimento?.unidade ?: "g", onGramas)
+                if (medida != null) {
+                    SeletorUnidades(item.gramas / medida.gramas) { q -> onGramas(q * medida.gramas) }
+                } else {
+                    SeletorGramas(item.gramas, unidade, onGramas)
+                }
                 Spacer(Modifier.weight(1f))
                 Text(
                     if (semAlimento) "— kcal" else "${item.nutrientes.kcal.br()} kcal",
@@ -368,7 +389,88 @@ private fun CartaoItem(item: ItemRevisao, onGramas: (Double) -> Unit, onRemover:
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
+            if (medida != null) {
+                val q = item.gramas / medida.gramas
+                Text(
+                    "${qtdTexto(q)} ${medida.rotulo(Math.round(q * 100) / 100.0)} ≈ ${item.gramas.br()} $unidade  (1 ${medida.singular} = ${medida.gramas.br()} $unidade)",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
         }
+    }
+}
+
+/** Abre já em medida caseira quando o peso é um número redondo dela (ex.: 100 g de ovo = 2 ovos). */
+private fun medidaInicial(medidas: List<br.app.pratocerto.dados.Medida>, gramas: Double): Int =
+    medidas.indexOfFirst { m ->
+        val q = gramas / m.gramas
+        q >= 0.5 && Math.abs(q * 2 - Math.round(q * 2)) < 0.05
+    }
+
+private fun qtdTexto(q: Double): String =
+    if (Math.abs(q - Math.round(q)) < 0.01) Math.round(q).toString()
+    else String.format(java.util.Locale("pt", "BR"), "%.1f", q)
+
+/** Botões "Gramas | Ovo | ..." para escolher como informar a quantidade. */
+@Composable
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+private fun SeletorMedida(
+    medidas: List<br.app.pratocerto.dados.Medida>,
+    modo: Int,
+    unidade: String,
+    onModo: (Int) -> Unit,
+) {
+    androidx.compose.foundation.layout.FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        ChipMedida(if (unidade == "ml") "ml" else "Gramas", modo !in medidas.indices) { onModo(-1) }
+        medidas.forEachIndexed { i, m ->
+            ChipMedida(m.singular.replaceFirstChar { it.uppercase() }, modo == i) { onModo(i) }
+        }
+    }
+}
+
+@Composable
+private fun ChipMedida(texto: String, selecionado: Boolean, onClick: () -> Unit) {
+    Text(
+        texto,
+        style = MaterialTheme.typography.labelLarge,
+        color = if (selecionado) Color.White else MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(if (selecionado) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 7.dp),
+    )
+}
+
+/** − [ 2 ] + em unidades da medida caseira; aceita meio (1,5) e dá para digitar. */
+@Composable
+private fun SeletorUnidades(quantidade: Double, mudar: (Double) -> Unit) {
+    var texto by remember(quantidade) { mutableStateOf(qtdTexto(quantidade)) }
+    Row(
+        Modifier.clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surfaceVariant),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PassoGramas(Icons.Outlined.Remove, "Menos um") {
+            mudar(if (quantidade > 1.0) Math.ceil(quantidade - 1.0) else maxOf(0.0, quantidade - 0.5))
+        }
+        BasicTextField(
+            value = texto,
+            onValueChange = { novo ->
+                texto = novo.filter { it.isDigit() || it == ',' || it == '.' }.take(5)
+                texto.replace(',', '.').toDoubleOrNull()?.let(mudar)
+            },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            textStyle = MaterialTheme.typography.titleMedium.copy(color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center),
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+            modifier = Modifier.width(56.dp),
+        )
+        PassoGramas(Icons.Outlined.Add, "Mais um") { mudar(Math.floor(quantidade) + 1.0) }
     }
 }
 
