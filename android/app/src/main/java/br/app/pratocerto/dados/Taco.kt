@@ -159,7 +159,7 @@ class Taco(val alimentos: List<Alimento>) {
             "mamao" to listOf("papaia"), "gelatina" to listOf("gelatina"), "tomate" to listOf("tomate"),
             "yogurte" to listOf("iogurte"),
             // Sul do Brasil: beijinho é "branquinho" e brigadeiro é "negrinho".
-            "umbigo" to listOf("baia"), "imbigo" to listOf("baia"), "umbiguda" to listOf("baia"),
+            "umbigo" to listOf("laranja baia"), "imbigo" to listOf("laranja baia"), "umbiguda" to listOf("laranja baia"),
             "branquinho" to listOf("beijinho"), "negrinho" to listOf("brigadeiro"),
             // Pão francês tem muitos nomes: "careca" sozinho já basta.
             "careca" to listOf("pao frances"), "paozinho" to listOf("pao frances"), "francesinho" to listOf("pao frances"),
