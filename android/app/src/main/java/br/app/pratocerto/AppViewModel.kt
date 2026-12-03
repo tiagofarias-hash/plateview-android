@@ -151,6 +151,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun sensorDeAtividadePermitido() = atividadeRepo.sensorPermitido()
 
+    /** true uma única vez quando falta uma permissão nova do Health Connect para quem já tinha conectado. */
+    fun pedirPermissoesNovasAgora(): Boolean {
+        if (!atividadeRepo.devePedirNovasPermissoes()) return false
+        atividadeRepo.marcarNovasPermissoesPedidas()
+        return true
+    }
+
     fun dispensarConviteAtividade() {
         atividadeRepo.conviteDispensado = true
         atualizarAtividade()

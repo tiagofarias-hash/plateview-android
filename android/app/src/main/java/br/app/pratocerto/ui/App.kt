@@ -153,6 +153,10 @@ fun PratoCertoApp(vm: AppViewModel) {
         runCatching { pedirHealth.launch(br.app.pratocerto.atividade.Atividade.PERMISSOES) }
         Unit
     }
+    // Versão nova com uma leitura a mais: abre o pedido do sistema sozinho, uma vez, sem a pessoa procurar o aviso.
+    LaunchedEffect(atividade.faltaPermissao) {
+        if (atividade.faltaPermissao && vm.pedirPermissoesNovasAgora()) conectarHealth()
+    }
     val usarSensor = {
         if (vm.sensorDeAtividadePermitido()) vm.usarSensorDeAtividade()
         else runCatching { pedirSensor.launch(android.Manifest.permission.ACTIVITY_RECOGNITION) }

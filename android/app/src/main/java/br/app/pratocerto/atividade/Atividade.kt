@@ -135,6 +135,10 @@ class Atividade(private val ctx: Context) {
         get() = prefs.getBoolean("convite_dispensado", false)
         set(v) = prefs.edit().putBoolean("convite_dispensado", v).apply()
 
+    /** Pede sozinho, uma única vez, permissões que surgiram numa versão nova (quem já tinha conectado). */
+    fun devePedirNovasPermissoes(): Boolean = prefs.getInt("perm_pedidas", 0) != PERMISSOES.sorted().hashCode()
+    fun marcarNovasPermissoesPedidas() = prefs.edit().putInt("perm_pedidas", PERMISSOES.sorted().hashCode()).apply()
+
     fun escolher(f: Fonte) {
         fonte = f
         if (f != Fonte.NENHUMA) conviteDispensado = true
