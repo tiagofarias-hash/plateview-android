@@ -147,6 +147,8 @@ class Taco(val alimentos: List<Alimento>) {
             // Laranja de umbigo (navel) é a laranja-baía da TACO; vale também a grafia errada "imbigo".
             "laranja de umbigo" to "laranja baia", "laranja umbigo" to "laranja baia", "laranja de imbigo" to "laranja baia",
             "laranja imbigo" to "laranja baia", "laranja bahia" to "laranja baia", "laranja de bahia" to "laranja baia",
+            // Laranja-lima-do-céu é a laranja-lima da TACO.
+            "laranja do ceu" to "laranja lima", "laranja de ceu" to "laranja lima", "laranja lima do ceu" to "laranja lima",
             "acai na tigela" to "acai", "peito de peru" to "peru", "refri" to "refrigerante", "gelado" to "picole",
         )
         private val SINONIMOS = mapOf(
