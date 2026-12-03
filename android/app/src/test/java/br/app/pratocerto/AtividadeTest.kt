@@ -34,6 +34,7 @@ class AtividadeTest {
     @Test
     fun `usa o titulo do treino quando existe`() {
         assertEquals("Spinning", Atividade.nomeDoExercicio(0, "Spinning"))
-        assertEquals("Treino", Atividade.nomeDoExercicio(0, null))
+        assertEquals("Treino", Atividade.nomeDoExercicio(9999, null))
+        assertEquals("Outro exercício", Atividade.nomeDoExercicio(0, null))
     }
 }
