@@ -34,6 +34,7 @@ import br.com.plateview.app.ui.TelaHistorico
 import br.com.plateview.app.dados.Exemplo
 import br.com.plateview.app.dados.Extras
 import br.com.plateview.app.dados.ResumoDia
+import androidx.compose.ui.graphics.asImageBitmap
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TestName
@@ -108,6 +109,63 @@ class CapturasTest {
     private fun Busca(texto: String) = TelaBusca(
         texto = texto, onTexto = {}, resultados = taco.buscar(texto), onEscolher = {}, onFechar = {}, focarAoAbrir = false,
     )
+
+
+    // ---- Capturas para o Instagram ("Como usa"): prato de arroz, feijão, frango e salada ----
+    /** Foto do prato: usa src/test/resources/prato.jpg se existir; senão desenha uma ilustração simples. */
+    private fun fotoPrato(): androidx.compose.ui.graphics.ImageBitmap {
+        val arquivo = File("src/test/resources/prato.jpg")
+        if (arquivo.exists()) return android.graphics.BitmapFactory.decodeFile(arquivo.path).asImageBitmap()
+        val w = 1200; val h = 900
+        val bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(bmp)
+        val tinta = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        fun cor(v: Int) { tinta.color = v }
+        cor(0xFFB98B5A.toInt()); c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), tinta)
+        cor(0xFFA67A4B.toInt()); for (i in 0 until h step 90) c.drawRect(0f, i.toFloat(), w.toFloat(), i + 6f, tinta)
+        cor(0x33000000); c.drawCircle(w / 2f + 14, h / 2f + 22, 400f, tinta)
+        cor(0xFFFFFFFF.toInt()); c.drawCircle(w / 2f, h / 2f, 400f, tinta)
+        cor(0xFFF1EFEA.toInt()); c.drawCircle(w / 2f, h / 2f, 300f, tinta)
+        cor(0xFFFAF8F2.toInt()); c.drawOval(android.graphics.RectF(330f, 250f, 640f, 520f), tinta)
+        cor(0xFF4A2A18.toInt()); c.drawOval(android.graphics.RectF(640f, 270f, 880f, 500f), tinta)
+        cor(0xFF6B3A1F.toInt()); for (k in 0 until 14) c.drawCircle(670f + (k % 5) * 40f, 300f + (k / 5) * 60f, 20f, tinta)
+        cor(0xFFD9A55B.toInt()); c.drawOval(android.graphics.RectF(380f, 540f, 700f, 740f), tinta)
+        cor(0xFFC4883A.toInt()); for (k in 0 until 5) c.drawRect(410f + k * 52f, 570f, 424f + k * 52f, 710f, tinta)
+        cor(0xFF3F9A47.toInt()); c.drawOval(android.graphics.RectF(720f, 540f, 900f, 720f), tinta)
+        cor(0xFFD93A2B.toInt()); c.drawCircle(780f, 600f, 26f, tinta); c.drawCircle(850f, 660f, 26f, tinta)
+        return bmp.asImageBitmap()
+    }
+
+    private fun itensComoUsa() = listOf(
+        ItemRevisao(1, taco.porId(3), "Arroz branco", 150.0, "alta"),
+        ItemRevisao(2, buscarId("Feijão, carioca, cozido"), "Feijão carioca", 100.0, "alta"),
+        ItemRevisao(3, buscarId("Frango, peito, sem pele, grelhado"), "Frango grelhado", 120.0, "alta"),
+        ItemRevisao(4, taco.alimentos.first { it.nome.startsWith("Alface") }, "Salada de alface", 40.0, "media"),
+    )
+
+    @Composable
+    private fun ComoUsaRevisao(r: Revisao, foto: androidx.compose.ui.graphics.ImageBitmap?) = TelaRevisao(
+        r = r, foto = foto,
+        onCancelar = {}, onSalvar = {}, onRefeicao = {}, onGramas = { _, _ -> }, onRemover = {}, onTrocar = {}, onAdicionar = {},
+    )
+
+    @Test fun comoUsa1Analisando() = captura(false) {
+        ComoUsaRevisao(Revisao(carregando = true, refeicao = "Almoço"), fotoPrato())
+    }
+    @Test fun comoUsa2Confira() = captura(false) {
+        ComoUsaRevisao(Revisao(itens = itensComoUsa(), refeicao = "Almoço"), fotoPrato())
+    }
+    @Test fun comoUsa3Edicao() = captura(false) {
+        ComoUsaRevisao(Revisao(itens = itensComoUsa().take(2), refeicao = "Almoço"), null)
+    }
+    @Test fun comoUsa4Diario() = captura(false) {
+        val salada = taco.alimentos.first { it.nome.startsWith("Alface") }
+        val itens = itensDia + item(6, "Almoço", salada.id, 40.0)
+        TelaDiario(
+            dia = hoje, hoje = hoje, itens = itens, meta = 2000, aguaMl = 600, metaAguaMl = 2800, progresso = null,
+            onDiaAnterior = {}, onProximoDia = {}, onEditarMeta = {}, onApagar = {}, onCamera = {}, onGaleria = {}, onBuscar = {},
+        )
+    }
 
     @Test fun diarioClaro() = captura(false) { Diario() }
     @Test fun diarioEscuro() = captura(true) { Diario() }
