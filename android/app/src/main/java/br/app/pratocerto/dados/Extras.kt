@@ -407,6 +407,12 @@ object Extras {
         a(1500, "Ovo de codorna cozido", 160.0, 13.0, 0.4, 11.0, 0.0, "Ovos"),
         a(1501, "Tábua de frios (queijo e presunto)", 290.0, 18.0, 2.0, 23.0, 0.0, "Petiscos"),
         a(1502, "Caldinho de feijão", 70.0, 3.5, 10.0, 1.5, 3.0, "Sopas"),
+        a(1503, "Espetinho de queijo coalho, grelhado", 320.0, 22.0, 3.0, 24.0, 0.0, "Carnes"),
+        a(1504, "Espetinho de queijo provolone, grelhado", 330.0, 24.0, 2.0, 25.0, 0.0, "Carnes"),
+        a(1505, "Espetinho de linguiça, grelhado", 300.0, 16.0, 1.0, 26.0, 0.0, "Carnes"),
+        a(1506, "Espetinho de camarão, grelhado", 150.0, 22.0, 1.0, 6.0, 0.0, "Pescados"),
+        a(1507, "Espetinho de frango com bacon, grelhado", 240.0, 25.0, 0.0, 15.0, 0.0, "Carnes"),
+        a(1508, "Espetinho de carne com bacon, grelhado", 290.0, 25.0, 0.0, 21.0, 0.0, "Carnes"),
         a(LEITE_INTEGRAL_UHT, "Leite de vaca integral, UHT", 61.0, 3.1, 4.6, 3.2, 0.0, "Laticínios"),
         a(LEITE_DESNATADO_UHT, "Leite de vaca desnatado, UHT", 35.0, 3.4, 4.9, 0.2, 0.0, "Laticínios"),
     )

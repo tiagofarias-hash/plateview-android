@@ -17,7 +17,7 @@ class TacoTest {
     @Test
     fun carregaTodosOsAlimentos() {
         assertEquals(593, taco.alimentos.count { it.id < 1000 }) // 597 menos 4 itens sem calorias na tabela original
-        assertEquals(389, taco.alimentos.count { it.id >= 1000 }) // suplementos e comidas extras
+        assertEquals(395, taco.alimentos.count { it.id >= 1000 }) // suplementos e comidas extras
     }
 
     @Test
@@ -120,6 +120,7 @@ class TacoTest {
         assertTrue(taco.buscar("pipoca").size >= 3)
         assertTrue(taco.buscar("torresmo").isNotEmpty())
         assertTrue(taco.buscar("espetinho").size >= 3)
+        assertTrue(taco.buscar("espetinho de queijo").any { it.nome.startsWith("Espetinho de queijo coalho") })
         assertTrue(taco.buscar("pastel de camarão").isNotEmpty())
         assertTrue(taco.buscar("croissant").size >= 2)
         assertTrue(taco.buscar("matambre assado").any { it.id == 1349 })
