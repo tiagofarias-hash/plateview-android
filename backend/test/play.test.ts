@@ -18,11 +18,11 @@ describe("buscarCompra", () => {
       return new Response(JSON.stringify({ subscriptionState: "SUBSCRIPTION_STATE_ACTIVE" }));
     }) as typeof fetch;
 
-    expect(await buscarCompra("br.app.pratocerto", "abc", conta, buscar)).toEqual({ subscriptionState: "SUBSCRIPTION_STATE_ACTIVE" });
+    expect(await buscarCompra("br.com.plateview.app", "abc", conta, buscar)).toEqual({ subscriptionState: "SUBSCRIPTION_STATE_ACTIVE" });
     expect(urls[1]).toBe(
-      "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/br.app.pratocerto/purchases/subscriptionsv2/tokens/abc",
+      "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/br.com.plateview.app/purchases/subscriptionsv2/tokens/abc",
     );
-    expect(await buscarCompra("br.app.pratocerto", "desconhecido", conta, buscar)).toBeNull();
+    expect(await buscarCompra("br.com.plateview.app", "desconhecido", conta, buscar)).toBeNull();
     // o token de acesso foi reaproveitado na segunda consulta
     expect(urls.filter((u) => u.includes("oauth2"))).toHaveLength(1);
   });

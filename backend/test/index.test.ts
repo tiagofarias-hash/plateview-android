@@ -11,7 +11,7 @@ function kvFalso() {
 }
 
 function env(kv = kvFalso()): Env {
-  return { ANTHROPIC_API_KEY: "x", PLAY_CONTA_SERVICO: "{}", PLAY_PACOTE: "br.app.pratocerto", LIMITE_DIARIO: "2", USO: kv as unknown as KVNamespace };
+  return { ANTHROPIC_API_KEY: "x", PLAY_CONTA_SERVICO: "{}", PLAY_PACOTE: "br.com.plateview.app", LIMITE_DIARIO: "2", USO: kv as unknown as KVNamespace };
 }
 
 const respostaOk = {

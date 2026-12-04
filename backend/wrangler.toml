@@ -5,7 +5,7 @@ compatibility_flags = ["nodejs_compat"]
 
 [vars]
 # Nome do pacote do app no Google Play.
-PLAY_PACOTE = "br.app.pratocerto"
+PLAY_PACOTE = "br.com.plateview.app"
 # Trava anti-abuso (robôs, conta roubada). Nenhum uso normal chega perto disso.
 LIMITE_DIARIO = "100"
 
