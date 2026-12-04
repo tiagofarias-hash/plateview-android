@@ -22,8 +22,8 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        // ID provisório: troque antes de publicar na Play Store (depois de publicado não muda mais).
-        applicationId = "br.app.pratocerto"
+        // ID da loja (depois de publicado na Play Store não muda mais).
+        applicationId = "br.com.plateview.app"
         minSdk = 26
         targetSdk = 36
         // No GitHub cada compilação ganha um número maior, para o Android aceitar a atualização.
@@ -46,6 +46,10 @@ android {
     }
 
     buildTypes {
+        // APKs de teste mantêm o ID antigo para atualizar por cima do app já instalado, sem perder dados.
+        debug {
+            applicationId = "br.app.pratocerto"
+        }
         release {
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

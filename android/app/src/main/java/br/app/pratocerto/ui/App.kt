@@ -224,6 +224,21 @@ fun PratoCertoApp(vm: AppViewModel) {
         onPauseOrDispose { }
     }
 
+    val pesagens by vm.pesagens.collectAsStateWithLifecycle()
+    var telaCorpo by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var etapaCorpo by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var freqPeso by remember { mutableStateOf(br.app.pratocerto.lembretes.LembretePeso.frequencia(ctx)) }
+
+    // Segundo passo do começo (opcional): medidas do corpo.
+    if (etapaCorpo) {
+        EtapaCorpo(
+            perfil = perfil,
+            onSalvar = { c, q, f -> vm.registrarMedidasDeHoje(c, q, f); etapaCorpo = false },
+            onPular = { etapaCorpo = false },
+        )
+        return
+    }
+
     // A meta é a primeira coisa: na primeira abertura (ou ao tocar na meta) abre esta tela.
     if (!metaDefinida || editarMeta) {
         if (editarMeta) BackHandler { editarMeta = false }
@@ -231,9 +246,22 @@ fun PratoCertoApp(vm: AppViewModel) {
             metaAtual = meta,
             perfilSalvo = perfil,
             primeiraVez = !metaDefinida,
-            onUsarPerfil = { vm.definirPerfil(it); editarMeta = false },
+            onUsarPerfil = { val primeira = !metaDefinida; vm.definirPerfil(it); editarMeta = false; if (primeira) etapaCorpo = true },
             onUsarManual = { vm.definirMeta(it); editarMeta = false },
             onFechar = { editarMeta = false },
+        )
+        return
+    }
+
+    if (telaCorpo) {
+        BackHandler { telaCorpo = false }
+        TelaCorpo(
+            pesagens = pesagens,
+            perfil = perfil,
+            metaDoPerfil = perfil?.let { it.metaKcal == meta } == true,
+            onSalvar = vm::registrarPesagem,
+            onApagar = vm::apagarPesagem,
+            onVoltar = { telaCorpo = false },
         )
         return
     }
@@ -477,7 +505,13 @@ fun PratoCertoApp(vm: AppViewModel) {
         },
         containerColor = MaterialTheme.colorScheme.background,
     ) { espaco ->
-        Box(Modifier.padding(espaco).consumeWindowInsets(espaco)) {
+        val atualizando by vm.atualizando.collectAsStateWithLifecycle()
+        @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+        androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+            isRefreshing = atualizando,
+            onRefresh = vm::atualizarTudo,
+            modifier = Modifier.padding(espaco).consumeWindowInsets(espaco),
+        ) {
             when (aba) {
                 Aba.HOJE ->
                     TelaDiario(
@@ -514,6 +548,10 @@ fun PratoCertoApp(vm: AppViewModel) {
                         atividade = atividade,
                         onAbrirAtividade = { aba = Aba.ATIVIDADE },
                         onDispensarAtividade = vm::dispensarConviteAtividade,
+                        diasSemPesar = if (perfil != null) pesagens.firstOrNull()?.let {
+                            java.time.temporal.ChronoUnit.DAYS.between(LocalDate.parse(it.data), LocalDate.now()).toInt().takeIf { d -> d >= 15 }
+                        } else null,
+                        onPesar = { telaCorpo = true },
                     )
                 Aba.ATIVIDADE -> TelaAtividade(
                     estado = atividade,
@@ -567,6 +605,19 @@ fun PratoCertoApp(vm: AppViewModel) {
                     onTema = vm::mudarTema,
                     lembretes = lembretes,
                     onLembretes = mudarLembretes,
+                    resumoCorpo = pesagens.firstOrNull()?.let { p ->
+                        "%.1f kg".format(java.util.Locale("pt", "BR"), p.pesoKg) +
+                            (p.rcq?.let { " · RCQ " + "%.2f".format(java.util.Locale("pt", "BR"), it) } ?: "")
+                    } ?: "Peso, medidas e histórico",
+                    onMeuCorpo = { telaCorpo = true },
+                    freqPeso = freqPeso,
+                    onFreqPeso = { f ->
+                        br.app.pratocerto.lembretes.LembretePeso.definir(ctx, f)
+                        freqPeso = f
+                        if (f != br.app.pratocerto.lembretes.FrequenciaPeso.DESLIGADO && !Lembretes.podeNotificar(ctx) &&
+                            android.os.Build.VERSION.SDK_INT >= 33
+                        ) pedirNotificacao.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                    },
                 )
             }
         }

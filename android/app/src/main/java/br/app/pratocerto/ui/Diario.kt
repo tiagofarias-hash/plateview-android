@@ -3,6 +3,7 @@
 package br.app.pratocerto.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -98,6 +99,9 @@ fun TelaDiario(
     atividade: br.app.pratocerto.atividade.EstadoAtividade = br.app.pratocerto.atividade.EstadoAtividade(),
     onAbrirAtividade: () -> Unit = {},
     onDispensarAtividade: () -> Unit = {},
+    /** Dias desde a última pesagem, quando já passou de 15 (senão null). */
+    diasSemPesar: Int? = null,
+    onPesar: () -> Unit = {},
 ) {
     val total = itens.fold(Nutrientes()) { acc, i -> acc + i.nutrientes }
     val metas = MetasMacros.de(meta)
@@ -126,6 +130,7 @@ fun TelaDiario(
         ) {
             item { Cabecalho(dia, hoje, onDiaAnterior, onProximoDia) }
             if (progresso != null && dia == hoje) item { FaixaSequencia(progresso) }
+            if (diasSemPesar != null && dia == hoje) item(key = "pesar") { CartaoPesar(diasSemPesar, onPesar) }
             avisoAssinatura(assinatura, hoje)?.let { aviso ->
                 item(key = "aviso") {
                     CartaoAviso(aviso, onClick = if (aviso.abreTelaAssinatura) onAbrirAssinatura else onGerenciar)
@@ -165,6 +170,12 @@ fun TelaDiario(
 @Composable
 private fun Cabecalho(dia: LocalDate, hoje: LocalDate, onAnterior: () -> Unit, onProximo: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.foundation.Image(
+            androidx.compose.ui.res.painterResource(br.app.pratocerto.R.drawable.logo_plateview),
+            contentDescription = "PlateView",
+            modifier = Modifier.size(40.dp).clip(RoundedCornerShape(11.dp)),
+        )
+        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 if (dia == hoje) saudacao() else "Seu diário",
@@ -515,6 +526,7 @@ fun BotaoCamera(onClick: () -> Unit, modifier: Modifier = Modifier, texto: Strin
             .shadow(10.dp, RoundedCornerShape(50), ambientColor = Paleta.Verde, spotColor = Paleta.Verde)
             .clip(RoundedCornerShape(50))
             .background(LocalCoresExtras.current.degradeMarca)
+            .border(2.dp, Paleta.Limao, RoundedCornerShape(50))
             .clickable(onClick = onClick)
             .padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -607,5 +619,26 @@ private fun CartaoAviso(aviso: AvisoAssinatura, onClick: () -> Unit) {
                 color = if (aviso.alerta) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary,
             )
         }
+    }
+}
+
+
+/** Convite para se pesar de novo, depois de 15 dias sem atualizar. */
+@Composable
+private fun CartaoPesar(dias: Int, onPesar: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(LocalCoresExtras.current.fundoSuave)
+            .clickable(onClick = onPesar).padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("Que tal se pesar de novo?", style = MaterialTheme.typography.titleSmall)
+            Text(
+                "Faz $dias dias desde a última pesagem. Atualizar o peso mantém sua meta certa. As medidas são opcionais.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Text("Pesar", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
     }
 }

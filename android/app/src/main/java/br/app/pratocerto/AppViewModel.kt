@@ -144,6 +144,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    private val _atualizando = MutableStateFlow(false)
+    val atualizando: StateFlow<Boolean> = _atualizando.asStateFlow()
+
+    /** Puxar para atualizar: confere assinatura e atividade de novo (o diário já se atualiza sozinho). */
+    fun atualizarTudo() {
+        if (_atualizando.value) return
+        viewModelScope.launch {
+            _atualizando.value = true
+            runCatching { cobranca.atualizarAgora() }
+            atualizarAtividade()
+            jobAtividade?.join()
+            kotlinx.coroutines.delay(400)
+            _atualizando.value = false
+        }
+    }
+
     fun usarSensorDeAtividade() {
         atividadeRepo.escolher(br.app.pratocerto.atividade.Fonte.SENSOR)
         atualizarAtividade()
@@ -262,8 +278,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         )
     }
 
-    /** Meta calculada pelo perfil (Mifflin-St Jeor). */
+    /** Meta calculada pelo perfil (Mifflin-St Jeor). O peso informado também entra no histórico de pesagens. */
     fun definirPerfil(p: Perfil) {
+        aplicarPerfil(p)
+        viewModelScope.launch { registrarPesoDoPerfil(p.pesoKg) }
+    }
+
+    private fun aplicarPerfil(p: Perfil) {
         prefs.edit()
             .putString("perfil_sexo", p.sexo.name).putInt("perfil_idade", p.idade)
             .putFloat("perfil_peso", p.pesoKg.toFloat()).putInt("perfil_altura", p.alturaCm)
@@ -271,6 +292,68 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             .apply()
         _perfil.value = p
         definirMeta(p.metaKcal)
+    }
+
+    /** Peso vindo da tela "Minha meta": atualiza a pesagem de hoje, ou cria uma se o peso mudou desde a última. */
+    private suspend fun registrarPesoDoPerfil(pesoKg: Double) {
+        val hoje = LocalDate.now().toString()
+        val doDia = dao.pesagemDoDia(hoje)
+        val ultima = dao.ultimaPesagem()
+        if (doDia != null) {
+            if (doDia.pesoKg != pesoKg) {
+                dao.apagarPesagensDoDia(hoje)
+                dao.inserirPesagem(doDia.copy(id = 0, pesoKg = pesoKg))
+            }
+        } else if (ultima == null || ultima.pesoKg != pesoKg) {
+            dao.inserirPesagem(br.app.pratocerto.dados.Pesagem(data = hoje, pesoKg = pesoKg))
+        }
+    }
+
+    /** Histórico de peso e medidas (mais recente primeiro). */
+    val pesagens: StateFlow<List<br.app.pratocerto.dados.Pesagem>> = dao.pesagens()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /**
+     * Nova pesagem (hoje). O peso passa a ser o do perfil e, se a meta vinha do perfil, ela e a água são recalculadas.
+     * Cintura e quadril são opcionais e só servem para acompanhar: não mudam a meta.
+     */
+    fun registrarPesagem(pesoKg: Double, cinturaCm: Double?, quadrilCm: Double?, figuras: String?) {
+        if (pesoKg !in 30.0..300.0) return
+        viewModelScope.launch {
+            val hoje = LocalDate.now().toString()
+            dao.apagarPesagensDoDia(hoje)
+            dao.inserirPesagem(br.app.pratocerto.dados.Pesagem(data = hoje, pesoKg = pesoKg, cinturaCm = cinturaCm, quadrilCm = quadrilCm, figuras = figuras))
+            val p = _perfil.value
+            if (p != null) {
+                val vinhaDoPerfil = _meta.value == p.metaKcal
+                val novo = p.copy(pesoKg = pesoKg)
+                if (vinhaDoPerfil) aplicarPerfil(novo) else {
+                    prefs.edit().putFloat("perfil_peso", pesoKg.toFloat()).apply()
+                    _perfil.value = novo
+                }
+            }
+        }
+    }
+
+    /** Só medidas (etapa "Seu corpo" do começo): juntam-se à pesagem de hoje. */
+    fun registrarMedidasDeHoje(cinturaCm: Double?, quadrilCm: Double?, figuras: String?) {
+        viewModelScope.launch {
+            val hoje = LocalDate.now().toString()
+            val base = dao.pesagemDoDia(hoje) ?: dao.ultimaPesagem()?.copy(data = hoje)
+                ?: _perfil.value?.let { br.app.pratocerto.dados.Pesagem(data = hoje, pesoKg = it.pesoKg) } ?: return@launch
+            dao.apagarPesagensDoDia(hoje)
+            dao.inserirPesagem(base.copy(id = 0, data = hoje, cinturaCm = cinturaCm, quadrilCm = quadrilCm, figuras = figuras))
+        }
+    }
+
+    fun apagarPesagem(p: br.app.pratocerto.dados.Pesagem) {
+        viewModelScope.launch { dao.apagarPesagem(p.id) }
+    }
+
+    /** Quem já tinha perfil antes do histórico existir ganha a primeira pesagem com o peso atual. */
+    private suspend fun semearPesagens() {
+        val p = _perfil.value ?: return
+        if (dao.ultimaPesagem() == null) dao.inserirPesagem(br.app.pratocerto.dados.Pesagem(data = LocalDate.now().toString(), pesoKg = p.pesoKg))
     }
 
     /** Fila de telas de parabéns (conquistas novas e subidas de nível). */
@@ -351,6 +434,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         cobranca.atualizar()
+        viewModelScope.launch { semearPesagens() }
         viewModelScope.launch { progresso.collect { it?.let(::verificarCelebracoes) } }
         // Na primeira vez que a pessoa abre o app, mostra a oferta dos 7 dias grátis (uma vez só).
         viewModelScope.launch {
@@ -589,6 +673,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             dao.apagarTudo()
             dao.apagarCombos()
             dao.apagarAguas()
+            dao.apagarPesagens()
         }
     }
 
@@ -774,6 +859,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     combos = dao.todosCombos(),
                     agua = dao.todasAguas(),
                     proprios = dao.todosProprios(),
+                    pesagens = dao.todasPesagens(),
                 )
                 withContext(Dispatchers.IO) {
                     ctx.contentResolver.openOutputStream(destino, "wt")!!.use { it.write(arquivo.paraTexto().toByteArray()) }
@@ -799,6 +885,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 dao.apagarAguas()
                 // Mantém os ids: o diário e os combos apontam para eles.
                 dao.apagarProprios()
+                dao.apagarPesagens()
+                dao.inserirPesagens(b.pesagens.map { it.copy(id = 0) })
                 dao.inserirProprios(b.proprios)
                 dao.inserirAguas(b.agua.map { it.copy(id = 0) })
                 dao.inserir(b.itens)
@@ -813,11 +901,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     _perfil.value = perfil
                 }
                 b.metaKcal?.let { definirMeta(it) }
+                semearPesagens()
                 "Backup restaurado: ${b.itens.size} alimentos registrados e ${b.combos.size} combos."
             } catch (e: IllegalArgumentException) {
                 e.message ?: "Arquivo de backup inválido."
             } catch (e: Exception) {
-                "Não foi possível ler este arquivo. Ele é mesmo um backup do PratoCerto?"
+                "Não foi possível ler este arquivo. Ele é mesmo um backup do PlateView?"
             }
         }
     }

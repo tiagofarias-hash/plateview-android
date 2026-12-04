@@ -1,20 +1,20 @@
-# Política de Privacidade do PratoCerto
+# Política de Privacidade do PlateView
 
-Última atualização: 03 de dezembro de 2026
+Última atualização: 04 de dezembro de 2026
 
-O PratoCerto é um app para registrar refeições e estimar calorias e nutrientes. Esta política explica, em linguagem simples, quais dados o app usa, para quê e quais são os seus direitos, de acordo com a Lei Geral de Proteção de Dados (Lei 13.709/2018, LGPD).
+O PlateView é um app para registrar refeições e estimar calorias e nutrientes. Esta política explica, em linguagem simples, quais dados o app usa, para quê e quais são os seus direitos, de acordo com a Lei Geral de Proteção de Dados (Lei 13.709/2018, LGPD).
 
-Responsável pelo tratamento: PratoCerto, de Tiago de Azevedo Farias, contato: contato.pratocerto@gmail.com.
+Responsável pelo tratamento: PlateView, de Tiago de Azevedo Farias, contato: contato.pratocerto@gmail.com.
 
 ## 1. O que fica só no seu celular
 
-- Seu diário de refeições, água, metas, peso, altura, idade, sexo, objetivo, conquistas e alimentos que você cadastrou ficam **apenas no seu aparelho**.
+- Seu diário de refeições, água, metas, peso e histórico de pesagens, medidas de cintura e quadril (opcionais), figuras que você escolheu para estimar seu formato, altura, idade, sexo, objetivo, conquistas e alimentos que você cadastrou ficam **apenas no seu aparelho**.
 - O backup é um arquivo que você mesmo salva e guarda onde quiser. Nós não temos acesso a ele.
 - Não pedimos nome, e-mail, telefone nem login.
 
 ## 2. O que é enviado ao nosso servidor
 
-**Fotos de refeições e de rótulos.** A foto é enviada para calcular os nutrientes e é analisada por um serviço de inteligência artificial (Claude, da Anthropic). A foto não é guardada pelo PratoCerto depois da análise.
+**Fotos de refeições e de rótulos.** A foto é enviada para calcular os nutrientes e é analisada por um serviço de inteligência artificial (Claude, da Anthropic). A foto não é guardada pelo PlateView depois da análise.
 
 **Comprovante de assinatura do Google Play.** Serve para confirmar que sua assinatura está ativa. No servidor, ele vira um código embaralhado (hash), usado só para limitar o uso a 100 fotos por dia por segurança e para evitar abusos.
 

@@ -57,6 +57,7 @@ object Lembretes {
 
     /** Agenda (ou reagenda) todos os lembretes; chamado ao abrir o app para garantir que continuam ativos. */
     fun agendarTodos(ctx: Context) {
+        LembretePeso.agendarSeLigado(ctx)
         if (!ligados(ctx)) return
         HORARIOS.forEach { (refeicao, hora) -> agendar(ctx, refeicao, hora, ExistingWorkPolicy.KEEP) }
     }

@@ -19,7 +19,7 @@ import br.app.pratocerto.ui.TelaAssinatura
 import br.app.pratocerto.ui.TelaBusca
 import br.app.pratocerto.ui.TelaDiario
 import br.app.pratocerto.ui.TelaRevisao
-import br.app.pratocerto.ui.TemaPratoCerto
+import br.app.pratocerto.ui.TemaPlateView
 import br.app.pratocerto.ui.TelaConta
 import br.app.pratocerto.ui.TelaMeta
 import br.app.pratocerto.ui.TelaCelebracao
@@ -88,7 +88,7 @@ class CapturasTest {
     )
 
     private fun captura(escuro: Boolean, conteudo: @Composable () -> Unit) {
-        captureRoboImage("build/outputs/roborazzi/${nomeTeste.methodName}.png") { TemaPratoCerto(escuro = escuro) { conteudo() } }
+        captureRoboImage("build/outputs/roborazzi/${nomeTeste.methodName}.png") { TemaPlateView(escuro = escuro) { conteudo() } }
     }
 
     @Composable

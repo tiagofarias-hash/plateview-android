@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -178,4 +179,27 @@ fun emojiDaRefeicao(refeicao: String) = when (refeicao) {
     "Lanche" -> "🍎"
     "Lanche da noite" -> "🥛"
     else -> "🌙"
+}
+
+/** Os quatro "cantos de foco" do logo (como o visor de uma câmera), desenhados por cima de um conteúdo. */
+fun Modifier.cantosDeFoco(
+    cor: Color = Paleta.Limao,
+    lado: Dp = 22.dp,
+    espessura: Dp = 4.dp,
+    margem: Dp = 12.dp,
+): Modifier = this.drawWithContent {
+    drawContent()
+    val l = lado.toPx()
+    val e = espessura.toPx()
+    val m = margem.toPx()
+    val w = size.width
+    val h = size.height
+    fun canto(x: Float, y: Float, dx: Float, dy: Float) {
+        drawLine(cor, Offset(x, y), Offset(x + dx * l, y), e, StrokeCap.Round)
+        drawLine(cor, Offset(x, y), Offset(x, y + dy * l), e, StrokeCap.Round)
+    }
+    canto(m, m, 1f, 1f)
+    canto(w - m, m, -1f, 1f)
+    canto(m, h - m, 1f, -1f)
+    canto(w - m, h - m, -1f, -1f)
 }

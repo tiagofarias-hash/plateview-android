@@ -55,7 +55,7 @@ class ApiExterno(private val baseUrl: String = "https://world.openfoodfacts.org"
         .build()
 
     private suspend fun pegar(url: String): String = withContext(Dispatchers.IO) {
-        val req = Request.Builder().url(url).header("User-Agent", "PratoCerto/0.1 (app Android)").build()
+        val req = Request.Builder().url(url).header("User-Agent", "PlateView/0.1 (app Android)").build()
         http.newCall(req).execute().use { resp ->
             if (!resp.isSuccessful) throw ErroExterno("O Open Food Facts respondeu com erro ${resp.code}. Tente de novo em instantes.")
             resp.body?.string().orEmpty()

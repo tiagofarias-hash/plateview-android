@@ -250,7 +250,7 @@ fun TelaRevisao(
 @Composable
 private fun Topo(r: Revisao, foto: ImageBitmap?) {
     val forma = MaterialTheme.shapes.large
-    Box(Modifier.fillMaxWidth().height(if (foto != null) 220.dp else 120.dp).clip(forma)) {
+    Box(Modifier.fillMaxWidth().height(if (foto != null) 220.dp else 120.dp).clip(forma).cantosDeFoco()) {
         if (foto != null) {
             Image(foto, "Foto da refeição", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             Box(
@@ -279,7 +279,11 @@ private fun Carregando() {
     val pulso = rememberInfiniteTransition(label = "pulso")
     val alfa by pulso.animateFloat(0.4f, 1f, infiniteRepeatable(tween(800), RepeatMode.Reverse), label = "alfa")
     Column(Modifier.fillMaxWidth().padding(top = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("🍽️", fontSize = 48.sp, modifier = Modifier.alpha(alfa))
+        Image(
+            androidx.compose.ui.res.painterResource(br.app.pratocerto.R.drawable.logo_plateview),
+            contentDescription = null,
+            modifier = Modifier.size(88.dp).clip(RoundedCornerShape(22.dp)).alpha(alfa),
+        )
         Spacer(Modifier.height(12.dp))
         Text("Identificando os alimentos…", style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(4.dp))

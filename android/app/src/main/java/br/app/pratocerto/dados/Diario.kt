@@ -200,6 +200,33 @@ interface DiarioDao {
     @Query("SELECT COUNT(*) FROM itens_diario")
     suspend fun contar(): Int
 
+    @Query("SELECT * FROM pesagens ORDER BY data DESC, id DESC")
+    fun pesagens(): Flow<List<Pesagem>>
+
+    @Query("SELECT * FROM pesagens ORDER BY data, id")
+    suspend fun todasPesagens(): List<Pesagem>
+
+    @Query("SELECT * FROM pesagens ORDER BY data DESC, id DESC LIMIT 1")
+    suspend fun ultimaPesagem(): Pesagem?
+
+    @Query("SELECT * FROM pesagens WHERE data = :data ORDER BY id DESC LIMIT 1")
+    suspend fun pesagemDoDia(data: String): Pesagem?
+
+    @Query("DELETE FROM pesagens WHERE data = :data")
+    suspend fun apagarPesagensDoDia(data: String)
+
+    @Insert
+    suspend fun inserirPesagem(p: Pesagem)
+
+    @Insert
+    suspend fun inserirPesagens(lista: List<Pesagem>)
+
+    @Query("DELETE FROM pesagens WHERE id = :id")
+    suspend fun apagarPesagem(id: Long)
+
+    @Query("DELETE FROM pesagens")
+    suspend fun apagarPesagens()
+
     @Query("SELECT * FROM itens_diario WHERE data = :data ORDER BY criadoEm")
     fun doDia(data: String): Flow<List<ItemDiario>>
 
@@ -250,7 +277,17 @@ private val MIGRACAO_4_5 = object : androidx.room.migration.Migration(4, 5) {
     }
 }
 
-@Database(entities = [ItemDiario::class, Combo::class, AguaRegistro::class, AlimentoProprio::class], version = 5, exportSchema = false)
+/** Versão 6: histórico de peso e medidas (Meu corpo). */
+private val MIGRACAO_5_6 = object : androidx.room.migration.Migration(5, 6) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `pesagens` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `data` TEXT NOT NULL, " +
+                "`pesoKg` REAL NOT NULL, `cinturaCm` REAL, `quadrilCm` REAL, `figuras` TEXT)",
+        )
+    }
+}
+
+@Database(entities = [ItemDiario::class, Combo::class, AguaRegistro::class, AlimentoProprio::class, Pesagem::class], version = 6, exportSchema = false)
 abstract class BancoApp : RoomDatabase() {
     abstract fun diario(): DiarioDao
 
@@ -258,8 +295,8 @@ abstract class BancoApp : RoomDatabase() {
         @Volatile private var instancia: BancoApp? = null
 
         fun obter(ctx: Context): BancoApp = instancia ?: synchronized(this) {
-            instancia ?: Room.databaseBuilder(ctx.applicationContext, BancoApp::class.java, "pratocerto.db")
-                .addMigrations(MIGRACAO_1_2, MIGRACAO_2_3, MIGRACAO_3_4, MIGRACAO_4_5)
+            instancia ?: Room.databaseBuilder(ctx.applicationContext, BancoApp::class.java, "pratocerto.db") // nome do arquivo mantido: quem atualiza não perde os dados
+                .addMigrations(MIGRACAO_1_2, MIGRACAO_2_3, MIGRACAO_3_4, MIGRACAO_4_5, MIGRACAO_5_6)
                 .build().also { instancia = it }
         }
     }

@@ -1,4 +1,4 @@
-# PratoCerto (nome provisório)
+# PlateView (nome provisório)
 
 App Android que estima calorias e nutrientes a partir da foto da refeição. Sem anúncios.
 

@@ -28,6 +28,7 @@ import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.MonitorWeight
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material.icons.outlined.SupportAgent
@@ -72,13 +73,13 @@ fun resumoConta(e: EstadoAssinatura, hoje: LocalDate): ResumoConta {
     val plano = when (e.plano) {
         "anual" -> "Plano anual"
         "mensal" -> "Plano mensal"
-        else -> "PratoCerto Premium"
+        else -> "PlateView Premium"
     }
     if (e.plano == "codigo" && e.tipo == TipoAssinatura.ATIVA) {
         return ResumoConta(
             "Acesso por código", "Ativo", false,
             data?.let { "Válido até $it" } ?: "Acesso vitalício",
-            "Você está usando o PratoCerto com um código de acesso gratuito. Fotos ilimitadas e todos os recursos liberados.",
+            "Você está usando o PlateView com um código de acesso gratuito. Fotos ilimitadas e todos os recursos liberados.",
             null, false,
         )
     }
@@ -163,6 +164,11 @@ fun TelaConta(
     onTema: (String) -> Unit = {},
     lembretes: Boolean = false,
     onLembretes: (Boolean) -> Unit = {},
+    /** Resumo do peso atual para a linha "Meu corpo". */
+    resumoCorpo: String = "Peso, medidas e histórico",
+    onMeuCorpo: () -> Unit = {},
+    freqPeso: br.app.pratocerto.lembretes.FrequenciaPeso = br.app.pratocerto.lembretes.FrequenciaPeso.SEMANAL,
+    onFreqPeso: (br.app.pratocerto.lembretes.FrequenciaPeso) -> Unit = {},
     /** Resgata um código de acesso gratuito; devolve null se funcionou ou a mensagem de erro. */
     onCodigo: ((String, (String?) -> Unit) -> Unit)? = null,
 ) {
@@ -171,6 +177,32 @@ fun TelaConta(
     var escolhendoTema by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     if (escolhendoTema) {
         DialogTema(tema, onEscolher = { onTema(it); escolhendoTema = false }, onFechar = { escolhendoTema = false })
+    }
+    var escolhendoFreq by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    if (escolhendoFreq) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { escolhendoFreq = false },
+            title = { Text("Lembrete de pesagem") },
+            text = {
+                Column {
+                    br.app.pratocerto.lembretes.FrequenciaPeso.entries.forEach { f ->
+                        Row(
+                            Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { onFreqPeso(f); escolhendoFreq = false }.padding(vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            androidx.compose.material3.RadioButton(selected = f == freqPeso, onClick = { onFreqPeso(f); escolhendoFreq = false })
+                            Text(f.rotulo, style = MaterialTheme.typography.bodyLarge)
+                        }
+                    }
+                    Text(
+                        "O aviso chega no domingo de manhã e só se você ainda não se pesou no prazo.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+            },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { escolhendoFreq = false }) { Text("Fechar") } },
+        )
     }
     val r = resumoConta(assinatura, hoje)
     Column(
@@ -192,6 +224,8 @@ fun TelaConta(
 
         Grupo("Preferências") {
             Linha(Icons.Outlined.Flag, "Meta diária", "${meta.br()} kcal", onEditarMeta)
+            Divisor()
+            Linha(Icons.Outlined.MonitorWeight, "Meu corpo", resumoCorpo, onMeuCorpo)
             Divisor()
             Linha(Icons.Outlined.DarkMode, "Aparência", NOMES_TEMA[tema] ?: NOMES_TEMA.getValue("auto")) { escolhendoTema = true }
             Divisor()
@@ -215,6 +249,8 @@ fun TelaConta(
                 }
                 androidx.compose.material3.Switch(checked = lembretes, onCheckedChange = onLembretes)
             }
+            Divisor()
+            Linha(Icons.Outlined.Notifications, "Lembrete de pesagem", freqPeso.rotulo) { escolhendoFreq = true }
         }
 
         Grupo("Ajuda") {
@@ -226,7 +262,7 @@ fun TelaConta(
         }
 
         Grupo("Backup") {
-            Linha(Icons.Outlined.CloudUpload, "Salvar backup", "Diário, combos e meta num arquivo", onSalvarBackup)
+            Linha(Icons.Outlined.CloudUpload, "Salvar backup", "Diário, combos, meta e histórico de peso num arquivo", onSalvarBackup)
             Divisor()
             Linha(Icons.Outlined.CloudDownload, "Restaurar backup", "Troque de celular sem perder o histórico", onRestaurarBackup)
         }
@@ -270,7 +306,7 @@ fun TelaConta(
         }
 
         Text(
-            "PratoCerto $versao · Dados nutricionais: Tabela TACO (NEPA/Unicamp)",
+            "PlateView $versao · Dados nutricionais: Tabela TACO (NEPA/Unicamp)",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp),

@@ -291,7 +291,7 @@ describe("produtos de marca", () => {
     expect(r.status).toBe(200);
     expect(r.headers.get("content-type")).toContain("text/html");
     const t = await r.text();
-    expect(t).toContain("Política de Privacidade do PratoCerto");
+    expect(t).toContain("Política de Privacidade do PlateView");
     expect(t).toContain("contato.pratocerto@gmail.com");
   });
 

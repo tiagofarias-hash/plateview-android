@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.sp
 import br.app.pratocerto.R
 
 /*
- * Identidade visual do PratoCerto
+ * Identidade visual do PlateView
  * - Verde folha vibrante (#12A150 / #34D17A no escuro): saúde, frescor.
  * - Degradê verde → verde-limão nos elementos de destaque (anel de calorias, botão da câmera).
  * - Laranja manga (#FF7A2F) como acento quente: chama atenção para "confira" e excesso de calorias.
@@ -30,6 +30,9 @@ import br.app.pratocerto.R
 
 object Paleta {
     val Verde = Color(0xFF12A150)
+    val Floresta = Color(0xFF0D5933)
+    val FlorestaEscura = Color(0xFF05301A)
+    val FlorestaMedia = Color(0xFF0F7A44)
     val VerdeClaro = Color(0xFF34D17A)
     val VerdeEscuro = Color(0xFF00391C)
     val Limao = Color(0xFF9BE15D)
@@ -58,10 +61,10 @@ val LocalCoresExtras = staticCompositionLocalOf {
 }
 
 private val Claro = lightColorScheme(
-    primary = Paleta.Verde,
+    primary = Paleta.Floresta,
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFC9F2D9),
-    onPrimaryContainer = Paleta.VerdeEscuro,
+    primaryContainer = Color(0xFFD6F1BE),
+    onPrimaryContainer = Paleta.FlorestaEscura,
     secondary = Color(0xFF3F6B53),
     secondaryContainer = Color(0xFFDDEFE3),
     onSecondaryContainer = Color(0xFF0F2A1B),
@@ -83,10 +86,10 @@ private val Claro = lightColorScheme(
 )
 
 private val Escuro = darkColorScheme(
-    primary = Paleta.VerdeClaro,
-    onPrimary = Paleta.VerdeEscuro,
-    primaryContainer = Color(0xFF0D5A33),
-    onPrimaryContainer = Color(0xFFC9F2D9),
+    primary = Paleta.Limao,
+    onPrimary = Paleta.FlorestaEscura,
+    primaryContainer = Color(0xFF0D5933),
+    onPrimaryContainer = Color(0xFFD6F1BE),
     secondary = Color(0xFFA8CFB6),
     secondaryContainer = Color(0xFF26382E),
     onSecondaryContainer = Color(0xFFDDEFE3),
@@ -145,9 +148,9 @@ private val Formas = Shapes(
 )
 
 @Composable
-fun TemaPratoCerto(escuro: Boolean = isSystemInDarkTheme(), conteudo: @Composable () -> Unit) {
+fun TemaPlateView(escuro: Boolean = isSystemInDarkTheme(), conteudo: @Composable () -> Unit) {
     val extras = CoresExtras(
-        degradeMarca = Brush.linearGradient(listOf(Paleta.Verde, if (escuro) Paleta.VerdeClaro else Paleta.Limao)),
+        degradeMarca = Brush.linearGradient(listOf(Paleta.FlorestaEscura.takeIf { escuro } ?: Paleta.Floresta, if (escuro) Paleta.Floresta else Paleta.FlorestaMedia)),
         degradeAlerta = Brush.linearGradient(listOf(Paleta.Manga, Paleta.MangaClaro)),
         fundoSuave = if (escuro) Color(0xFF15261D) else Color(0xFFE6F6EC),
     )

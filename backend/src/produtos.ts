@@ -17,7 +17,7 @@ export interface Produto {
 
 export const VALIDADE_S = 30 * 24 * 60 * 60;
 const CAMPOS = "code,product_name,product_name_pt,brands,nutriments,serving_quantity,serving_size,quantity";
-const USER_AGENT = "PratoCerto/0.1 (servidor; app de registro alimentar)";
+const USER_AGENT = "PlateView/0.1 (servidor; app de registro alimentar)";
 const LIQUIDO = /\d\s*(ml|cl|l)\b/i;
 
 function num(v: unknown): number | null {

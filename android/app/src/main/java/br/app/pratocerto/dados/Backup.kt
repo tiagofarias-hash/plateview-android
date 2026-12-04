@@ -6,7 +6,7 @@ import kotlinx.serialization.json.Json
 /** Arquivo de backup: diário, combos, meta e perfil. Não leva a assinatura (essa fica com o Google Play). */
 @Serializable
 data class ArquivoBackup(
-    val app: String = "PratoCerto",
+    val app: String = "PlateView",
     val versao: Int = 1,
     val geradoEm: String = "",
     val metaKcal: Int? = null,
@@ -16,14 +16,16 @@ data class ArquivoBackup(
     val agua: List<AguaRegistro> = emptyList(),
     /** Alimentos de marca/rótulo/cadastrados; os ids precisam voltar iguais para o diário e os combos continuarem apontando certo. */
     val proprios: List<AlimentoProprio> = emptyList(),
+    /** Histórico de peso e medidas. */
+    val pesagens: List<Pesagem> = emptyList(),
 ) {
     companion object {
         private val json = Json { prettyPrint = true; ignoreUnknownKeys = true }
 
         fun deTexto(texto: String): ArquivoBackup {
             val b = json.decodeFromString<ArquivoBackup>(texto)
-            require(b.app == "PratoCerto") { "Este arquivo não é um backup do PratoCerto." }
-            require(b.versao <= 1) { "Este backup é de uma versão mais nova do app. Atualize o PratoCerto." }
+            require(b.app == "PlateView" || b.app == "PratoCerto") { "Este arquivo não é um backup do PlateView." }
+            require(b.versao <= 1) { "Este backup é de uma versão mais nova do app. Atualize o PlateView." }
             return b
         }
     }

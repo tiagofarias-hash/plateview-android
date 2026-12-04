@@ -57,7 +57,7 @@ export function enviarPeloResend(chave: string, destino: string): (assunto: stri
     const r = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { authorization: `Bearer ${chave}`, "content-type": "application/json" },
-      body: JSON.stringify({ from: "PratoCerto Alertas <onboarding@resend.dev>", to: [destino], subject: assunto, text: texto }),
+      body: JSON.stringify({ from: "PlateView Alertas <onboarding@resend.dev>", to: [destino], subject: assunto, text: texto }),
     });
     if (!r.ok) throw new Error(`resend ${r.status}`);
   };
@@ -89,7 +89,7 @@ export function errosD1(db: D1Database, aviso: OpcoesAviso = {}, agora: () => nu
       if (enviar && t - ultimoAviso >= INTERVALO_AVISO_MS) {
         await db.prepare("UPDATE erros SET avisado = ? WHERE hash = ?").bind(t, hash).run();
         const vezes = (existente?.vezes ?? 0) + 1;
-        const assunto = `[PratoCerto] ${r.origem === "app" ? "Erro no app" : "Erro no servidor"}: ${r.tipo}`;
+        const assunto = `[PlateView] ${r.origem === "app" ? "Erro no app" : "Erro no servidor"}: ${r.tipo}`;
         const texto = [
           r.mensagem,
           "",
@@ -99,7 +99,7 @@ export function errosD1(db: D1Database, aviso: OpcoesAviso = {}, agora: () => nu
           r.aparelho ? `Aparelho: ${r.aparelho}` : "",
           `Vezes que aconteceu: ${vezes}`,
           "",
-          "Para eu analisar, abra a conversa do PratoCerto e escreva: analisar erros.",
+          "Para eu analisar, abra a conversa do PlateView e escreva: analisar erros.",
         ].filter((l, i, a) => l !== "" || a[i - 1] !== "").join("\n");
         try {
           await enviar(assunto, texto);

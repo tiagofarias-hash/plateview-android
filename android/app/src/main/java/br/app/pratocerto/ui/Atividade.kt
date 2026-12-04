@@ -225,7 +225,7 @@ private fun Conectar(
     if (estado.healthDisponivel) {
         Opcao(
             "Health Connect (recomendado)",
-            "Junta Samsung Health, Strava, Garmin, Fitbit e Google Fit. Se o seu relógio ou app grava lá, o PratoCerto lê sozinho e usa o gasto que ele já calculou.",
+            "Junta Samsung Health, Strava, Garmin, Fitbit e Google Fit. Se o seu relógio ou app grava lá, o PlateView lê sozinho e usa o gasto que ele já calculou.",
             true, onConectarHealth,
         )
     } else if (estado.precisaInstalarHealth) {
@@ -242,7 +242,7 @@ private fun Conectar(
     )
     if (estado.healthDisponivel) {
         Text(
-            "Não apareceu o pedido de permissão? Abra os ajustes do Health Connect e libere o PratoCerto.",
+            "Não apareceu o pedido de permissão? Abra os ajustes do Health Connect e libere o PlateView.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -341,7 +341,7 @@ private fun Conectada(
     Text(
         "O gasto mostrado é o que o seu relógio ou celular calcula" +
             (if (estado.fonte == Fonte.SENSOR) " (aqui, uma estimativa pelos passos e pelo seu peso)" else "") +
-            ". O PratoCerto não refaz a conta e não mexe na sua meta de calorias.",
+            ". O PlateView não refaz a conta e não mexe na sua meta de calorias.",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )

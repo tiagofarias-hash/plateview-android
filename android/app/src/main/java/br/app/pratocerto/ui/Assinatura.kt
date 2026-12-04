@@ -122,7 +122,7 @@ fun TelaAssinatura(
             Text(
                 when (modo) {
                     ModoAssinatura.TESTE_GRATIS -> "Coma bem sem contar no chute"
-                    ModoAssinatura.ASSINAR -> "Continue com o PratoCerto"
+                    ModoAssinatura.ASSINAR -> "Continue com o PlateView"
                     ModoAssinatura.SUSPENSA -> "Não conseguimos cobrar sua assinatura"
                     ModoAssinatura.PAUSADA -> "Sua assinatura está pausada"
                     ModoAssinatura.PENDENTE -> "Pagamento em processamento"

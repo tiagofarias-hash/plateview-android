@@ -12,7 +12,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.app.pratocerto.ui.PratoCertoApp
-import br.app.pratocerto.ui.TemaPratoCerto
+import br.app.pratocerto.ui.TemaPlateView
 
 class MainActivity : ComponentActivity() {
     private val vm: AppViewModel by viewModels()
@@ -34,7 +34,7 @@ class MainActivity : ComponentActivity() {
                 val estilo = if (escuro) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
                 enableEdgeToEdge(statusBarStyle = estilo, navigationBarStyle = estilo)
             }
-            TemaPratoCerto(escuro = escuro) { PratoCertoApp(vm) }
+            TemaPlateView(escuro = escuro) { PratoCertoApp(vm) }
         }
     }
 }
