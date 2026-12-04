@@ -253,6 +253,8 @@ object Extras {
         a(1346, "Torta de maçã, fatia", 270.0, 2.5, 38.0, 12.0, 1.5, "Doces"),
         a(1347, "Enroladinho de queijo", 330.0, 10.0, 34.0, 17.0, 1.2, "Salgados"),
         a(1348, "Enroladinho de frango com catupiry", 300.0, 10.0, 33.0, 14.0, 1.2, "Salgados"),
+        a(1349, "Matambre assado (carne bovina)", 230.0, 27.0, 0.0, 13.0, 0.0, "Carnes"),
+        a(1350, "Matambrito (matambre recheado com queijo, pimentão e cebola)", 250.0, 22.0, 3.0, 16.0, 0.5, "Carnes"),
         a(LEITE_INTEGRAL_UHT, "Leite de vaca integral, UHT", 61.0, 3.1, 4.6, 3.2, 0.0, "Laticínios"),
         a(LEITE_DESNATADO_UHT, "Leite de vaca desnatado, UHT", 35.0, 3.4, 4.9, 0.2, 0.0, "Laticínios"),
     )
