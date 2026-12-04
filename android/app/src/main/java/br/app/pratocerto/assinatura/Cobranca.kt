@@ -30,7 +30,7 @@ import kotlin.coroutines.resume
  * Assinatura pelo Google Play.
  *
  * Configuração no Play Console (Monetizar → Assinaturas):
- * - produto  "pratocerto_premium"
+ * - produto  "plateview_premium"
  * - planos   "mensal" (R$ 7,90) e "anual" (R$ 69,90)
  * - oferta   "teste-7-dias" (7 dias grátis, só para novos assinantes) nos dois planos
  *
@@ -42,7 +42,7 @@ class Cobranca(
     private val escopo: CoroutineScope,
 ) {
     companion object {
-        const val PRODUTO = "pratocerto_premium"
+        const val PRODUTO = "plateview_premium"
         const val OFERTA_TESTE = "teste-7-dias"
         private const val PACOTE = "br.app.pratocerto"
         /** Central de ajuda do Google Play sobre assinaturas (cobrança, reembolso, cancelamento). */

@@ -11,7 +11,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import br.app.pratocerto.ui.PratoCertoApp
+import br.app.pratocerto.ui.PlateViewApp
 import br.app.pratocerto.ui.TemaPlateView
 
 class MainActivity : ComponentActivity() {
@@ -34,7 +34,7 @@ class MainActivity : ComponentActivity() {
                 val estilo = if (escuro) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
                 enableEdgeToEdge(statusBarStyle = estilo, navigationBarStyle = estilo)
             }
-            TemaPlateView(escuro = escuro) { PratoCertoApp(vm) }
+            TemaPlateView(escuro = escuro) { PlateViewApp(vm) }
         }
     }
 }

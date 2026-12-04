@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "PratoCerto"
+rootProject.name = "PlateView"
 include(":app")

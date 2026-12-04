@@ -70,7 +70,7 @@ private class FotoTraseira : ActivityResultContracts.TakePicture() {
 }
 
 @Composable
-fun PratoCertoApp(vm: AppViewModel) {
+fun PlateViewApp(vm: AppViewModel) {
     val ctx = LocalContext.current
     val revisao by vm.revisao.collectAsStateWithLifecycle()
     val taco by vm.taco.collectAsStateWithLifecycle()

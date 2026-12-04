@@ -41,7 +41,7 @@ No build de teste (debug), se o produto ainda não existir no Play Console, o ap
 
 Não há login no app: a conta Google da Play Store identifica o assinante.
 
-1. **Play Console → Monetizar → Assinaturas**: crie o produto `pratocerto_premium` com dois planos básicos, `mensal` (R$ 7,90, renovação mensal) e `anual` (R$ 69,90, renovação anual). Em cada plano, crie a oferta `teste-7-dias` (fase grátis de 7 dias, elegibilidade "novos clientes").
+1. **Play Console → Monetizar → Assinaturas**: crie o produto `plateview_premium` com dois planos básicos, `mensal` (R$ 7,90, renovação mensal) e `anual` (R$ 69,90, renovação anual). Em cada plano, crie a oferta `teste-7-dias` (fase grátis de 7 dias, elegibilidade "novos clientes").
 2. **Período de carência** (recomendado): 7 dias, e "conta em espera" ligada. É o prazo em que o Google tenta cobrar de novo quando o cartão falha.
 3. **Conta de serviço**: no Google Cloud, crie uma conta de serviço e uma chave JSON; no Play Console → Usuários e permissões, convide o e-mail dela com a permissão "Ver dados financeiros". Cole o JSON no segredo `PLAY_CONTA_SERVICO` do servidor.
 
