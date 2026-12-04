@@ -20,7 +20,7 @@ fun config(nome: String, padrao: String) = props.getProperty(nome) ?: System.get
 base.archivesName.set("PlateView")
 
 android {
-    namespace = "br.app.pratocerto"
+    namespace = "br.com.plateview.app"
     compileSdk = 36
 
     defaultConfig {

@@ -2,7 +2,7 @@
 Rode de novo sempre que mexer em Extras.kt:  python3 backend/scripts/gerar_extras.py"""
 import re, json, pathlib
 raiz = pathlib.Path(__file__).resolve().parents[2]
-kt = (raiz / "android/app/src/main/java/br/app/pratocerto/dados/Extras.kt").read_text(encoding="utf-8")
+kt = (raiz / "android/app/src/main/java/br/com/plateview/app/dados/Extras.kt").read_text(encoding="utf-8")
 itens = re.findall(r'^\s*a\((\d{4}),\s*"([^"]+)"', kt, re.M)
 linhas = "\n".join(f"{i}|{n}" for i, n in itens)
 saida = f'''// GERADO por backend/scripts/gerar_extras.py a partir de Extras.kt. Não edite à mão.
