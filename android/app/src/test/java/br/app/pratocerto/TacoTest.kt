@@ -17,7 +17,7 @@ class TacoTest {
     @Test
     fun carregaTodosOsAlimentos() {
         assertEquals(593, taco.alimentos.count { it.id < 1000 }) // 597 menos 4 itens sem calorias na tabela original
-        assertEquals(246, taco.alimentos.count { it.id >= 1000 }) // suplementos e comidas extras
+        assertEquals(389, taco.alimentos.count { it.id >= 1000 }) // suplementos e comidas extras
     }
 
     @Test
@@ -112,6 +112,16 @@ class TacoTest {
         assertTrue(taco.buscar("tira de assado").any { it.nome.contains("ostela") })
         assertTrue(taco.buscar("linguiça toscana").any { it.nome.contains("porco") })
         assertTrue(taco.buscar("cordeiro").size >= 2)
+        assertTrue(taco.buscar("bolo formigueiro").any { it.nome.startsWith("Bolo formigueiro") })
+        assertTrue(taco.buscar("bolo de banana").any { it.nome == "Bolo de banana" })
+        assertTrue(taco.buscar("bolo de milho").size >= 3)
+        assertTrue(taco.buscar("milho verde").any { it.nome.startsWith("Milho verde cozido") })
+        assertTrue(taco.buscar("pamonha").size >= 3)
+        assertTrue(taco.buscar("pipoca").size >= 3)
+        assertTrue(taco.buscar("torresmo").isNotEmpty())
+        assertTrue(taco.buscar("espetinho").size >= 3)
+        assertTrue(taco.buscar("pastel de camarão").isNotEmpty())
+        assertTrue(taco.buscar("croissant").size >= 2)
         assertTrue(taco.buscar("matambre assado").any { it.id == 1349 })
         // Pastéis doces: a pessoa digita sem acento e com "e" no meio.
         assertTrue(taco.buscar("maca e canela").any { it.nome.startsWith("Pastel de maçã") })

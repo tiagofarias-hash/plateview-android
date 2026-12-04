@@ -6,6 +6,26 @@ package br.app.pratocerto.dados
  * São valores de partida: a pessoa ajusta no + e −, e o app passa a sugerir o que ela mais usa.
  */
 private val REGRAS_SOLIDOS: List<Pair<Regex, Double>> = listOf(
+    // Petiscos, doces e lanches específicos (antes das regras gerais)
+    "espetinho|churrasquinho|kafta" to 80.0,
+    "torresmo|pururuca" to 30.0,
+    "pipoca" to 30.0,
+    "pamonha" to 150.0,
+    "milho verde cozido|milho verde refogado" to 150.0,
+    "mingau|creme de milho" to 200.0,
+    "cupcake" to 80.0,
+    "donut|rosquinha" to 70.0,
+    "croissant" to 60.0,
+    "panetone|chocotone" to 80.0,
+    "cajuzinho|olho de sogra|bem casado|maria mole|suspiro|trufa|bombom|sequilho|biscoito amanteigado|dadinho" to 25.0,
+    "bananada|rabanada|mil folhas|pastel de nata|bomba de chocolate|carolina|cartola|banana frita" to 60.0,
+    "batata frita|onion rings|aneis de cebola|provolone|tabua de frios" to 80.0,
+    "batata palha" to 20.0,
+    "mix de castanhas" to 30.0,
+    "pao de alho" to 50.0,
+    "caldinho de feijao" to 150.0,
+    "milkshake" to 300.0,
+    "leitao|pato|chester|codorna assada|peru assado" to 150.0,
     // Suplementos
     "creatina" to 5.0,
     "psyllium" to 5.0,
