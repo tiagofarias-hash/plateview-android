@@ -324,7 +324,7 @@ export default {
       comunidade: env.BANCO ? comunidadeD1(env.BANCO) : undefined,
       resgatarCodigo: envOriginal.BANCO ? (c, a) => resgatarCodigo(envOriginal.BANCO!, c, a) : undefined,
       erros: env.BANCO
-        ? errosD1(env.BANCO, { chaveResend: env.RESEND_CHAVE, destino: env.ALERTA_EMAIL ?? "contato.pratocerto@gmail.com" })
+        ? errosD1(env.BANCO, { chaveResend: env.RESEND_CHAVE, destino: env.ALERTA_EMAIL ?? "contato@plateview.com.br" })
         : undefined,
     });
   },

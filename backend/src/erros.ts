@@ -57,7 +57,7 @@ export function enviarPeloResend(chave: string, destino: string): (assunto: stri
     const r = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { authorization: `Bearer ${chave}`, "content-type": "application/json" },
-      body: JSON.stringify({ from: "PlateView Alertas <onboarding@resend.dev>", to: [destino], subject: assunto, text: texto }),
+      body: JSON.stringify({ from: "PlateView Alertas <alertas@plateview.com.br>", to: [destino], subject: assunto, text: texto }),
     });
     if (!r.ok) throw new Error(`resend ${r.status}`);
   };
