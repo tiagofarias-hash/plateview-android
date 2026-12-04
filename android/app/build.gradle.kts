@@ -17,6 +17,8 @@ val props = Properties().apply {
 }
 fun config(nome: String, padrao: String) = props.getProperty(nome) ?: System.getenv(nome) ?: padrao
 
+base.archivesName.set("PlateView")
+
 android {
     namespace = "br.app.pratocerto"
     compileSdk = 36

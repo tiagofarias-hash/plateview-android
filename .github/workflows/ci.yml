@@ -43,7 +43,7 @@ jobs:
         run: ./gradlew --no-daemon testDebugUnitTest assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: pratocerto-debug-apk
+          name: PlateView-apk
           path: android/app/build/outputs/apk/debug/*.apk
       - name: Capturas de tela (Roborazzi)
         run: ./gradlew --no-daemon recordRoborazziDebug
