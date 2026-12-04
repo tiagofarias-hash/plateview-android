@@ -57,3 +57,31 @@ saida.write_text(
     encoding="utf-8",
 )
 print("ok", len(pagina), "bytes")
+
+# Site público (Cloudflare Pages): início + política de privacidade em /privacidade
+site = raiz / "site"
+(site / "privacidade").mkdir(parents=True, exist_ok=True)
+(site / "privacidade/index.html").write_text(pagina, encoding="utf-8")
+inicio = (
+    '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">'
+    '<meta name="viewport" content="width=device-width,initial-scale=1">'
+    "<title>PlateView: calorias e nutrientes por foto</title>"
+    '<meta name="description" content="Fotografe o prato e veja calorias e nutrientes, com a tabela TACO. Sem anúncios.">'
+    f"<style>{CSS}.card{{background:#fff;border-radius:20px;padding:22px;margin:18px 0;box-shadow:0 2px 12px rgba(0,0,0,.06)}}"
+    "@media (prefers-color-scheme:dark){.card{background:#16201b}}.badge{display:inline-block;background:var(--suave);color:var(--escuro);border-radius:50px;padding:6px 14px;font-weight:600;font-size:.9rem}</style></head><body>"
+    f'<header><div class="topo">{LOGO}<div><h1>PlateView</h1><p>Calorias e nutrientes por foto, para a comida brasileira</p></div></div></header>'
+    "<main>"
+    '<div class="card"><span class="badge">Em breve na Google Play</span>'
+    "<h2>Fotografe o prato. Veja o que você comeu.</h2>"
+    "<p>O PlateView reconhece os alimentos da foto e calcula calorias, proteínas, carboidratos, gorduras e fibras usando a Tabela TACO (NEPA/Unicamp), feita para a comida do Brasil. Você confere e corrige antes de salvar.</p></div>"
+    '<div class="card"><h2>Do jeito que deveria ser</h2><ul>'
+    "<li><strong>Sem anúncios.</strong></li><li>Seu diário fica no seu celular.</li>"
+    "<li>7 dias grátis para testar, depois R$ 7,90 por mês ou R$ 69,90 por ano. Cancele quando quiser pela Google Play.</li>"
+    "<li>Meta de calorias, água, histórico de peso e medidas, lembretes e atividade física.</li></ul></div>"
+    '<div class="card"><h2>Contato e privacidade</h2>'
+    '<p>Dúvidas e suporte: <a href="mailto:contato@plateview.com.br">contato@plateview.com.br</a></p>'
+    '<p><a href="/privacidade">Política de Privacidade</a></p></div>'
+    "</main><footer>PlateView · sem anúncios · seu diário fica no seu celular</footer></body></html>"
+)
+(site / "index.html").write_text(inicio, encoding="utf-8")
+print("site ok")

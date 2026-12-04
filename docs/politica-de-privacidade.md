@@ -4,7 +4,7 @@
 
 O PlateView é um app para registrar refeições e estimar calorias e nutrientes. Esta política explica, em linguagem simples, quais dados o app usa, para quê e quais são os seus direitos, de acordo com a Lei Geral de Proteção de Dados (Lei 13.709/2018, LGPD).
 
-Responsável pelo tratamento: PlateView, de Tiago de Azevedo Farias, contato: contato.pratocerto@gmail.com.
+Responsável pelo tratamento: PlateView, de Tiago de Azevedo Farias, contato: contato@plateview.com.br.
 
 ## 1. O que fica só no seu celular
 
@@ -56,7 +56,7 @@ Não vendemos dados e não mostramos anúncios.
 
 ## 6. Seus direitos
 
-Você pode pedir informações sobre os dados tratados, correção ou exclusão pelo contato contato.pratocerto@gmail.com. Como o diário fica só no seu celular, basta desinstalar o app ou apagar os dados dele para removê-lo por completo.
+Você pode pedir informações sobre os dados tratados, correção ou exclusão pelo contato contato@plateview.com.br. Como o diário fica só no seu celular, basta desinstalar o app ou apagar os dados dele para removê-lo por completo.
 
 ## 7. Crianças
 

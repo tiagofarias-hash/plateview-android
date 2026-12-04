@@ -292,7 +292,7 @@ describe("produtos de marca", () => {
     expect(r.headers.get("content-type")).toContain("text/html");
     const t = await r.text();
     expect(t).toContain("Política de Privacidade do PlateView");
-    expect(t).toContain("contato.pratocerto@gmail.com");
+    expect(t).toContain("contato@plateview.com.br");
   });
 
   it("código de 12 dígitos é procurado com e sem zero na frente", async () => {
