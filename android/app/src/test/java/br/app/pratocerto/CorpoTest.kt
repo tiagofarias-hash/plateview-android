@@ -8,12 +8,12 @@ import br.app.pratocerto.lembretes.FrequenciaPeso
 import br.app.pratocerto.lembretes.LembretePeso
 import java.time.LocalDate
 import java.time.LocalDateTime
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
 
 class CorpoTest {
     @Test
