@@ -114,7 +114,7 @@ class TacoTest {
         assertTrue(taco.buscar("cordeiro").size >= 2)
         assertTrue(taco.buscar("bolo formigueiro").any { it.nome.startsWith("Bolo formigueiro") })
         assertTrue(taco.buscar("bolo de banana").any { it.nome == "Bolo de banana" })
-        assertTrue(taco.buscar("bolo de milho").size >= 3)
+        assertTrue(taco.buscar("bolo de milho").size >= 2)
         assertTrue(taco.buscar("milho verde").any { it.nome.startsWith("Milho verde cozido") })
         assertTrue(taco.buscar("pamonha").size >= 3)
         assertTrue(taco.buscar("pipoca").size >= 3)

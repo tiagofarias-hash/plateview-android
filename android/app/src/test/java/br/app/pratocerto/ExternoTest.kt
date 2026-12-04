@@ -59,14 +59,14 @@ class ExternoTest {
     @Test
     fun alimentoProprioEntraNaBusca() {
         val taco = Taco.deJson(File("../../data/taco.json").readText())
-        val p = ProdutoExterno(nome = "Croissant do mercado", kcal = 400.0, proteinaG = 8.0, carboidratoG = 40.0, gorduraG = 22.0, origem = "Criado por você")
+        val p = ProdutoExterno(nome = "Biscoitinho exótico do mercado", kcal = 400.0, proteinaG = 8.0, carboidratoG = 40.0, gorduraG = 22.0, origem = "Criado por você")
             .paraProprio().copy(id = 7)
         val comProprio = taco.comProprios(listOf(p.paraAlimento()))
-        val achado = comProprio.buscar("croissant").single()
+        val achado = comProprio.buscar("exotico").single()
         assertEquals(AlimentoProprio.ID_BASE + 7, achado.id)
         assertEquals(comProprio.porId(AlimentoProprio.ID_BASE + 7)!!.kcal!!, 400.0, 0.01)
         // Trocar a lista não duplica o anterior.
-        assertTrue(comProprio.comProprios(emptyList()).buscar("croissant").isEmpty())
+        assertTrue(comProprio.comProprios(emptyList()).buscar("exotico").isEmpty())
     }
 
     private class Mapa : br.app.pratocerto.api.Armazem {
