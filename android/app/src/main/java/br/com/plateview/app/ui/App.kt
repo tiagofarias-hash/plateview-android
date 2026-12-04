@@ -595,7 +595,7 @@ fun PlateViewApp(vm: AppViewModel) {
                     onEditarMeta = { editarMeta = true },
                     onAjudaPagamento = { abrirLink(Cobranca.LINK_AJUDA_PAGAMENTO) },
                     onSuporte = { abrirLink(Cobranca.LINK_PAGINA_LOJA) },
-                    onSalvarBackup = { salvarBackup.launch("pratocerto-backup-${LocalDate.now()}.json") },
+                    onSalvarBackup = { salvarBackup.launch("plateview-backup-${LocalDate.now()}.json") },
                     onRestaurarBackup = { escolherBackup.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
                     onDadosExemplo = if (br.com.plateview.app.BuildConfig.DEBUG) vm::carregarExemplo else null,
                     onLimparDados = if (br.com.plateview.app.BuildConfig.DEBUG) vm::limparDados else null,

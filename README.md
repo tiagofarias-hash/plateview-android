@@ -59,7 +59,7 @@ Não há login no app: a conta Google da Play Store identifica o assinante.
 
 O histórico de refeições continua visível em todos os casos.
 
-O GitHub Actions roda os testes e gera um APK de teste a cada pull request (aba Actions → artefato `pratocerto-debug-apk`).
+O GitHub Actions roda os testes e gera um APK de teste a cada pull request (aba Actions → artefato `PlateView-apk`).
 
 ## Próximos passos
 
