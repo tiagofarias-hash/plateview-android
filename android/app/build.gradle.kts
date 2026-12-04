@@ -24,10 +24,10 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        // ID da loja (depois de publicado na Play Store não muda mais). Os APKs de teste (debug) mantêm o ID antigo
-        // para atualizar por cima do app já instalado, sem perder dados; release e bundle (.aab) usam o da loja.
+        // ID da loja (depois de publicado na Play Store não muda mais). Os APKs de teste (debug) usam um ID próprio
+        // (.teste), que instala ao lado do app antigo e não conflita com a versão da loja; release e bundle usam o da loja.
         val paraLoja = gradle.startParameter.taskNames.any { it.contains("release", ignoreCase = true) || it.contains("bundle", ignoreCase = true) }
-        applicationId = config("APP_ID", if (paraLoja) "br.com.plateview.app" else "br.app.pratocerto")
+        applicationId = config("APP_ID", if (paraLoja) "br.com.plateview.app" else "br.com.plateview.app.teste")
         minSdk = 26
         targetSdk = 36
         // No GitHub cada compilação ganha um número maior, para o Android aceitar a atualização.
