@@ -149,6 +149,11 @@ class Taco(val alimentos: List<Alimento>) {
             "laranja imbigo" to "laranja baia", "laranja bahia" to "laranja baia", "laranja de bahia" to "laranja baia",
             // Laranja-lima-do-céu é a laranja-lima da TACO.
             "laranja do ceu" to "laranja lima", "laranja de ceu" to "laranja lima", "laranja lima do ceu" to "laranja lima",
+            // Cortes de carne com nome regional ou de churrascaria: valem o corte parecido da TACO.
+            "bife ancho" to "contra file", "bife de chorizo" to "contra file", "entrecot" to "contra file", "entrecote" to "contra file",
+            "ancho" to "contra file", "tira de assado" to "costela assada", "assado de tira" to "costela assada",
+            "costelinha de porco" to "porco costela assada", "costelinha suina" to "porco costela assada", "costela de porco" to "porco costela",
+            "fraldao" to "vazio", "matambre suino" to "matambre de porco", "matambre de cerdo" to "matambre de porco",
             "acai na tigela" to "acai", "peito de peru" to "peru", "refri" to "refrigerante", "gelado" to "picole",
         )
         private val SINONIMOS = mapOf(
@@ -162,6 +167,7 @@ class Taco(val alimentos: List<Alimento>) {
             "yogurte" to listOf("iogurte"),
             // Sul do Brasil: beijinho é "branquinho" e brigadeiro é "negrinho".
             "umbigo" to listOf("laranja baia"), "imbigo" to listOf("laranja baia"), "umbiguda" to listOf("laranja baia"),
+            "toscana" to listOf("linguica porco"), "barriga" to listOf("panceta"), "carneiro" to listOf("cordeiro"),
             "branquinho" to listOf("beijinho"), "negrinho" to listOf("brigadeiro"),
             // Pão francês tem muitos nomes: "careca" sozinho já basta.
             "careca" to listOf("pao frances"), "paozinho" to listOf("pao frances"), "francesinho" to listOf("pao frances"),
