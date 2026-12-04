@@ -251,6 +251,8 @@ object Extras {
         a(1344, "Pastel de chocolate", 400.0, 5.0, 48.0, 21.0, 1.5, "Doces"),
         a(1345, "Pastel de goiabada com queijo", 330.0, 6.0, 45.0, 14.0, 1.0, "Doces"),
         a(1346, "Torta de maçã, fatia", 270.0, 2.5, 38.0, 12.0, 1.5, "Doces"),
+        a(1347, "Enroladinho de queijo", 330.0, 10.0, 34.0, 17.0, 1.2, "Salgados"),
+        a(1348, "Enroladinho de frango com catupiry", 300.0, 10.0, 33.0, 14.0, 1.2, "Salgados"),
         a(LEITE_INTEGRAL_UHT, "Leite de vaca integral, UHT", 61.0, 3.1, 4.6, 3.2, 0.0, "Laticínios"),
         a(LEITE_DESNATADO_UHT, "Leite de vaca desnatado, UHT", 35.0, 3.4, 4.9, 0.2, 0.0, "Laticínios"),
     )
