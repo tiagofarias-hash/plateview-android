@@ -47,12 +47,22 @@ android {
             keyAlias = "teste"
             keyPassword = "pratocerto-teste"
         }
+        // Chave de upload da Play Store: o arquivo e as senhas vêm de variáveis de ambiente (segredos do GitHub), nunca do Git.
+        if (System.getenv("UPLOAD_KEYSTORE") != null) {
+            create("loja") {
+                storeFile = file(System.getenv("UPLOAD_KEYSTORE"))
+                storePassword = System.getenv("UPLOAD_SENHA")
+                keyAlias = System.getenv("UPLOAD_ALIAS") ?: "upload"
+                keyPassword = System.getenv("UPLOAD_SENHA")
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfigs.findByName("loja")?.let { signingConfig = it }
         }
     }
     compileOptions {
