@@ -1,0 +1,28 @@
+name = "pratocerto-api"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+# Nome do pacote do app no Google Play.
+PLAY_PACOTE = "br.com.plateview.app"
+# Trava anti-abuso (robôs, conta roubada). Nenhum uso normal chega perto disso.
+LIMITE_DIARIO = "100"
+
+# Contador de fotos por usuário por dia (usado só enquanto o banco D1 abaixo não estiver criado).
+# Crie com: npx wrangler kv namespace create USO  e cole o id abaixo.
+[[kv_namespaces]]
+binding = "USO"
+id = "fd89f3f8012444b9b2319d872e8fcff3"
+
+# Segredos (não vão para o repositório):
+#   npx wrangler secret put ANTHROPIC_API_KEY
+#   npx wrangler secret put PLAY_CONTA_SERVICO   (cole o JSON da conta de serviço do Google Cloud)
+
+# Aprendizado coletivo (correções de peso das fotos e produtos escaneados por todos), plano gratuito do D1.
+# Crie uma vez com:  npx wrangler d1 create pratocerto
+# (já criado em 01/12/2026).
+[[d1_databases]]
+binding = "BANCO"
+database_name = "pratocerto"
+database_id = "7674d991-d038-458c-b5a2-f2db2a9ac1e2"
