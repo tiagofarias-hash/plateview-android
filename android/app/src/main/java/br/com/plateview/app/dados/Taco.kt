@@ -17,6 +17,10 @@ data class Alimento(
     val sodio_mg: Double? = null,
     /** Bebida/líquido: a porção é em ml (os valores por 100 g valem por 100 ml). */
     val liquido: Boolean = false,
+    /** Porção que entra preenchida (peso ou volume do item no cardápio da rede). Vazio para os demais alimentos. */
+    val porcaoPadraoG: Double? = null,
+    /** Rede de fast-food ou lanchonete de onde vêm os valores (McDonald's, Bob's…). */
+    val rede: String? = null,
 ) {
     val unidade: String get() = if (liquido) "ml" else "g"
 
@@ -165,6 +169,9 @@ class Taco(val alimentos: List<Alimento>) {
             "sacole" to listOf("picole"), "chopp" to listOf("cerveja"), "chope" to listOf("cerveja"),
             "mamao" to listOf("papaia"), "gelatina" to listOf("gelatina"), "tomate" to listOf("tomate"),
             "yogurte" to listOf("iogurte"),
+            // Redes: a grafia sem apóstrofo também acha.
+            "mcdonalds" to listOf("mcdonald s"), "mcdonald" to listOf("mcdonald s"), "macdonalds" to listOf("mcdonald s"), "mc" to listOf("mcdonald s"),
+            "bobs" to listOf("bob s"), "habibs" to listOf("habib s"), "bk" to listOf("burger king"), "giraffa" to listOf("giraffas"),
             // Sul do Brasil: beijinho é "branquinho" e brigadeiro é "negrinho".
             "umbigo" to listOf("laranja baia"), "imbigo" to listOf("laranja baia"), "umbiguda" to listOf("laranja baia"),
             "toscana" to listOf("linguica porco"), "barriga" to listOf("panceta"), "carneiro" to listOf("cordeiro"),
@@ -197,7 +204,7 @@ class Taco(val alimentos: List<Alimento>) {
         private val SUBSTITUTOS = mapOf(457 to Extras.LEITE_DESNATADO_UHT, 458 to Extras.LEITE_INTEGRAL_UHT)
 
         fun deJson(texto: String) =
-            Taco((json.decodeFromString<ArquivoTaco>(texto).alimentos.filter { it.id !in SEM_DADOS } + Extras.todos).map { it.copy(liquido = ehLiquido(it.nome, it.categoria)) })
+            Taco((json.decodeFromString<ArquivoTaco>(texto).alimentos.filter { it.id !in SEM_DADOS } + Extras.todos).map { it.copy(liquido = ehLiquido(it.nome, it.categoria)) } + Redes.todos)
 
         fun normalizar(s: String): String =
             Normalizer.normalize(s.lowercase(), Normalizer.Form.NFD)

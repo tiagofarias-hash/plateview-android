@@ -3,6 +3,8 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { LISTA_TACO, buscarPorId } from "./taco";
 import { IDS_EXTRAS, LISTA_EXTRAS } from "./extras";
+import { IDS_REDES } from "./redes";
+import { casarRede } from "./casarRedes";
 
 export const MODELO = "claude-haiku-5-5";
 
@@ -47,6 +49,8 @@ Pesos de referência da parte comestível (pequeno / médio / grande):
 Conte cada alimento uma vez só. Molhos e óleo só entram se forem visíveis.
 Se a foto não for de comida, devolva eh_comida = false e itens vazio.
 Em observacao, escreva uma frase curta em português para o usuário, por exemplo uma dica para a próxima foto ou o que foi difícil de estimar.
+
+Lanches de redes de fast-food (McDonald's, Burger King, KFC, Bob's, Habib's, Giraffas): se a embalagem, a bandeja ou o produto mostrar a rede, escreva em nome o item como no cardápio oficial seguido da rede (ex.: "Big Mac (McDonald's)", "Whopper (Burger King)", "Balde de frango KFC"), use taco_id null e estime o peso do que está na foto. O app casa esse nome com a tabela oficial da rede.
 
 Se a pessoa disser o que é o prato, confie nisso: ela sabe melhor que a foto. Use o que ela escreveu para escolher o alimento e o nome.
 
@@ -95,11 +99,17 @@ export function limparResposta(r: Resposta): Resposta {
     ...r,
     itens: r.itens
       .filter((i) => i.gramas > 0)
-      .map((i) => ({
-        ...i,
-        taco_id: i.taco_id != null && (buscarPorId(i.taco_id) || IDS_EXTRAS.has(i.taco_id)) ? i.taco_id : null,
-        gramas: Math.min(Math.round(i.gramas), 2000),
-      })),
+      .map((i) => {
+        const valido = i.taco_id != null && (buscarPorId(i.taco_id) || IDS_EXTRAS.has(i.taco_id) || IDS_REDES.has(i.taco_id));
+        const gramas = Math.min(Math.round(i.gramas), 2000);
+        // Item de rede reconhecido pelo nome: usa o cardápio oficial e, se o peso estimado está perto, o peso oficial do item.
+        const rede = casarRede(i.nome);
+        if (rede) {
+          const perto = Math.abs(gramas - rede.porcao) <= rede.porcao * 0.4;
+          return { ...i, taco_id: rede.id, gramas: perto ? Math.round(rede.porcao) : gramas };
+        }
+        return { ...i, taco_id: valido ? i.taco_id : null, gramas };
+      }),
   };
 }
 

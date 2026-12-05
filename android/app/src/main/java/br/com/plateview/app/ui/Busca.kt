@@ -71,6 +71,7 @@ import br.com.plateview.app.dados.Taco
 import br.com.plateview.app.dados.porcao
 
 private val SUGESTOES = listOf("Arroz", "Feijão", "Frango", "Ovo", "Banana", "Pão", "Café", "Salada")
+private val REDES = listOf("McDonald's", "Burger King", "KFC", "Bob's", "Habib's", "Giraffas")
 
 @Composable
 fun TelaBusca(
@@ -205,6 +206,15 @@ fun TelaBusca(
                             Spacer(Modifier.height(8.dp))
                             Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 SUGESTOES.drop(4).forEach { Sugestao(it) { onTexto(it) } }
+                            }
+                            Spacer(Modifier.height(16.dp))
+                            Secao("Redes e lanchonetes", null)
+                            Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                REDES.take(3).forEach { Sugestao(it) { onTexto(it) } }
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                REDES.drop(3).forEach { Sugestao(it) { onTexto(it) } }
                             }
                         }
                     }

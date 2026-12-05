@@ -17,7 +17,8 @@ class TacoTest {
     @Test
     fun carregaTodosOsAlimentos() {
         assertEquals(593, taco.alimentos.count { it.id < 1000 }) // 597 menos 4 itens sem calorias na tabela original
-        assertEquals(395, taco.alimentos.count { it.id >= 1000 }) // suplementos e comidas extras
+        assertEquals(395, taco.alimentos.count { it.id in 1000..9999 }) // suplementos e comidas extras
+        assertEquals(658, taco.alimentos.count { it.rede != null }) // cardápios oficiais das redes
     }
 
     @Test
@@ -210,5 +211,26 @@ class TacoTest {
         assertTrue(taco.buscar("x tudo").isNotEmpty())
         assertTrue(taco.buscar("canja").isNotEmpty())
         assertEquals(5.0, porcaoPadrao("Psyllium, casca em pó", "Sementes", false), 0.1)
+    }
+
+    @Test
+    fun achaItensDasRedesPeloNomeEPelaRede() {
+        val bigMac = taco.buscar("big mac").first()
+        assertEquals("McDonald's", bigMac.rede)
+        assertTrue(taco.buscar("kfc").size >= 40)
+        assertTrue(taco.buscar("mcdonalds").any { it.rede == "McDonald's" })
+        assertTrue(taco.buscar("bobs").any { it.rede == "Bob's" })
+        assertTrue(taco.buscar("whopper").any { it.rede == "Burger King" })
+        assertTrue(taco.buscar("coxa crocante").any { it.rede == "KFC" })
+    }
+
+    @Test
+    fun itensDeRedeTemPorcaoOficialEIdsUnicos() {
+        val redes = taco.alimentos.filter { it.rede != null }
+        assertEquals(redes.size, redes.map { it.id }.toSet().size)
+        assertTrue(redes.all { it.id in 20000..89999 && (it.porcaoPadraoG ?: 0.0) > 0.0 })
+        val coca = redes.first { it.rede == "KFC" && it.nome.startsWith("Coca-Cola 400") }
+        assertEquals(400.0, porcaoPadrao(coca), 0.1)
+        assertEquals(168.0, coca.porcao(porcaoPadrao(coca)).kcal, 1.0) // 168 kcal no copo de 400 ml, como no site da KFC
     }
 }

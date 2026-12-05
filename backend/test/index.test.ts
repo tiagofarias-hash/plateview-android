@@ -3,6 +3,8 @@ import { tratar, consultaComCache, type Env, type Dependencias } from "../src/in
 import { interpretar, type Assinatura } from "../src/play";
 import { hojeBrasil, consumirFoto } from "../src/limite";
 import { limparResposta, ErroAnalise } from "../src/analise";
+import { casarRede } from "../src/casarRedes";
+import { IDS_REDES, LISTA_REDES } from "../src/redes";
 import { ALIMENTOS, LISTA_TACO } from "../src/taco";
 
 function kvFalso() {
@@ -125,6 +127,36 @@ describe("limparResposta", () => {
       { taco_id: null, nome: "X", base: "", gramas: 81, confianca: "baixa" },
       { taco_id: 3, nome: "Arroz", base: "", gramas: 2000, confianca: "alta" },
     ]);
+  });
+});
+
+describe("itens de redes de fast-food", () => {
+  it("casa o nome com o cardápio oficial e usa o peso oficial quando a estimativa é próxima", () => {
+    const r = limparResposta({
+      eh_comida: true,
+      observacao: "",
+      itens: [
+        { taco_id: null, nome: "Big Bob (Bob's)", base: "", gramas: 220, confianca: "media" },
+        { taco_id: null, nome: "Coxa crocante KFC", base: "", gramas: 200, confianca: "baixa" },
+        { taco_id: null, nome: "Arroz branco", base: "", gramas: 100, confianca: "alta" },
+      ],
+    });
+    expect(IDS_REDES.has(r.itens[0].taco_id as number)).toBe(true);
+    expect(r.itens[0].gramas).toBe(233);
+    expect(IDS_REDES.has(r.itens[1].taco_id as number)).toBe(true);
+    expect(r.itens[1].gramas).toBe(200);
+    expect(r.itens[2].taco_id).toBeNull();
+  });
+
+  it("não inventa item quando a rede é citada mas o produto não existe no cardápio", () => {
+    expect(casarRede("Pizza napolitana do KFC")).toBeNull();
+    expect(casarRede("Hambúrguer artesanal")).toBeNull();
+  });
+
+  it("tem as 6 redes com ids únicos", () => {
+    const linhas = LISTA_REDES.split("\n");
+    expect(new Set(linhas.map((l) => l.split("|")[0])).size).toBe(linhas.length);
+    expect(new Set(linhas.map((l) => l.split("|")[1]))).toEqual(new Set(["McDonald's", "Burger King", "KFC", "Bob's", "Habib's", "Giraffas"]));
   });
 });
 

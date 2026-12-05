@@ -143,7 +143,7 @@ fun porcaoPadrao(nome: String, categoria: String, liquido: Boolean): Double {
         ?: 100.0
 }
 
-fun porcaoPadrao(a: Alimento): Double = porcaoPadrao(a.nome, a.categoria, a.liquido)
+fun porcaoPadrao(a: Alimento): Double = a.porcaoPadraoG ?: porcaoPadrao(a.nome, a.categoria, a.liquido)
 
 /**
  * Porção de um produto de marca: usa a da embalagem se for razoável. Número de embalagem inteira (ex.: pote de whey de 400 g)

@@ -355,7 +355,7 @@ fun PlateViewApp(vm: AppViewModel) {
             texto = textoBusca,
             onTexto = { textoBusca = it },
             // O que a pessoa já usa vem primeiro: antes o desta refeição (ex.: no café da manhã), depois o resto.
-            resultados = remember(textoBusca, tabela, uso, usoNaRefeicao) { ordenarPorUso(tabela.buscar(textoBusca), usoNaRefeicao, uso) },
+            resultados = remember(textoBusca, tabela, uso, usoNaRefeicao) { ordenarPorUso(tabela.buscar(textoBusca, 200), usoNaRefeicao, uso) },
             uso = uso,
             usoNaRefeicao = usoNaRefeicao,
             refeicao = refeicaoDaBusca,
