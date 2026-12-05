@@ -1,10 +1,10 @@
 name: Arquivo para a loja (.aab)
 
-# Roda só quando se cria uma tag "loja-*" (ou ao clicar em Run workflow). Gera o .aab assinado com a chave de upload.
+# Roda só quando se envia o branch "loja" (ou ao clicar em Run workflow). Gera o .aab assinado com a chave de upload.
 on:
   workflow_dispatch:
   push:
-    tags: ['loja-*']
+    branches: [loja]
 
 jobs:
   aab:
